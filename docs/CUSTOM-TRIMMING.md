@@ -4,19 +4,23 @@
 > 用于为家里的 J4125 四口 2.5G 软路由（LAN IP `192.168.100.1`）构建裁剪版固件。
 > 用户在 2026-10-05 明确要求删除下列功能，**除非用户再次明确要求，不得在 seed 中加回**。
 
-## 当前工作区（2026-11-17，待推送 / 构建）
+## 当前状态（2026-12-08）
 
-用户要求 **FastNet、独立 GoWebDav、经典易有云文件管理器默认内置**（§六十一/§六十二），seed 521→**534**。三者由 seed 独立默认选中，不与 DDNS-Go 互挂依赖。固定必要源码及预编译，不升级 Go、不引入 LinkEaseFull NAS 或整个 app-hub。FastNet 不自动开放 WAN 3200；GoWebDav 新配置默认关闭，账号/共享目录设置后启用，公网开关适配 fw4；经典易有云默认启动、allowPublic=0，不自动开放 WAN 8897。页面保留既有皮肤。GoWebDav 移到「服务」，首页和状态查询路径同步更新，首页不再先走商店安装。2026-11-17 追加 **系统终端 / 密码修改 / 系统进程** 三个高频页面的卡片化换皮与即时搜索支持（§六十三），无 seed 变更。
+**最新镜像是 r65**（2026-11-18，构建提交 `ccfbae0741`，[Release](https://github.com/xcy960815/istoreos/releases/tag/r65)，run `44224748069`），就是 `custom-24.10` 当前 HEAD，seed `=y` **534**。r55 之后出包：r55～r57、r60～r65；**Releases 里没有 r58、r59**（原因本文没有记录）。关键几版：r62=`c1f669caf5`（§五十五～§五十九 Tailscale 居中与登录/注销按钮）；r63=`2c8a1e803e`（2026-11-13，**FastNet / 独立 GoWebDav / 经典易有云首次默认内置**，§六十～§六十二）；r64=`b3a88e38cb`（2026-11-17，§六十三/§六十四 换皮）；r65=`ccfbae0741`（§六十五 易有云操作栏修复）。
 
-**上一轮 r62（提交 `c1f669caf5`，run `42971161518`）已核对构建成功**，含 Tailscale 居中与登录/注销按钮修复；不含本节新增功能。当前工作区尚未推送或构建，不能把 seed 534 当作已发布镜像配置。设备是否已升级未重新取证；下方 r54 为 2026-11-07 历史快照，不应再据此断言它是最新发布版。
+r63 起的默认内置要点（§六十一/§六十二）：三者由 seed 独立默认选中，不与 DDNS-Go 互挂依赖；固定必要源码及预编译，不升级 Go、不引入 LinkEaseFull NAS 或整个 app-hub。FastNet 不自动开放 WAN 3200；GoWebDav 新配置默认关闭，账号/共享目录设置后启用，公网开关适配 fw4；经典易有云默认启动、allowPublic=0，不自动开放 WAN 8897。GoWebDav 在「服务」，首页不再先走商店安装。
+
+**工作区未提交、未构建（2026-12-08）**：§六十六 首页流量图推翻 §四十 的 SSE，改为 procd 常驻 `quickstart-trafficd` 采集 + 每秒短请求 `/cgi-bin/quickstart-traffic`，无 seed 变更；另有文档清理（不再使用 N100 测试，相关内容已删）。
+
+**设备**：J4125 最后一次取证是 2026-11-02 SSH 复核为 **r46**，之后是否升级没有记录；§六十五 提到「r64 真机」上的易有云问题，但没写是哪台、怎么刷的，不能据此断言 J4125 已是 r64。要知道现状先 SSH 只读查 `/etc/openwrt_release`。记录在案的真机界面验证是 r54（2026-11-07）。
 
 ## 镜像 / 设备历史快照（2026-11-07）
 
-**最新镜像是 r54**（2026-11-07，实际构建提交 `9ad6098a43`，[Releases 已发布](https://github.com/xcy960815/istoreos/releases/tag/r54)，run `42321712975`）。seed `=y` **521**——r50～r54 均无 seed 变更（全是换皮/CI/文档）。r49 那轮「通用 gzip 检查误判」已修复（§四十九），现行规则：**不要用普通 `gzip --test` 拦截 combined.img.gz 尾部的 OpenWrt 元数据**。发布仍不等于逐页自检，设备状态见下文。
+**当时最新镜像是 r54**（2026-11-07，实际构建提交 `9ad6098a43`，[Releases 已发布](https://github.com/xcy960815/istoreos/releases/tag/r54)，run `42321712975`）。seed `=y` **521**——r50～r54 均无 seed 变更（全是换皮/CI/文档）。r49 那轮「通用 gzip 检查误判」已修复（§四十九），现行规则：**不要用普通 `gzip --test` 拦截 combined.img.gz 尾部的 OpenWrt 元数据**。发布仍不等于逐页自检，设备状态见下文。
 
 **r50～r54 系列**：r50=`61b38dbc1d`（§五十，概况页易有云入口移除）；r52=`f0937c4975`（§五十一 首批：DDNS-Go/系统与内核日志/Tailscale 换皮，含 tailscale 活进程 `--cleanup` 修复）；r53=`4ac305682a`（§五十一 第二批：备份与更新/计划任务/启动项/网络诊断/OpenList/GoWebDav 换皮）；r54=`9ad6098a43`（§五十一 DDNS-Go 标题行/保存栏收尾）。**r51 从未出包**——构建与校验全绿、Publish 403（§五十二），其内容已包含在 r52，无需补发。
 
-**N100 已刷 r54 并验证通过（2026-11-07 用户确认）**——r33 之后累积的界面验证欠账（SSE 流量图 ~1Hz + 横轴时间、Tailscale 授权登录、OTA 中文/下载进度、健康巡检、§四十五～§五十一 各页换皮）就此清账。历史现场验证记录保留：r33（`680cb032d5`）是上一代记录在案验证版（首页磁盘信息有系统根目录、侧栏无 RAID/SMART，整盘写入 N100 机内 **16G 傲腾** `MPEK1J016GAL`）。
+**r54 已真机刷写并界面验证通过（2026-11-07 用户确认）**——r33 之后累积的界面验证欠账（SSE 流量图 ~1Hz + 横轴时间、Tailscale 授权登录、OTA 中文/下载进度、健康巡检、§四十五～§五十一 各页换皮）就此清账。历史现场验证记录保留：r33（`680cb032d5`）是上一代记录在案验证版（首页磁盘信息有系统根目录、侧栏无 RAID/SMART）。
 
 **J4125 已确认刷上裁剪版 r46**（2026-11-02 SSH 复核：`DISTRIB_DESCRIPTION='iStoreOS 24.10.8 r46'`，`DISTRIB_REVISION='r0-31a76e4'`，`/bin/ota` 为旧逻辑、`/tmp/firmware.img` 已下载）。此前「未确认」的说法作废。**r46 自检时 OTA 页会显示「当前版本: 未知」**——这是 §四十五 的已知缺陷，修复已随 r47 及以后发布，设备上的 r46 仍需升级才能生效。
 
@@ -28,9 +32,9 @@
 
 首页磁盘卡片要 `smartd` 包（含 `/etc/smartd.conf`）+ `smartctl` + `mdadm`；侧栏 RAID/SMART 仍从 controller 删除。r28 有菜单+磁盘信息；r29 拆工具后 loading；r31 空白（Raid.List 空数组提前结束转圈）；r32 等到 Disk.Status 仍转圈（无 smartd 包）。**尚未证明必须跑 smartd 后台进程**，不要为了「无盘」再拆这个包。明细 §二十三、§三十一～§三十五。
 
-**两套状态不要混：** Releases 有 r22 / r28～r33 / r36～r43 / **r46～r54**；**r23～r27、r34、r35 从未出包，r44 构建失败，r45 只有 tag，r51 发布失败（构建成功，§五十二）**。N100 双口 Intel I225-V（`kmod-igc`），第一口 WAN、第二口 LAN `192.168.100.1`。r17 是 Argon 概览（没有 QuickStart 首页）；**r54 是最新，N100 最新记录在案验证版是 r54（2026-11-07）**。
+**两套状态不要混：** Releases 有 r22 / r28～r33 / r36～r43 / r46～r57 / **r60～r65**；**r23～r27、r34、r35 从未出包，r44 构建失败，r45 只有 tag，r51 发布失败（构建成功，§五十二），r58、r59 不在 Releases**。r17 是 Argon 概览（没有 QuickStart 首页）；**r65 是最新（2026-11-18）；最新记录在案的真机界面验证版是 r54（2026-11-07）**。
 
-> 以下按时间顺序追加，是变更日志；条目里的「未提交 / 未构建 / 构建中」是**当时**的动作状态，当前结论以本节开头三段和下方汇总表为准。
+> 以下按时间顺序追加，是变更日志；条目里的「未提交 / 未构建 / 构建中」是**当时**的动作状态，当前结论以文首「当前状态」为准；本节开头几段和下方汇总表是 2026-11-07 的快照。
 
 **后续 seed 变更（2026-10-10，§二十）**：用户已要求移除 Aria2/Transmission 及其页面入口，当轮 seed 关闭了 9 个包（596 → 587 个 `=y`）。r12 起的镜像已不含下载器（r10、r11 仍含）。
 
@@ -64,18 +68,16 @@
 
 | 事实 | 细节 |
 |---|---|
-| 最新固件 | **r54**（2026-11-07，commit `9ad6098a43`，seed `=y` 521），[Release](https://github.com/xcy960815/istoreos/releases/tag/r54) / [run 42321712975](https://github.com/xcy960815/istoreos/actions/runs/42321712975)。刷 **EFI img**：解压 `*squashfs-combined-efi.img.gz` 后整盘 dd。r34/r35 未出包 |
+| 最新固件 | **r65**（2026-11-18，commit `ccfbae0741`，seed `=y` 534），[Release](https://github.com/xcy960815/istoreos/releases/tag/r65) / [run 44224748069](https://github.com/xcy960815/istoreos/actions/runs/44224748069)。快照时是 r54（commit `9ad6098a43`，seed 521）。刷 **EFI img**：解压 `*squashfs-combined-efi.img.gz` 后整盘 dd。r34/r35 未出包 |
 | r54 里面有什么 | QuickStart 首页（WebDAV、家长控制、磁盘信息、SSE ~1Hz 流量图）、Argon（含菜单搜索修复）、Tailscale **1.104.1** + LuCI（**服务**菜单，登录状态/设置表单/接口/日志已换皮）、DDNS-Go（状态条修复 + 标题行换皮）、OpenList（状态/表单/日志已换皮）、GoWebDav 状态条已换皮、**系统 → OTA（仅本仓库 Releases，中文界面 + 下载进度）**、**服务 → 健康巡检（Telegram）**、istoreos-bak、iStore、网络唤醒、ttyd、vlmcsd（状态条已换皮）、irqbalance；重启/备份与更新/计划任务/启动项/系统与内核日志/网络诊断页已换皮。**没有** Docker/Samba/UPnP/ddnsto/下载器/WireGuard/Bootstrap；侧栏无 RAID/SMART/挂载点/文件传输。默认 `root` / 空密码 |
-| 验证到哪 | **N100 已刷 r54，界面验证通过（2026-11-07 用户确认）**；r33（N100 闪迪 USB + 机内 16G 傲腾）为上一代记录在案验证。J4125 的 r46 只做过 SSH 级核对，界面未逐页验证 |
-| 已写到哪 | 64G SanDisk 当 N100 系统盘（整盘 dd）。Finder「无法读取磁盘」正常，**不要初始化**。macOS 要用终端.app 完全磁盘访问后 `sudo dd`，Cursor `osascript` 会被 TCC 拦 |
-| **禁止** | **J4125 是生产机**（跑 r46，和 N100 都是 `192.168.100.1`），不要拿它做刷机试验；升级走 OTA 且由用户决定。N100 的 LAN **不要**插家里交换机。**不要**用双公头 USB 线连 Mac↔N100。**不要**用 ISO 当安装盘/整盘 dd 到 Ventoy |
-| N100 | 双网口、无显示器、机内 16G 傲腾。BIOS：U 盘优先、Secure Boot 关。Mac 无内置网口：网线接 N100 **第二口**，`192.168.100.2/24`、**网关留空**。家里关 Wi‑Fi；公司 USB 网卡必须排在 Wi‑Fi 下面，否则 `192.168.100.1` 会被公司网抢走 |
+| 验证到哪 | **r54 已真机界面验证通过（2026-11-07 用户确认）**；r33 为上一代记录在案验证。J4125 的 r46 只做过 SSH 级核对，界面未逐页验证 |
+| **禁止** | **J4125 是生产机**（最后取证 r46），不要拿它做刷机试验；新镜像先 QEMU 验证（BUILD-CUSTOM.md 上线路径第 1 步），升级走 OTA 且由用户决定。**不要**用 ISO 当安装盘/整盘 dd 到 Ventoy |
 | 官方截图 | 家里 **J4125** 上的官方整包 QuickStart（Samba/易有云/固件更新卡片），不是本 fork；`custom-24.10` 跟踪的是 `istoreos-24.10` |
-| 构建状态（2026-11-07） | 最新构建提交 `9ad6098a43`（r54）；seed 521 自 §三十九 后未变；CI 手动触发、五阶段（§四十八），r54 全绿并自动发 Release（含 seed 审计）。r36 首次 Publish 静默失败，r37 起修复（§三十七补）；r45 / r51 Publish 403 见 §四十四 / §五十二；已知丢失项见 §十四 |
+| 构建状态 | 最新构建提交 `ccfbae0741`（r65，2026-11-18）；seed 521 自 §三十九 起未变，直到 r63 变为 534；CI 手动触发、五阶段（§四十八），r54 全绿并自动发 Release（含 seed 审计）。r36 首次 Publish 静默失败，r37 起修复（§三十七补）；r45 / r51 Publish 403 见 §四十四 / §五十二；已知丢失项见 §十四 |
 | 本机编 | Mac 是 M1 Max，编不了这份 x86 树。9400F 还没装 Ubuntu |
-| 还没做 | D 档剩余项（§十六）：在 N100 上取证（`opkg whatdepends ruby git taskd perl lm-sensors-detect`、`df -T /mnt/sata1-4`）后再动 seed；J4125 界面逐页自检与是否升级 r54 由用户决定 |
+| 还没做 | D 档剩余项（§十六）：在 J4125 上用只读命令取证（`opkg whatdepends ruby git taskd perl lm-sensors-detect`、`df -T /mnt/sata1-4`）后再动 seed；J4125 界面逐页自检与是否升级到 r65 由用户决定 |
 
-后续 AI：**不要**把 QuickStart 写成「r17 已有首页」（r17 没有；r22 起有初版、r28～r43 逐步完善，r38 起流量图走 SSE）；**不要**把 Tailscale 写回 VPN 菜单（r36 起在 **服务**）；**不要**把 OTA 写成「已删除」（§三十七 已恢复，只拉本仓库 Releases）；**不要**只删 seed 里的 bootstrap 就以为主题没了；**不要**再拿 r10/r17 试刷；**不要**把双公头线当刷机方案。
+后续 AI：**不要**把 QuickStart 写成「r17 已有首页」（r17 没有；r22 起有初版、r28～r43 逐步完善，r38 起流量图走 SSE）；**不要**把 Tailscale 写回 VPN 菜单（r36 起在 **服务**）；**不要**把 OTA 写成「已删除」（§三十七 已恢复，只拉本仓库 Releases）；**不要**只删 seed 里的 bootstrap 就以为主题没了；**不要**再拿 r10/r17 试刷。
 
 ## 一、改动纪律（最重要）
 
@@ -95,7 +97,7 @@
 | 类别 | 被删的包 | 原因 |
 |---|---|---|
 | Docker 全家桶 | containerd、docker、dockerd、docker-compose、runc、tini、libdevmapper、libseccomp、docker-deps、luci-app-dockerman、luci-app-dpanel、app-meta-dpanel、luci-lib-docker 及 i18n | Docker 服务已全部迁往 9400F Ubuntu 服务器（192.168.100.10），路由器不再跑容器 |
-| Samba/文件共享 | samba4-server、samba4-libs、luci-app-samba4、kmod-fs-ksmbd、unishare、luci-app-unishare 及 i18n | 路由器不再做 NAS/文件共享；文件服务归 9400F/N100 |
+| Samba/文件共享 | samba4-server、samba4-libs、luci-app-samba4、kmod-fs-ksmbd、unishare、luci-app-unishare 及 i18n | 路由器不再做 NAS/文件共享；文件服务归 9400F |
 | DDNS（OpenWrt 自带 + ddnsto，**仍禁止加回**） | ddns-scripts 全系列（含 cloudflare/dnspod/services/aliyun）、luci-app-ddns、ddnsto、luci-app-ddnsto 及 i18n | 用户不用自带那套，也不用 Linkease 穿透。**DDNS-Go 已于 2026-10-09 加回固件，见 §十五**；当初把三套一起删是误把「不用自带 DDNS」写成了「不用公网」 |
 | UPnP | miniupnpd-nftables、luci-app-upnp、libminiupnpc 及 i18n | 无使用需求，减少暴露面 |
 | Linkease 系 | linkease、luci-app-linkease、ddnsto 同属 Linkease 生态 | 未使用 |
@@ -126,7 +128,7 @@
 ## 六、二次裁剪（2026-10-05，按"纯网关"定位再减法）
 
 首轮 seed = 官方镜像清单做减法，官方清单里大量包是为**通用硬件**准备的。按目标机最终定位
-（无无线的纯网关 + Tailscale 入口 + 公网 DDNS-Go + VLAN，文件服务归 9400F/N100）做第二轮减法。
+（无无线的纯网关 + Tailscale 入口 + 公网 DDNS-Go + VLAN，文件服务归 9400F）做第二轮减法。
 仍在 seed 内完成，未动源码；§三保留清单**原封未动**。seed 包配置行数 1078 → 697。
 
 ### 功能视角：二次裁剪后这台路由器"不能再做什么"
@@ -140,7 +142,7 @@
 | 当 NFS/Samba 服务器；用 cifsmount/davfs2 挂载别人的网络盘 | NFS 服务端全家、cifsmount、davfs2（Samba 首轮已删） | OpenList 及其自带 WebDAV 保留；独立 GoWebDav 已按 §六十一纳入新 seed（出厂关闭），webdav2 仍不在构建期 |
 | RAID / 多盘合并 / 硬盘休眠 / iSCSI / USB over IP | mdadm+kmod-md、kmod-dm、mergerfs、hd-idle、iscsi/aoe、usbip | 单盘直用完全不受影响 |
 | L2TP/PPTP/SSTP VPN 拨号、GRE/IPIP 隧道、IPsec、链路聚合、中继 | 各协议 kmod+用户态、bonding、relayd | 不用这些拨号协议；远程走 Tailscale 或公网端口转发。~~WireGuard 完整保留~~ **（2026-10-17 已删 WireGuard+unetd 全家，远程只走 Tailscale，见 §二十九）** |
-| 跑 KVM 虚拟机 | kvm/vfio/vhost（容器首轮已删） | 虚拟化归 9400F/N100 |
+| 跑 KVM 虚拟机 | kvm/vfio/vhost（容器首轮已删） | 虚拟化归 9400F |
 | 识别老式/服务器级网卡（万兆、FC、古董 PCI） | 对应驱动+固件 | 常用保险已留：**igc + e1000/e1000e/igb/r8169/r8125** + 主流 USB 网卡（asix/ax88179/aqc111/rtl8152） |
 | ISDN/ATM 电话线拨号 | misdn/hfc/atm/solos | 古董功能，无影响 |
 | UPnP NAT 映射（首轮已删）的残留客户端库 | libnatpmp1 | 无影响 |
@@ -161,7 +163,7 @@
 | A 无线全家 | mac80211/cfg80211、ath/mt76/rtl/rtw/iwlwifi 全系 kmod+固件（含 iwlwifi-firmware×8、rtl-固件×15）、hostapd、wpa-supplicant/wpa-cli、wifi-scripts、wireless-regdb、iw/iwinfo/libiwinfo | J4125 盒子无无线网卡，四口全有线 |
 | A 蜂窝 modem 全家 | modemmanager、libmbim/libqmi/libqrtr-glib/uqmi/umbim/qmi-utils、comgt×3、usb-modeswitch、adb/adb-enablemodem、chat、kmod-mhi/qrtr/wwan/mtk-t7xx、全部 kmod-usb-serial、usb-acm/usb-atm、kmod-atm/solos-pci、usb-net 中的 mbim/qmi/hso/sierra/kalmia/kaweth | 无蜂窝硬件；**USB 网卡与手机共享网络保留**（rndis/ipheth/cdc-ncm/asix/ax88179/aqc111/rtl8152 等） |
 | A GPU/显示 | amdgpu/radeon/i915 固件、kmod-drm 全系、kmod-fb 全系、kmod-acpi-video/backlight、nvtop、libdrm | 无头路由；GRUB/QEMU 文本控制台不受影响（kmod-ata-piix 专门留作 QEMU 默认 IDE 启动） |
-| B 文件/存储服务 | nfs-kernel-server 全家+rpcbind+kmod-fs-nfs×5、cifsmount/luci-app-cifs-mount/kmod-fs-cifs+kmod-fs-smbfs-common/wsdd2、davfs2+libneon、mergerfs+luci-app-mergerfs、hd-idle+luci-app-hd-idle、mdadm+kmod-md×7+kmod-dm(-raid)+kmod-dax、iscsi/aoe/mpt3sas/mvsas/libsas/scsi-tape/scsi-raid/libfc/libfcoe、usbip×3 | 文件服务已归 9400F/N100，单盘无 RAID（对应 §四 拓扑） |
+| B 文件/存储服务 | nfs-kernel-server 全家+rpcbind+kmod-fs-nfs×5、cifsmount/luci-app-cifs-mount/kmod-fs-cifs+kmod-fs-smbfs-common/wsdd2、davfs2+libneon、mergerfs+luci-app-mergerfs、hd-idle+luci-app-hd-idle、mdadm+kmod-md×7+kmod-dm(-raid)+kmod-dax、iscsi/aoe/mpt3sas/mvsas/libsas/scsi-tape/scsi-raid/libfc/libfcoe、usbip×3 | 文件服务已归 9400F，单盘无 RAID（对应 §四 拓扑） |
 | C 隧道/协议/虚拟化 | l2tp×3/ppptp(mppe)/sstp/gre/ipip/ipsec/macsec/tls 的 kmod+用户态、gre/ipip 协议处理器、bonding+proto-bonding、relayd+luci-proto-relay、trelay、kmod-kvm×3/vfio×2/vhost×2/irqbypass、kmod-9p×3、kmod-misdn/hfc×2 | 不用 L2TP/PPTP 拨号（远程走 Tailscale 或公网端口转发），不做虚拟化宿主，无 ISDN |
 | C Docker/UPnP 孤儿 | kmod-veth/macvlan/ipvlan/vxlan/br-netfilter/nf-ipvs、libnatpmp1 | 原为已删 Docker/UPnP 的依赖（首轮漏网） |
 | C 老式网卡 | 3c59x/8139/tulip/via/sis/skge/sky2/tg3/bnx2*/mlx4/5/ixgbe/i40e/iavf/qed×4/sfc/ena/amd-xgbe/atl×5/alx/b44/e100/forcedeth/natsemi/ne2k/pcnet32/niu/pcs-xpcs/stmmac/dwmac/ethoc/et131x/dm9000/r6040/vmxnet3、kmod-r8168/r8126/r8127、ssb 及 bnx2/bnx2x/e100/qed/rtl/mwifiex 各固件 | **保险只留 igc（命根）+ e1000/e1000e/igb/r8169/r8125** |
@@ -328,7 +330,7 @@ seed 已是 `CONFIG_TARGET_x86=y` / `CONFIG_TARGET_x86_64=y` / `DEVICE_generic`�
 
 二次裁剪已经按盒子拿掉无线/蜂窝/老网卡/KVM。剩下是 §六 D 档——和架构无关，是「这台机器用不用」。每组必须先在路由器上 `opkg whatdepends`（或刷裁剪版后查），硬依赖为 0 才从 seed 钉 `# CONFIG_PACKAGE_xxx is not set`。软依赖（脚本里调命令）不会被 defconfig 拉回，见 §六安全网 3。
 
-**2026-10-16 执行记录**：首批「杂项零头」（§二十六）＋第二批清收（§二十七）已落地——上表「老式交换机 / 过渡隧道」行整行执行（并多删 `kmod-siit`、`kmod-ip6-tunnel`、`kmod-iptunnel6`、`kmod-spi-ks8995`），「非保险网卡」行按行执行且保险定型（保留不再收）。两批都未用路由器 `opkg whatdepends`，依据是本地构建树反向依赖核查（依赖者全未进固件）+ CI 审计兜底。**剩余候选**：ruby/git/taskd/sqlite3-cli/lm-sensors-detect、冷门 fs——等 N100 刷机后按表中前提核查再动。
+**2026-10-16 执行记录**：首批「杂项零头」（§二十六）＋第二批清收（§二十七）已落地——上表「老式交换机 / 过渡隧道」行整行执行（并多删 `kmod-siit`、`kmod-ip6-tunnel`、`kmod-iptunnel6`、`kmod-spi-ks8995`），「非保险网卡」行按行执行且保险定型（保留不再收）。两批都未用路由器 `opkg whatdepends`，依据是本地构建树反向依赖核查（依赖者全未进固件）+ CI 审计兜底。**剩余候选**：ruby/git/taskd/sqlite3-cli/lm-sensors-detect、冷门 fs——等在 J4125 上用只读命令按表中前提核查后再动。
 
 #### 功能视角（候选，未执行）
 
@@ -347,7 +349,7 @@ seed 已是 `CONFIG_TARGET_x86=y` / `CONFIG_TARGET_x86_64=y` / `DEVICE_generic`�
 
 执行时按上表分组从 `config-custom.seed` 去掉对应 `=y`（或钉 `is not set`），同一提交更新本节或新开一节：把「候选」改成「已删」，并写清刷完机少了什么。2026-10-16 首批记于 §二十六、第二批记于 §二十七。
 
-后续 AI：**不要**把本节当成授权去删 `target/linux` 或其他架构源码。r9 已证明打盘会挂，允许的 seed 改动只有 §十七 的镜像布局；D 档包分批推进，首批与第二批已执行（§二十六、§二十七），其余等 N100 刷机后的依赖证据再继续。
+后续 AI：**不要**把本节当成授权去删 `target/linux` 或其他架构源码。r9 已证明打盘会挂，允许的 seed 改动只有 §十七 的镜像布局；D 档包分批推进，首批与第二批已执行（§二十六、§二十七），其余等 J4125 上的只读依赖证据再继续。
 
 ## 十七、镜像布局：只出 squashfs，分区 32/512（r9，2026-10-09）
 
@@ -364,22 +366,19 @@ seed 已是 `CONFIG_TARGET_x86=y` / `CONFIG_TARGET_x86_64=y` / `DEVICE_generic`�
 
 已处理，固件零增删：actions 升到 Node 24 版本（`checkout@v5`、`cache@v5`、`upload-artifact@v6`）；`runs-on: ubuntu-24.04` 钉死，不跟 `ubuntu-latest` 切 26；已知未生效项只写 artifact，未知丢失仍 `::error::`。**不要**为消黄条从 seed 删 `kmod-thermal`/`kmod-xdp-sockets-diag`，也**不要**把 warning 加回。明细见 [`CI-HISTORY.md`](CI-HISTORY.md) §十八。
 
-## 十九、Ventoy LiveCD ISO（2026-10-10，N100 16G 傲腾）
+## 十九、Ventoy LiveCD ISO（2026-10-10）
 
-用户要把裁剪版装进 N100 机内 **16G 英特尔傲腾**。2026-10-10 晚用户纠正：**上次装官方 iStoreOS 用的就是 img**（`dd`/Etcher 整盘写入），N100 试刷优先走同一套，不必等 ISO。ISO 只是给「非要把文件丢进 Ventoy 菜单」的备选。r10 的 `combined-efi.img.gz` **不要**写进现有 Ventoy 盘（会覆盖 Ventoy），写到另一根普通 U 盘。
+镜像另出一份 EFI LiveCD ISO，给「要把文件丢进 Ventoy 菜单启动」的场景。装机本身仍是把 `*-squashfs-combined-efi.img.gz` 解压后整盘写入（与装官方 iStoreOS 相同），ISO 不是安装盘。`combined-efi.img.gz` **不要**写进现有 Ventoy 盘（会覆盖 Ventoy）。
 
-OpenWrt/iStoreOS 的 ISO 是 **LiveCD**：从光盘/Ventoy 启动进内存里的系统，**不会**像 Windows 安装盘那样自动写到傲腾。装盘仍然是把 `*-squashfs-combined-efi.img.gz` `dd` 到 NVMe。ISO 只解决「Ventoy 能点开、能进系统」。
-
-x86_64 内核已 `CONFIG_BLK_DEV_NVME=y`，不必往 seed 加 `kmod-nvme`。镜像未压缩大约 kernel 32M + root 512M + 预置 2G 数据分区，16G 傲腾装得下；多出来的空间首次启动后若没自动扩，再手动扩 overlay。
+OpenWrt/iStoreOS 的 ISO 是 **LiveCD**：从光盘/Ventoy 启动进内存里的系统，**不会**像 Windows 安装盘那样自动写到硬盘。x86_64 内核已 `CONFIG_BLK_DEV_NVME=y`，不必往 seed 加 `kmod-nvme`。
 
 ### 功能视角
 
 | 变更后能做 / 不能做 | 涉及 | 影响 / 替代方案 |
 |---|---|---|
-| **能**：把 `*-image-efi.iso` 拷进 Ventoy 盘，菜单里启动进裁剪版（Live） | `CONFIG_ISO_IMAGES=y` | N100 关 Secure Boot；U 盘一直插着才是这套 Live |
-| **能**：Live 里把 `*-squashfs-combined-efi.img.gz` dd 到傲腾，拔掉 U 盘从傲腾开机 | 仍用 combined-efi，不是 ISO 自己写入 | 傲腾上原有数据全没。认盘名：`lsblk` 看 `nvme0n1`，别 dd 到 Ventoy 那块盘 |
-| **不能**：指望 ISO 图形安装向导 | OpenWrt 没有 | 命令见下 |
-| **不能**：把 img.gz 拷进现有 Ventoy 盘当菜单项指望稳妥启动 | 整盘镜像 PARTUUID 常对不上 | 另找普通 U 盘 `dd` 整盘，与上次装官方相同 |
+| **能**：把 `*-image-efi.iso` 拷进 Ventoy 盘，菜单里启动进裁剪版（Live） | `CONFIG_ISO_IMAGES=y` | 需关 Secure Boot；U 盘一直插着才是这套 Live |
+| **不能**：指望 ISO 图形安装向导 | OpenWrt 没有 | 装机用 combined-efi 整盘写入 |
+| **不能**：把 img.gz 拷进现有 Ventoy 盘当菜单项指望稳妥启动 | 整盘镜像 PARTUUID 常对不上 | 整盘写入目标盘 |
 
 ### 包名 / 文件明细
 
@@ -388,20 +387,9 @@ x86_64 内核已 `CONFIG_BLK_DEV_NVME=y`，不必往 seed 加 `kmod-nvme`。镜�
 | seed 新增 | `CONFIG_ISO_IMAGES=y`（kconfig 文案就是 Build LiveCD） |
 | apt 新增 | `genisoimage`（打 ISO 要 mkisofs；缺了 `target/linux` 才会报 Please install mkisofs） |
 | CI 上传 | `bin/targets/x86/64/*.iso`；顺手把 `manifest` 改成 `*.manifest`（r10 那份清单没传上来） |
-| 产物 | `*-x86-64-generic-image-efi.iso`（Ventoy）+ 原来的 `*-squashfs-combined-efi.img.gz`（dd 到傲腾）。两份都要拷到 Ventoy 盘 |
+| 产物 | `*-x86-64-generic-image-efi.iso`（Ventoy Live）+ `*-squashfs-combined-efi.img.gz`（整盘写入） |
 
-Live 里安装（U 盘是 Ventoy、傲腾是 nvme0n1 时）：
-
-```bash
-lsblk
-# 确认傲腾是 nvme0n1、Ventoy 不是这块
-gzip -dc /mnt/…/istoreos-*-squashfs-combined-efi.img.gz | dd of=/dev/nvme0n1 bs=4M
-reboot
-```
-
-拔掉 U 盘，BIOS 从 NVMe 启动。16G「傲腾内存」条有的只能当 RST 缓存、不能当系统盘，BIOS 里关掉 Intel RST / 设成 AHCI 或 NVMe 直出；若 `lsblk` 根本没有 nvme，这颗条不能当硬盘用。
-
-后续 AI：**不要**把 ISO 写成「安装盘」；**不要**为了 Ventoy 去改 `gen_image_generic.sh` 里写死的 2G 数据分区（那是源码）。J4125 仍刷 combined-efi 整盘，不走这条 Live 安装。
+后续 AI：**不要**把 ISO 写成「安装盘」；**不要**为了 Ventoy 去改 `gen_image_generic.sh` 里写死的 2G 数据分区（那是源码）。J4125 刷 combined-efi 整盘，不走 Live。
 
 ## 二十、移除 Aria2 / Transmission（2026-10-10，用户明确要求）
 
@@ -431,7 +419,7 @@ app-meta-aria2、app-meta-transmission、aria2-entry-deps、transmission-daemon-
 
 本仓库已脱离官方发布节奏，固件只从自己的 CI 出。`luci-app-ota` 检查和下载的是 `fw.koolcenter.com` 上的**官方完整版**，在裁剪版上点「升级」会把整台机器刷回官方镜像，裁剪全部作废——留着它不仅没用，还是一个误操作入口。
 
-用户同时问过 WireGuard、网络唤醒、备份与升级：这三项与上游同步无关，当时**全部保留**。网络唤醒用来叫醒 9400F/N100；备份与升级是 `luci-mod-system` 自带页面，刷机前导出 `/etc/config`、本地上传自编镜像都靠它。**（WireGuard 已于 2026-10-17 删除——用户改口远程只走 Tailscale，见 §二十九；下表「保留」行的 kmod-wireguard/wireguard-tools/luci-proto-wireguard 同此。）**
+用户同时问过 WireGuard、网络唤醒、备份与升级：这三项与上游同步无关，当时**全部保留**。网络唤醒用来叫醒 9400F；备份与升级是 `luci-mod-system` 自带页面，刷机前导出 `/etc/config`、本地上传自编镜像都靠它。**（WireGuard 已于 2026-10-17 删除——用户改口远程只走 Tailscale，见 §二十九；下表「保留」行的 kmod-wireguard/wireguard-tools/luci-proto-wireguard 同此。）**
 
 ### 功能视角
 
@@ -570,7 +558,7 @@ r17 及更早镜像登录后是 LuCI Argon 概览，不是官方那种彩色首�
 | **能**：首页快捷入口看到「家长控制」 | 去掉「未装 oaf 不渲染」判断 | 点进去商店装 `luci-app-oaf`；不把 oaf 烘焙进固件 |
 | **仍不能**：侧栏看到「网络存储 / 磁盘阵列 / S.M.A.R.T.」 | 删 controller 菜单 | 无数据盘不要这些页。`smartd` 后台要留给出首页磁盘信息（§三十五） |
 | **仍不能**：侧栏看到「系统 → 挂载点」 | pin-quickstart 写 menu.d 关掉 | 无数据盘（§三十一）；`block-mount` 仍在 |
-| **仍不能**：在首页看到或配置 Samba / 易有云 / Aria2 / Transmission / ddnsto | 这些卡片从渲染删除 + auto_setup 拒绝名单 | 文件服务用 9400F/N100；公网域名用 DDNS-Go；OpenList WebDAV 用 OpenList 自己的页面 |
+| **仍不能**：在首页看到或配置 Samba / 易有云 / Aria2 / Transmission / ddnsto | 这些卡片从渲染删除 + auto_setup 拒绝名单 | 文件服务用 9400F；公网域名用 DDNS-Go；OpenList WebDAV 用 OpenList 自己的页面 |
 | **仍不能**：开箱即有 OpenClash 等其它商店应用 | 未改 app-hub、未改 §十 | 刷机后商店装回，与本次无关 |
 
 ### 包名明细
@@ -769,7 +757,7 @@ r17 及更早的镜像只挂在 Actions 的 artifact 上：**14 天过期**，�
 
 ## 三十、删除 SMART 三件套：网关无数据盘（2026-10-17，用户确认不插盘）
 
-用户确认 J4125 网关**除系统盘外不插任何数据硬盘**（文件服务全在 9400F/N100，WebDAV 存的 Clash 等配置体积小、靠备份而非盘健康监控保护）。`smartd` 是监控物理硬盘 SMART 健康/温度的后台守护，无盘场景下它天天轮询一块不存在或不在乎的盘，是纯冗余。删除三件套。
+用户确认 J4125 网关**除系统盘外不插任何数据硬盘**（文件服务全在 9400F，WebDAV 存的 Clash 等配置体积小、靠备份而非盘健康监控保护）。`smartd` 是监控物理硬盘 SMART 健康/温度的后台守护，无盘场景下它天天轮询一块不存在或不在乎的盘，是纯冗余。删除三件套。
 
 **辨析**：smartd 管「盘会不会坏」（硬件寿命预警），**不**保护「数据不丢」（那靠备份）；也**不是**温控——温控是 `lm-sensors`+`kmod-hwmon-it87/pwmfan`（读 CPU/主板/风扇），本批**全保留**。
 
@@ -786,18 +774,18 @@ r17 及更早的镜像只挂在 Actions 的 artifact 上：**14 天过期**，�
 |---|---|
 | 从 config-custom.seed 删除（3 行；seed `=y` 517 → **514**） | `smartd`、`smartmontools`、`smartmontools-drivedb` |
 | 保留 / 勿动 | `lm-sensors`+`lm-sensors-detect`、`kmod-hwmon-{core,it87,pwmfan,vid}`、`kmod-thermal`（CPU/风扇温控，与硬盘无关）；`kmod-ata-ahci`/`kmod-scsi-core`（SATA 控制器驱动，无盘也留——ISO LiveCD 与将来插盘需要）|
-| 关联候选（无盘，本批**未删**，列备后续） | `kmod-hwmon-drivetemp`（硬盘温度传感器，无盘闲置）；`libcap-ng`（疑似 smartmontools 在固件内唯一消费者，但 feeds 未装、本地读不到其 Makefile，属 §二十八「需 N100 `opkg whatdepends` 验证」档，不盲删）|
+| 关联候选（无盘，本批**未删**，列备后续） | `kmod-hwmon-drivetemp`（硬盘温度传感器，无盘闲置）；`libcap-ng`（疑似 smartmontools 在固件内唯一消费者，但 feeds 未装、本地读不到其 Makefile，属 §二十八「需在设备上 `opkg whatdepends` 验证」档，不盲删）|
 
 ### 依据
 
 - 三件套在 **git 树**里没有 `+smartmontools`/`+smartd` 的 DEPENDS（当时 grep 只扫了仓库）。**漏了**：`pin-quickstart.sh` clone 进来的 `quickstart/Makefile` 硬依赖 `+smartmontools +smartd +smartmontools-drivedb +mdadm`，r28 因此又把三件套和 mdadm 编进镜像，侧栏出现「网络存储 / 磁盘阵列 / S.M.A.R.T.」。2026-10-17 晚已在 pin 脚本拆掉这四项 DEPENDS 并删菜单，审计见到 smartd/mdadm=`y` 就红。
-- `libcap-ng` 即便真成「编进去没人用」，也是普通包 `=y`、保持开启，**不会**让审计红——所以它是独立的下一步清理候选，不是本批阻断项，等 N100 `opkg whatdepends libcap-ng` 为空再删。
+- `libcap-ng` 即便真成「编进去没人用」，也是普通包 `=y`、保持开启，**不会**让审计红——所以它是独立的下一步清理候选，不是本批阻断项，等 J4125 上 `opkg whatdepends libcap-ng` 为空再删。
 
 后续 AI：**不要**把 `lm-sensors`/`hwmon-it87`/`pwmfan` 当 SMART 一起删（那是 CPU/风扇温控，不是硬盘）。`smartmontools`/`smartd` 已按 §三十二/§三十五 加回（首页磁盘信息要），**不要**再拆掉；侧栏 SMART 页仍然不要。
 
 ## 三十一、删除挂载点和文件传输（2026-10-17，用户明确要求）
 
-用户确认网关不插数据盘、文件服务在 9400F/N100，侧栏「系统 → 挂载点」和「系统 → 文件传输」都用不上。
+用户确认网关不插数据盘、文件服务在 9400F，侧栏「系统 → 挂载点」和「系统 → 文件传输」都用不上。
 
 **挂载点**是 `luci-mod-system` 的 `admin/system/mounts` 页面，和「备份与更新」同一个包。seed 删不掉这一页（删包会把备份/本地刷机入口一起拿掉）。按第三条构建例外，在 `pin-quickstart.sh` clone 出来的 `luci-app-quickstart` 里写一条 menu.d 覆盖，`enabled: false`。`block-mount` / `lsblk` / `parted` 仍留（QuickStart 磁盘信息还要用）。首页磁盘卡片若仍链到 `/cgi-bin/luci/admin/system/mounts`，点进去会没有菜单入口，等磁盘信息那条单独定。
 
@@ -847,7 +835,7 @@ r29 把 QuickStart Makefile 里 `+smartmontools +smartd +smartmontools-drivedb +
 
 ## 三十三、首页磁盘信息仍 loading：加回 mdadm（2026-10-18，用户明确要求）
 
-r30 已含 `smartctl`，N100 从闪迪 U 盘启动后首页仍显示「正在获取磁盘信息...」。用户怀疑是外置 U 盘、不是「系统盘那种接法」。不是：那根闪迪就是系统盘（整盘 dd、从它启动），只是走 USB 口。
+r30 已含 `smartctl`，真机从 U 盘启动后首页仍显示「正在获取磁盘信息...」。用户怀疑是外置 U 盘、不是「系统盘那种接法」。不是：那根 U 盘就是系统盘（整盘 dd、从它启动），只是走 USB 口。
 
 首页磁盘信息组件 `Promise.all([G.Nas.Disk.Status.GET(), G.Raid.List.GET()])`，两个都返回才结束 loading。缺 `mdadm` 时 `/raid/list/` 不回来，就会一直转。没数据盘时成功文案是「检测不到挂载的磁盘信息，请先插上磁盘」，和「正在获取」不是同一句。U 盘 SMART 最多让 `smartctl` 变慢，不是这句挂死的主因；J4125 机内盘缺 `mdadm` 同样会转。
 
@@ -874,7 +862,7 @@ r30 已含 `smartctl`，N100 从闪迪 U 盘启动后首页仍显示「正在获
 
 ## 三十四、首页磁盘信息空白：等到 Disk.Status（2026-10-18，用户明确要求菜单不要、磁盘信息要）
 
-r28 在 N100 上磁盘信息正常（U 盘 `sda` 系统根目录、使用率），左边仍有「网络存储 / 磁盘阵列 / S.M.A.R.T.」。用户要菜单不要、磁盘信息还要。
+r28 真机上磁盘信息正常（U 盘 `sda` 系统根目录、使用率），左边仍有「网络存储 / 磁盘阵列 / S.M.A.R.T.」。用户要菜单不要、磁盘信息还要。
 
 r29 同一轮既藏菜单又拆掉 `smartctl`/`mdadm`，卡片一直「正在获取磁盘信息...」。r30 只加回 smartctl 仍 loading；r31 再加回 mdadm，圈停了但红框里没有用量条。r28 已证明不是「U 盘认不成系统盘」。
 
@@ -901,11 +889,11 @@ r29 同一轮既藏菜单又拆掉 `smartctl`/`mdadm`，卡片一直「正在获
 
 ## 三十五、首页磁盘信息仍转圈：加回 smartd 包（2026-10-18，用户明确要求菜单不要、磁盘信息要）
 
-r32 已含 smartctl、mdadm、§三十四 的 loading 补丁，N100 首页仍显示「正在获取磁盘信息...」。说明 `GET /nas/disk/status/` 一直没返回，不是前端假结束。
+r32 已含 smartctl、mdadm、§三十四 的 loading 补丁，真机首页仍显示「正在获取磁盘信息...」。说明 `GET /nas/disk/status/` 一直没返回，不是前端假结束。
 
 对照 r28（能出系统根目录用量）和 r32 的 manifest：磁盘相关只差 **`smartd` 这个包**。QuickStart 预编译守护进程会跑 `smartctl`，字符串里还有 `/etc/smartd.conf` 和 `/etc/init.d/smartd`。更具体的线索是缺 `/etc/smartd.conf`（随 `smartd` 包进来）；**仍不能认定必须运行 smartd 后台服务**。本批把包加回 seed、Makefile 不再拆 `+smartd`，侧栏 RAID/SMART 仍删。
 
-**2026-10-18 夜 N100 验证 r33**：首页磁盘信息有系统根目录用量，侧栏没有 RAID/SMART。用户确认「可以了」。
+**2026-10-18 夜真机验证 r33**：首页磁盘信息有系统根目录用量，侧栏没有 RAID/SMART。用户确认「可以了」。
 
 旧构建树可能已跳过 clone、Makefile 还停在拆掉 `+smartd` 的裁剪版：`pin-quickstart.sh` 先把 `+smartd` 加回去，再检查官方四项都在。
 
@@ -913,7 +901,7 @@ r32 已含 smartctl、mdadm、§三十四 的 loading 补丁，N100 首页仍显
 
 | 变更后设备能做 / 不能做 | 涉及 | 影响 / 替代方案 |
 |---|---|---|
-| **能**（r33 N100 已验证）：首页磁盘信息列出系统根目录用量 | `smartd` 包（含 `/etc/smartd.conf`）+ `smartctl`/`mdadm` | 给 QuickStart Disk.Status；不是侧栏 S.M.A.R.T. 页。不认定必须跑 smartd 守护进程 |
+| **能**（r33 真机已验证）：首页磁盘信息列出系统根目录用量 | `smartd` 包（含 `/etc/smartd.conf`）+ `smartctl`/`mdadm` | 给 QuickStart Disk.Status；不是侧栏 S.M.A.R.T. 页。不认定必须跑 smartd 守护进程 |
 | **仍不能**：侧栏「网络存储 / 磁盘阵列 / S.M.A.R.T.」 | controller 仍删那两条 `entry` | 无数据盘不要这些页 |
 | **可能有**：若包默认启用 init，后台会出现 smartd 进程 | `smartd` 包自带 init | 这是包的默认行为，不是本批要的功能；r33 只验证了首页卡片，没拆证是 conf 还是守护进程 |
 
@@ -926,18 +914,17 @@ r32 已含 smartctl、mdadm、§三十四 的 loading 补丁，N100 首页仍显
 | 审计 | `luci-app-filetransfer=y` 仍红；`smartmontools`/`drivedb`/`smartd`/`mdadm` **必须**是 `=y` |
 | 不加 | 侧栏 RAID/SMART 菜单 |
 
-后续 AI：**不要**再把 `smartd` 包当「无盘所以多余」从 seed/Makefile 拆掉；**不要**为了这个包把侧栏 SMART 页加回来；**不要**把本批写成「已经证实必须跑 smartd 后台」（N100 只验证了加回这个包之后卡片正常）。
+后续 AI：**不要**再把 `smartd` 包当「无盘所以多余」从 seed/Makefile 拆掉；**不要**为了这个包把侧栏 SMART 页加回来；**不要**把本批写成「已经证实必须跑 smartd 后台」（真机只验证了加回这个包之后卡片正常）。
 
 ## 三十六、刷机前备份与本轮决策（2026-10-18 夜～10-19，无 seed 变更）
 
-本轮没有改固件内容。r33 已在 N100 验证；用户准备把 J4125 换成裁剪版，先备份、先写盘、再讨论负载和反代。
+本轮没有改固件内容。r33 已真机验证；用户准备把 J4125 换成裁剪版，先备份、先写盘、再讨论负载和反代。
 
 ### 写盘 / Ventoy
 
-- OpenWrt/iStoreOS 的 `*-image-efi.iso` **只是 LiveCD**，Ventoy 点开不会往傲腾里装。装系统必须整盘 `combined-efi.img`（或解压 `.img.gz`）。
+- OpenWrt/iStoreOS 的 `*-image-efi.iso` **只是 LiveCD**，Ventoy 点开不会往硬盘里装。装系统必须整盘 `combined-efi.img`（或解压 `.img.gz`）。
 - 官方回退：KoolCenter `x86_64_efi` 的 **24.10.8 `2026073111`**（与当时 J4125 正在跑的版本相同）。官方这版没有 ISO，只有 img。
 - Ventoy（OnlyDisk 31G）上给 WePE 用的是**已解压**的 img（WePE 没有解压软件）：`istoreos-custom-r33-…combined-efi.img`、`istoreos-official-24.10.8-2026073111-…combined-efi.img`。`.gz` 已删。**不要 dd 到 Ventoy 自己那根盘。**
-- N100 机内 16G 傲腾 `MPEK1J016GAL`（14.4G）已整盘写入 r33。BIOS 不要当 RST 缓存。
 
 ### J4125 配置备份（维护机，不进 git）
 
@@ -958,7 +945,7 @@ r32 已含 smartctl、mdadm、§三十四 的 loading 补丁，N100 首页仍显
 
 ### 讨论结论（未改 seed）
 
-- **OpenClash 继续用。** 用户问的 Open-Box 是本地仓 `~/Documents/my-repositories/Open-Box`（[liandu2024/Open-Box](https://github.com/liandu2024/Open-Box)）：闭源面板 + 魔改 sing-box，不是 iStore 的 HomeBox 测速。产品更新，但生产网关已有两年 Clash YAML 和备份；裁剪版还缺它要的 `kmod-veth`/`kmod-nft-queue`。不要和刷机一起换栈，不要和 OpenClash 同时开。想试去 N100 旁路。
+- **OpenClash 继续用。** 用户问的 Open-Box 是本地仓 `~/Documents/my-repositories/Open-Box`（[liandu2024/Open-Box](https://github.com/liandu2024/Open-Box)）：闭源面板 + 魔改 sing-box，不是 iStore 的 HomeBox 测速。产品更新，但生产网关已有两年 Clash YAML 和备份；裁剪版还缺它要的 `kmod-veth`/`kmod-nft-queue`。不要和刷机一起换栈，不要和 OpenClash 同时开。
 - **不要为 nginx-proxy-manager 把 Docker 加回 J4125。** 二级域名反代值得做，放 **9400F**；网关只 DNAT 80/443。LuCI 不要占公网 80（现成是 1996）。家人服务可走 Tailscale，不必全暴露。
 - 去掉 Docker 后首页 CPU 0%、内存 7%、50°C 是网关空闲正常值，不是浪费。计算放 9400F，J4125 留转发余量。irqbalance/eqos/oaf 可以；数据库/Jellyfin/embedding 不行。
 
@@ -991,7 +978,7 @@ r32 已含 smartctl、mdadm、§三十四 的 loading 补丁，N100 首页仍显
 
 1. 侧栏 **服务** 下有 Tailscale（不应再在 VPN）。
 2. **系统 → OTA → 检查更新**：应显示本仓库最新 `rN` 与 SHA256；已是最新则提示「已经是最新固件」。
-3. 下载完成后须再点 **Flash** 并确认；中断电源会变砖风险与普通 sysupgrade 相同——先在 N100 验证。
+3. 下载完成后须再点 **Flash** 并确认；中断电源会变砖风险与普通 sysupgrade 相同。
 4. `uci get ota.github.owner` → `xcy960815`；`grep -v koolcenter /bin/ota /lib/upgrade/ota.sh`。
 
 后续 AI：**不要**把 OTA_URL 改回 fw.koolcenter.com；换仓库只改 `ota.github.*` 或 diy 默认值；改菜单只动 `tailscale-durable/luci-app-tailscale.json`。
@@ -1113,6 +1100,8 @@ sed -i '/istoreos-health/d' /etc/crontabs/root; /etc/init.d/cron reload
 4. 打开「网络向导」不应白屏；侧栏标题为中文「网络向导」。
 
 后续 AI：**不要**把流量图改回 5s 轮询；**不要**给 SSE CGI 去掉 session 校验；改首页只动 `pin-quickstart.sh` / `quickstart-traffic-sse`，不要直接改 clone 出来的 `package/luci-app-quickstart`（构建时会被覆盖）。
+
+> **2026-12-08 已被 §六十六 推翻**：SSE 长连接、`quickstart-traffic-sse` 和浏览器端追加缓冲全部移除，改为路由器端常驻采集 + 每秒短请求。本节只作历史记录，现行做法以 §六十六 为准。
 
 ## 四十一、OTA 界面中文化与下载进度（2026-10-30，无 seed 变更）
 
@@ -1830,6 +1819,55 @@ Argon 的 `.cbi-value-title` 使用 `float:left`、`padding-top:.25rem`，并继
 | `.github/scripts/tailscale-durable/ensure-helper-fix.sh` | 将开机自愈检查替换判断升级为 `cmp -s` |
 | `docs/preview-ui/generate.py` | 重新生成包含修复的 LinkEase 浅深色预览 |
 
+## 六十六、首页网络流量图推翻 SSE：常驻采集 + 每秒短请求（2026-12-08，无 seed 变更，待构建）
 
+### 背景
 
+用户反馈首页「网络流量」不是实时的：截图横轴 15:14:55→15:15:45 连续，最后一个点直接跳到 15:27:20。查下来是 §四十 方案的结构缺陷，不是偶发 bug：
 
+- **历史只存在浏览器里**：SSE CGI 只在连接期间产生数据，页面隐藏时 `stopEs()` 断流，切回后 `startEs()` 把新点追加到断流前的旧缓冲后面。60 个点里大部分是十几分钟前的曲线，前端怎么修都只能「清空后从零长」，不是实时。
+- **长连接占 uhttpd 脚本名额**：`uhttpd.config` 默认 `max_requests 3`，每个可见的首页窗口占一个、最长 30 分钟（按配置推断，未实测排队）。
+- **整秒计时**：`os.time()` + `os.execute("sleep 1")`，每轮略多于 1s，偶发 dt=2 的点速率少算一半（假凹坑）。
+
+用户要求「直接推翻重来」。没有选 luci-bwc（`luci-mod-status` 自带的采集器），因为它闲置后会不会自己退出、缓冲有多长都没在设备上核实，不想让首页体验依赖未验证的行为。
+
+### 功能视角
+
+| 变更后设备能做什么 | 涉及 | 说明 |
+|---|---|---|
+| 打开 / 切回首页立刻显示最近 60 秒真实流量 | `quickstart-trafficd` | procd 常驻，开机即采；历史在路由器 tmpfs，不在浏览器 |
+| 不会再显示断流前的旧曲线 | `patch-index-js.py` | 每次请求用返回的整段数据**替换**图表；请求失败就清空 |
+| 约 1Hz 刷新，切回页面立即刷新 | 同上 | 页面可见时每秒一次；`visibilitychange` 变可见立刻拉一次；同一时刻只有一条刷新链 |
+| 速率不再出现假凹坑 | `quickstart-trafficd` | nixio `gettimeofday` 微秒级时间戳算 dt，`nanosleep` 对齐整秒；横轴标签每秒递增 1 |
+| 不再占 uhttpd 长连接 | `quickstart-traffic` CGI | 每秒一个几十毫秒的短请求 |
+| 采集器挂了不显示假数据 | CGI + procd | 数据超过 5 秒没更新返回 503，前端清空；procd 无限次 respawn |
+| 未登录不可读 | CGI | 仍校验 LuCI `sysauth_https/http/sysauth` cookie，改用 Lua ubus 绑定调 `session.get`（不再拼 shell 命令） |
+| PPPoE 重拨 / NTP 跳变不画错 | `quickstart-trafficd` | 每 10 秒重查 WAN 设备；计数回退跳过该点；时间倒退或间隔 >10s 清空历史 |
+
+代价：路由器上多一个常驻 Lua 进程（每秒读两个 sysfs 文件、写一个约 4KB 的 tmpfs 文件）。刚开机前 60 秒图左侧是空白占位，从右往左长满。
+
+### 包名 / 构建明细
+
+| 动作 | 内容 |
+|---|---|
+| 新增目录 | `.github/scripts/quickstart-traffic/`：`quickstart-trafficd`（Lua 采集器）、`quickstart-traffic.cgi`、`quickstart-traffic.init`（procd，START=95）、`quickstart-traffic.uci-defaults`（兜底 enable）、`patch-index-js.py`（前端补丁，CI 的 Python 检查会编译它） |
+| 删除 | `.github/scripts/quickstart-traffic-sse`（§四十 的 SSE CGI） |
+| 改 `pin-quickstart.sh` | 删掉 SSE 与时间轴两段 heredoc；`install -D` 四个文件到 `luci-app-quickstart/root`（`/usr/sbin/quickstart-trafficd`、`/etc/init.d/quickstart-traffic`、`/etc/uci-defaults/99-istoreos-quickstart-traffic`、`/www/cgi-bin/quickstart-traffic`）；调 `patch-index-js.py`；旧构建树 index.js 带 SSE 补丁就删掉 `package/luci-app-quickstart` 重新 clone |
+| 前端补丁范围 | 只改流量图组件 `F5`：`G.Network.Statistics` → `fetch("/cgi-bin/quickstart-traffic")`；5s 循环 → 1s 防重入循环 + `visibilitychange`；卸载钩子清定时器和监听；横轴 `data` 为样本结束时刻；提示框按 `dataIndex` 取区间。所有锚点要求唯一命中，否则 `::error::` 阻断 |
+| 依赖 | `lua`、`luci-lib-nixio`、`libubus-lua`，seed 里都已有 |
+| seed | **无变化**（534） |
+| 构建例外 | 仍在第 ③ 条 `pin-quickstart.sh` 内，不新增例外 |
+
+已在维护机上对钉死 commit `7e5083e2ca` 的原版 `index.js` 复现 `pin-quickstart.sh` 的首页补丁后跑过 `patch-index-js.py`：首次打补丁、重复执行（幂等跳过）、对旧 SSE 构建树报错三种情况符合预期；组件外的代码逐字节不变，括号平衡。**`node --check` 与 Lua 代码未在维护机执行**（维护机没有 node/lua），JS 语法由 CI 里 `pin-quickstart.sh` 末尾的 `node --check` 门禁兜底；Lua 只做了人工审查，以真机为准。
+
+### 自检（刷机后）
+
+1. `ps w | grep [q]uickstart-trafficd` 有进程；`ls /etc/rc.d/ | grep quickstart-traffic` 有 `S95quickstart-traffic`。
+2. `cat /var/run/quickstart-traffic.json` 的 `iface` 是 WAN 设备（PPPoE 应为 `pppoe-wan`），`updated` 每秒变化，`items` 最多 60 条，相邻 `endTime` 差 1。
+3. 登录首页：流量图约每秒更新，横轴时刻递增；开发者工具 Network 里应是每秒一个 `/cgi-bin/quickstart-traffic`（JSON），没有 `text/event-stream`，也没有 `statistics`。
+4. 切到别的标签页 2 分钟以上再切回：图立即是最近 60 秒，横轴不跳回旧时刻。
+5. `kill` 掉 `quickstart-trafficd`：几秒内 procd 拉起；拉起前首页图清空，而不是停在旧数据。
+6. 未登录时 `curl -i http://192.168.100.1/cgi-bin/quickstart-traffic` 应为 403。
+7. 如果第 1 步没有进程：先看 `logread | grep quickstart`，再确认 `lua -e 'local n=require "nixio" print(n.gettimeofday, n.nanosleep)'` 两个都不是 nil（采集器缺这两个函数时会退化为整秒计时，但不应退出）。
+
+后续 AI：**不要**改回 SSE 或浏览器端追加缓冲；**不要**给 CGI 去掉 session 校验；改流量图只动 `.github/scripts/quickstart-traffic/` 和 `pin-quickstart.sh`，不要直接改 clone 出来的 `package/luci-app-quickstart`。

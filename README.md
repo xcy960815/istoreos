@@ -2,15 +2,15 @@
 
 这是 [istoreos/istoreos](https://github.com/istoreos/istoreos) 的维护 fork，不是官方发行。分支 `custom-24.10` 给家里的 **J4125 四口 2.5G（i226-V）** 编纯网关固件：Docker / NAS 已迁走，路由器只做路由、Tailscale 入口和公网 DDNS。
 
-当前最新镜像：**r43**（2026-10-30）。**记录在案的现场验证仍是 r33**（N100 闪迪 USB 已验证，傲腾已写入）；r38～r43 的首页 SSE、Tailscale 授权登录、OTA 中文进度尚未写验证结论。J4125 刷机前备份见维护机 `~/Documents/j4125-backup-20261018/`（还原用 1019 那份，不要整包灌）。未确认现场已刷前，不要远程动正在用的 J4125。
+当前最新镜像：**r65**（2026-11-18，构建提交 `ccfbae0741`，seed 534）；§六十六 的流量图重做还没进镜像。记录在案的真机界面验证是 **r54**（2026-11-07）。J4125 最后一次取证是 2026-11-02 SSH 复核为 **r46**，之后是否升级没有记录。J4125 配置备份见维护机 `~/Documents/j4125-backup-20261018/`（还原用 1019 那份，不要整包灌）。J4125 是生产机，未经用户明确同意不要远程动它。
 
 镜像：[Releases](https://github.com/xcy960815/istoreos/releases)（tag `r<构建号>`）。刷 **EFI img**：解压 `*-squashfs-combined-efi.img.gz` 后整盘 `dd`。默认账号 `root`、空密码。
 
 ## 开箱有什么
 
-QuickStart 首页（存储服务只留 WebDAV、家长控制常显、磁盘信息正常、SSE ~1Hz 流量图）、Argon 主题、Tailscale **1.104.1** + LuCI（服务菜单）、DDNS-Go、OpenList、**系统 → OTA（仅本仓库 Releases）**、**服务 → 健康巡检（Telegram）**、iStore 商店、网络唤醒、ttyd、vlmcsd、kmod-igc、irqbalance。侧栏保留「网络向导」和「系统 → 备份与升级 / OTA」。
+QuickStart 首页（存储服务只留 WebDAV、家长控制常显、磁盘信息正常、每秒刷新的流量图：r38～r65 是 SSE，§六十六 起改为路由器端常驻采集）、Argon 主题、Tailscale **1.104.1** + LuCI（服务菜单）、DDNS-Go、OpenList、FastNet、GoWebDav、经典易有云文件管理器（后三者 r63 起内置，均不自动开放 WAN）、**系统 → OTA（仅本仓库 Releases）**、**服务 → 健康巡检（Telegram）**、iStore 商店、网络唤醒、ttyd、vlmcsd、kmod-igc、irqbalance。侧栏保留「网络向导」和「系统 → 备份与升级 / OTA」。
 
-刷完再从 iStore 商店按需装（**不在构建期**，写进 seed 也进不了镜像）：OpenClash、eqos、oaf、cpufreq、风扇、diskman、gowebdav、fastnet、floatip。
+刷完再从 iStore 商店按需装（**不在构建期**，写进 seed 也进不了镜像）：OpenClash、eqos、oaf、cpufreq、风扇、diskman、floatip。
 
 ## 删了什么（未经要求不得加回）
 
@@ -21,7 +21,7 @@ QuickStart 首页（存储服务只留 WebDAV、家长控制常显、磁盘信�
 | 不能再做 | 替代 / 备注 |
 |---|---|
 | 在路由器上跑 Docker / 容器管理 | 已迁 9400F |
-| Samba / 易有云 / unishare 文件共享 | 文件服务归 9400F/N100；OpenList WebDAV 保留 |
+| Samba / unishare 文件共享、LinkEaseFull NAS | 文件服务归 9400F；OpenList WebDAV 保留；经典易有云文件管理器 r63 起已内置（§六十二） |
 | UPnP 自动端口映射 | 公网入口用防火墙手动转发 |
 | ddnsto / Linkease 穿透 | 远程走 Tailscale；公网走 DDNS-Go |
 | OpenWrt 自带 `luci-app-ddns` | 用 DDNS-Go，不要把这套加回来 |
@@ -55,16 +55,6 @@ QuickStart 首页（存储服务只留 WebDAV、家长控制常显、磁盘信�
 - 老式交换机芯片、ISDN/ATM、SCTP、TPM 密钥环、htop/strace（后两者可事后 opkg 装回）
 
 下一轮还能瘦、但还没动的候选在 `docs/CUSTOM-TRIMMING.md` §十六。
-
-## 试刷（N100）
-
-N100 双口 Intel I225-V：第一口 WAN，第二口 LAN `192.168.100.1`。和家里 J4125 同网段，**不要插进家里交换机**。
-
-1. 从 Releases 下 r43 的 `combined-efi.img.gz`，解压后整盘写入 U 盘（macOS 用终端.app 的 `sudo dd`，Finder「无法读取」正常，不要初始化）。
-2. N100：U 盘优先启动，Secure Boot 关。
-3. 测试机网线接 **第二口**，静态 `192.168.100.2/24`，网关留空；关掉会抢这个网段的 Wi‑Fi。打开 http://192.168.100.1 。
-
-不要用双公头 USB 线连电脑和 N100。
 
 ## 构建
 
