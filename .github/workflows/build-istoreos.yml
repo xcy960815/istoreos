@@ -449,7 +449,7 @@ jobs:
           for f in "${files[@]}"; do
             [ -f "$f" ] || { echo "::error::缺少产物 $f，不建 Release"; exit 1; }
           done
-          notes="iStoreOS 裁剪版（x86_64，目标机 J4125 四口 2.5G；先在 N100 验证，不要直接刷正在用的 J4125）。
+          notes="iStoreOS 裁剪版（x86_64，目标机 J4125 四口 2.5G；刷前先备份配置，不要直接刷正在用的 J4125）。
 
           - 构建提交：\`${GITHUB_SHA:0:10}\`
           - 构建日志：https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}

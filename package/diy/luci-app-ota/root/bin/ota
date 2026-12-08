@@ -17,7 +17,7 @@ SHA256SUMS=$STATE_DIR/sha256sums
 
 owner=$(uci -q get ota.github.owner 2>/dev/null); owner=${owner:-xcy960815}
 repo=$(uci -q get ota.github.repo 2>/dev/null); repo=${repo:-istoreos}
-# Prefer EFI combined image (J4125 / N100 GPT). Override with full basename if needed.
+# Prefer EFI combined image (J4125 GPT). Override with full basename if needed.
 asset_suffix=$(uci -q get ota.github.asset_suffix 2>/dev/null)
 asset_suffix=${asset_suffix:-squashfs-combined-efi.img.gz}
 

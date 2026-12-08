@@ -27,7 +27,7 @@
 # 2026-10-18: r30 仍 loading：首页 Promise.all 还等 /raid/list/，加回 mdadm（侧栏
 #   磁盘阵列仍藏）。当时 smartd 不要。见 §三十三
 # 2026-10-18: r32 仍转圈：对照 r28 加回 smartd 包（含 /etc/smartd.conf；不认定
-#   必须跑后台）。侧栏 SMART 仍藏。seed 515→516。r33 N100 已验证首页卡片正常。见 §三十五
+#   必须跑后台）。侧栏 SMART 仍藏。seed 515→516。r33 真机已验证首页卡片正常。见 §三十五
 # 保留: 基础路由栈 + kmod-igc + tailscale(守护进程+LuCI) + iStore 商店(luci-app-store/dkml)
 #       + ddns-go(公网域名，2026-10-09 加回，feed 见 feeds.conf.default 的 ddnsgo)
 #       + openlist/vlmcsd/ttyd/wol 等仍保留的服务
@@ -38,7 +38,7 @@
 # 二次裁剪 (2026-10-05): 按"纯网关+Tailscale入口+公网DDNS-Go"定位再删——无线全家/蜂窝modem全家/GPU固件与DRM/
 #   NFS-SMB存储服务/l2tp-pptp-sstp-gre-ipip-ipsec隧道/KVM虚拟化宿主/Docker孤儿kmod/老式网卡驱动
 #   (网卡保险仅留 igc/e1000/e1000e/igb/r8169/r8125; USB网卡与手机共享网络保留)
-# D档待查依赖后处理(等 N100 证据): ruby/git/taskd/sqlite3-cli/lm-sensors-detect(perl)/冷门fs
+# D档待查依赖后处理(等 J4125 只读取证): ruby/git/taskd/sqlite3-cli/lm-sensors-detect(perl)/冷门fs
 # 保险网卡定型(2026-10-16, §二十七): 只留 igc/e1000/e1000e/igb/r8169/r8125 + USB网卡
 #   不要删 target/linux 其他架构——镜像已是 x86_64，删源码会把上游同步搞炸。台账见 docs/CUSTOM-TRIMMING.md §十六
 #   验证: opkg whatdepends ruby git taskd perl lm-sensors-detect; df -T /mnt/sata1-4
@@ -48,7 +48,7 @@ CONFIG_TARGET_x86_64=y
 CONFIG_TARGET_x86_64_DEVICE_generic=y
 CONFIG_GRUB_IMAGES=y
 CONFIG_GRUB_EFI_IMAGES=y
-# Ventoy 用的 LiveCD（不是 Windows 式安装器）。N100 从 ISO 启动后再把 combined-efi.img.gz dd 到傲腾。见 §十九
+# Ventoy 用的 LiveCD（不是 Windows 式安装器）。装机仍是 combined-efi.img.gz 解压后整盘写入。见 §十九
 CONFIG_ISO_IMAGES=y
 CONFIG_TARGET_ROOTFS_SQUASHFS=y
 # x86 FEATURES 含 ext4，defconfig 会默认打开 TARGET_ROOTFS_EXT4FS；
