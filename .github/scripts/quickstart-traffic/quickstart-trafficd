@@ -1,0 +1,144 @@
+#!/usr/bin/lua
+--[[
+  quickstart-trafficd: WAN traffic sampler for the QuickStart homepage chart (§六十六).
+
+  Every wall-clock second it reads the WAN device's rx/tx byte counters and keeps
+  the last KEEP samples in DATA (tmpfs), rewritten atomically each tick.
+  /www/cgi-bin/quickstart-traffic serves that file to logged-in LuCI users, so the
+  history lives on the router: opening or returning to the homepage shows the
+  real last minute immediately, never a stale browser-side buffer.
+
+  Started and respawned by procd (/etc/init.d/quickstart-traffic).
+  Output: {"result":{"slots":60,"interval":1,"iface":"..","updated":t,
+           "items":[{"downloadSpeed":Bps,"uploadSpeed":Bps,"startTime":t0,"endTime":t1},..]}}
+]]
+
+local DATA = "/var/run/quickstart-traffic.json"
+local KEEP = 60          -- samples kept (= points on the chart)
+local RESOLVE_EVERY = 10 -- seconds between WAN device lookups
+local MAX_DT = 10        -- a longer gap means the clock jumped or we stalled
+
+local nixio_ok, nixio = pcall(require, "nixio")
+local gettimeofday = nixio_ok and nixio.gettimeofday or nil
+local nanosleep = nixio_ok and nixio.nanosleep or nil
+
+local function now()
+	if gettimeofday then
+		local s, us = gettimeofday()
+		if s then return s + (us or 0) / 1e6 end
+	end
+	return os.time()
+end
+
+-- Wake just after the next whole second, so endTime labels step 1s at a time.
+local function sleep_to_next_second()
+	if not nanosleep then
+		os.execute("sleep 1")
+		return
+	end
+	local t = now()
+	local wait = math.floor(t) + 1.005 - t
+	local sec = math.floor(wait)
+	local ns = math.floor((wait - sec) * 1e9)
+	if ns >= 1e9 then sec, ns = sec + 1, 0 end
+	nanosleep(sec, ns)
+end
+
+local ubus_ok, ubus = pcall(require, "ubus")
+local conn
+
+local function wan_device()
+	if ubus_ok then
+		if not conn then conn = ubus.connect() end
+		if conn then
+			local st = conn:call("network.interface.wan", "status", {})
+			if type(st) == "table" then
+				local d = st.l3_device or st.device
+				if type(d) == "string" and d ~= "" then return d end
+			else
+				-- ubusd restarted or no wan interface: reconnect next time
+				conn:close()
+				conn = nil
+			end
+		end
+	end
+	for _, name in ipairs({"pppoe-wan", "wan", "eth0"}) do
+		local f = io.open("/sys/class/net/" .. name .. "/statistics/rx_bytes", "r")
+		if f then f:close(); return name end
+	end
+	return nil
+end
+
+local function read_counter(dev, which)
+	local f = io.open("/sys/class/net/" .. dev .. "/statistics/" .. which, "r")
+	if not f then return nil end
+	local v = tonumber(f:read("*l"))
+	f:close()
+	return v
+end
+
+local buf = {}  -- { {down, up, startTime, endTime}, ... }, oldest first
+local prev      -- { rx=, tx=, t= } from the previous tick on the same device
+local dev
+local tick = 0
+
+local function write_data()
+	local parts = {}
+	for i, it in ipairs(buf) do
+		parts[i] = string.format(
+			'{"downloadSpeed":%d,"uploadSpeed":%d,"startTime":%d,"endTime":%d}',
+			it[1], it[2], it[3], it[4])
+	end
+	local iface = (dev or ""):gsub("[^%w%._@%-]", "")
+	local body = string.format(
+		'{"result":{"slots":%d,"interval":1,"iface":"%s","updated":%d,"items":[%s]}}\n',
+		KEEP, iface, math.floor(now()), table.concat(parts, ","))
+	local tmp = DATA .. ".tmp"
+	local f = io.open(tmp, "w")
+	if not f then return end
+	f:write(body)
+	f:close()
+	os.rename(tmp, DATA)
+end
+
+while true do
+	sleep_to_next_second()
+	tick = tick + 1
+
+	if not dev or tick % RESOLVE_EVERY == 0 then
+		local d = wan_device()
+		if d ~= dev then
+			dev, prev = d, nil -- keep the chart, just restart the rate baseline
+		end
+	end
+
+	local t = now()
+	local rx = dev and read_counter(dev, "rx_bytes")
+	local tx = dev and read_counter(dev, "tx_bytes")
+
+	if not (rx and tx) then
+		dev, prev = nil, nil -- device vanished (e.g. PPPoE redial); look it up next tick
+	else
+		local keep_prev = false
+		if prev then
+			local dt = t - prev.t
+			if dt <= 0 or dt > MAX_DT then
+				buf = {} -- time axis is broken (NTP step / stall): drop history
+			elseif dt < 0.5 then
+				keep_prev = true -- woke early (signal); measure over a longer span
+			elseif rx >= prev.rx and tx >= prev.tx then
+				buf[#buf + 1] = {
+					math.floor((rx - prev.rx) / dt),
+					math.floor((tx - prev.tx) / dt),
+					math.floor(prev.t),
+					math.floor(t),
+				}
+				while #buf > KEEP do table.remove(buf, 1) end
+			end
+			-- counters went backwards (interface recreated): skip this point
+		end
+		if not keep_prev then prev = { rx = rx, tx = tx, t = t } end
+	end
+
+	write_data()
+end

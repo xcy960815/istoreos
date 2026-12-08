@@ -12,10 +12,11 @@
 # （smartmontools/smartd/drivedb/mdadm）。旧构建树可能已经拆过 +smartd
 # （跳过 clone），脚本先加回再检查。r32 对照 r28：拆掉 smartd 包后
 # Disk.Status 一直不回来，更具体线索是缺 /etc/smartd.conf，尚不能认定
-# 必须跑 smartd 后台（§三十五；r33 N100 已验证首页卡片正常）。首页磁盘信息等到
+# 必须跑 smartd 后台（§三十五；r33 真机已验证首页卡片正常）。首页磁盘信息等到
 # Disk.Status；官方 !disks&&!raidList 会把空 RAID 列表当加载完（r31 空白），
 # 补丁改成 disks==null 才转圈（§三十四）。侧栏 RAID/SMART 菜单仍删。
 # 首页/网络向导/网口配置始终注册，打掉 pgrep×indexcache 竞态（§五十四）。
+# 首页流量图：常驻采集 + 每秒短请求（§六十六，替代 §四十 的 SSE）。
 # auto_setup 允许 gowebdav，拦住 samba/linkease/下载器/Docker/ddnsto。
 #
 # 必须在 feeds install 之后、make defconfig 之前跑（LuCI 符号这时才进 kconfig）。
@@ -78,6 +79,11 @@ print("quickstart Makefile: 官方四项 DEPENDS 都在（侧栏菜单另删）"
 PY
 
 luci=package/luci-app-quickstart
+# §六十六：旧构建树的 index.js 打过 §四十 的 SSE 补丁，新补丁叠不上去；删掉按钉死的 commit 重新 clone。
+if [ -f "$luci/htdocs/luci-static/quickstart/index.js" ] && grep -q 'quickstart-traffic-sse' "$luci/htdocs/luci-static/quickstart/index.js"; then
+  echo "luci-app-quickstart: 旧构建树带 SSE 补丁，删掉重新 clone"
+  rm -rf "$luci"
+fi
 if [ -f "$luci/Makefile" ]; then
   echo "luci-app-quickstart 已在 $luci，跳过 clone"
 else
@@ -429,159 +435,33 @@ else:
 p.write_text(s, encoding="utf-8")
 PY
 
-# 首页「网络流量」图：SSE ~1Hz（替代 5s Statistics 轮询）
-# CGI 走 uhttpd 直出，避免 LuCI/uhttpd 缓冲；鉴权校验 LuCI sysauth cookie。
-cgi_src="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/quickstart-traffic-sse"
-cgi_dir=$luci/root/www/cgi-bin
-mkdir -p "$cgi_dir"
-[ -f "$cgi_src" ] || {
-  echo "::error::找不到 SSE CGI 源 $cgi_src"
+# 首页「网络流量」图（§六十六，推翻 §四十 的 SSE 长连接）：
+#   采集：procd 常驻 quickstart-trafficd，每秒读 WAN 计数，tmpfs 里保留最近 60 个样本；
+#   接口：/www/cgi-bin/quickstart-traffic 短请求，校验 LuCI session 后原样返回，采集器没在跑就 503；
+#   前端：页面可见时每秒拉一次，用返回的整段数据替换图表，浏览器里不攒历史。
+# 打开/切回首页立刻就是路由器上的最近 60 秒，不会再显示断流前的旧曲线，也不占 uhttpd 脚本名额。
+traffic_src="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/quickstart-traffic"
+for f in quickstart-trafficd quickstart-traffic.cgi quickstart-traffic.init quickstart-traffic.uci-defaults patch-index-js.py; do
+  [ -f "$traffic_src/$f" ] || {
+    echo "::error::找不到流量图源文件 $traffic_src/$f"
+    exit 1
+  }
+done
+install -D -m 755 "$traffic_src/quickstart-trafficd" "$luci/root/usr/sbin/quickstart-trafficd"
+install -D -m 755 "$traffic_src/quickstart-traffic.init" "$luci/root/etc/init.d/quickstart-traffic"
+install -D -m 755 "$traffic_src/quickstart-traffic.uci-defaults" "$luci/root/etc/uci-defaults/99-istoreos-quickstart-traffic"
+install -D -m 755 "$traffic_src/quickstart-traffic.cgi" "$luci/root/www/cgi-bin/quickstart-traffic"
+rm -f "$luci/root/www/cgi-bin/quickstart-traffic-sse"
+grep -q 'quickstart-trafficd' "$luci/root/etc/init.d/quickstart-traffic" || {
+  echo "::error::没写出 /etc/init.d/quickstart-traffic"
   exit 1
 }
-cp -a "$cgi_src" "$cgi_dir/quickstart-traffic-sse"
-chmod 755 "$cgi_dir/quickstart-traffic-sse"
-grep -q 'WAN traffic SSE' "$cgi_dir/quickstart-traffic-sse" || {
-  echo "::error::没写出 quickstart-traffic-sse"
+grep -q 'session' "$luci/root/www/cgi-bin/quickstart-traffic" || {
+  echo "::error::quickstart-traffic CGI 没有 session 校验，拒绝继续"
   exit 1
 }
-echo "luci-app-quickstart: 安装 /www/cgi-bin/quickstart-traffic-sse（SSE ~1Hz，需 LuCI session）"
-
-python3 - "$js" <<'PYSSE'
-from pathlib import Path
-import re
-import sys
-
-p = Path(sys.argv[1])
-s = p.read_text(encoding="utf-8")
-
-if 'EventSource("/cgi-bin/quickstart-traffic-sse")' in s:
-    print("index.js: 网络流量图已接 SSE")
-    sys.exit(0)
-
-if "setTimeout(C,5e3)" not in s:
-    raise SystemExit("::error::index.js 找不到 setTimeout(C,5e3) 流量刷新循环")
-
-old_lets = "let y=null,f=null,F=null;"
-new_lets = (
-    "let y=null,f=null,F=null,es=null,esRetry=0,esTimer=null,onVis=null;"
-    "const stopEs=()=>{esTimer&&(clearTimeout(esTimer),esTimer=null);"
-    "if(es){try{es.close()}catch(Z){}es=null}};"
-)
-
-idx = s.find("setTimeout(C,5e3)")
-pos = s.rfind(old_lets, 0, idx)
-if pos < 0 or "downloadSpeed" not in s[max(0, pos - 2500) : pos]:
-    raise SystemExit("::error::index.js 流量图 let y/f/F 定位失败")
-s = s[:pos] + new_lets + s[pos + len(old_lets) :]
-
-marker_start = (
-    'const C=()=>L(this,null,function*(){if(y!=null){if(!document.hidden){'
-    'if(yield g(),y==null)return;_.setOption({series:['
-)
-marker_end = "setTimeout(C,5e3)}});setTimeout(C,5e3)"
-i0 = s.find(marker_start)
-if i0 < 0 or s.find(marker_start, i0 + 1) >= 0:
-    raise SystemExit("::error::index.js 流量刷新循环定位失败（前端改版）")
-i1 = s.find(marker_end, i0)
-if i1 < 0:
-    raise SystemExit("::error::index.js 流量刷新循环结尾定位失败")
-i1_end = i1 + len(marker_end)
-old = s[i0:i1_end]
-names = re.findall(r'name:n\("([^"]+)"\)', old)
-if len(names) < 2:
-    raise SystemExit("::error::index.js 流量图 series 名解析失败")
-n_dl, n_ul = names[0], names[1]
-
-new_loop = (
-    f'const applySeries=()=>{{y!=null&&(_.setOption({{series:[{{name:n("{n_dl}"),'
-    f'data:d.value,type:"line",areaStyle:{{}},smooth:!0}},{{name:n("{n_ul}"),'
-    f'data:u.value,type:"line",areaStyle:{{}},smooth:!0}}]}}))}};'
-    'const startEs=()=>{if(document.hidden||y==null)return;stopEs();'
-    'try{es=new EventSource("/cgi-bin/quickstart-traffic-sse")}'
-    "catch(Z){esTimer=setTimeout(startEs,2e3);return}"
-    "es.onopen=()=>{esRetry=0};"
-    "es.onmessage=ev=>{try{const item=JSON.parse(ev.data);"
-    'if(!item||typeof item.downloadSpeed!="number")return;'
-    "const buf=(a.value||[]).concat([{downloadSpeed:item.downloadSpeed|0,"
-    "uploadSpeed:item.uploadSpeed|0,startTime:item.startTime|0,"
-    "endTime:item.endTime|0}]);"
-    "a.value=buf.length>60?buf.slice(-60):buf;applySeries()}catch(Z){}};"
-    "es.onerror=()=>{stopEs();const wait=Math.min(3e4,1e3*Math.pow(2,Math.min(esRetry,5)));"
-    "esRetry++;esTimer=setTimeout(()=>{document.hidden||startEs()},wait)};"
-    "};"
-    "onVis=()=>{document.hidden?stopEs():startEs()};"
-    'document.addEventListener("visibilitychange",onVis);'
-    "startEs()"
-)
-s = s[:i0] + new_loop + s[i1_end:]
-
-nt_old = (
-    "Nt(()=>{y!=null&&(y.dispose(),y=null),"
-    'F&&(window.removeEventListener("resize",F),F=null),'
-    "f&&(f.disconnect(),f=null)})"
-)
-nt_new = (
-    "Nt(()=>{stopEs(),onVis&&document.removeEventListener("
-    '"visibilitychange",onVis),'
-    "y!=null&&(y.dispose(),y=null),"
-    'F&&(window.removeEventListener("resize",F),F=null),'
-    "f&&(f.disconnect(),f=null)})"
-)
-nc = s.find('class:"network_container"')
-if nc < 0:
-    raise SystemExit("::error::index.js 找不到 network_container")
-pos = s.rfind(nt_old, 0, nc)
-if pos < 0:
-    raise SystemExit("::error::index.js 流量图 Nt 卸载钩子定位失败")
-s = s[:pos] + nt_new + s[pos + len(nt_old) :]
-
-if 'EventSource("/cgi-bin/quickstart-traffic-sse")' not in s:
-    raise SystemExit("::error::SSE EventSource 未写入")
-if "setTimeout(C,5e3)" in s:
-    raise SystemExit("::error::旧 5s 轮询仍在")
-# startEs 必须在 onVis 之前用 }; 闭合，否则浏览器 SyntaxError，首页/向导整页白屏
-if "},wait)};};onVis=" not in s:
-    raise SystemExit("::error::SSE 补丁未闭合 startEs（onVis 前缺少 };），会白屏")
-
-p.write_text(s, encoding="utf-8")
-print("index.js: 网络流量图改为 SSE ~1Hz（EventSource /cgi-bin/quickstart-traffic-sse）")
-PYSSE
-
-# SSE 里已有每个采样区间的结束时间；横轴与数据同步更新，提示框仍按数据索引取区间。
-# 单独处理也兼容旧构建树中已经应用过 SSE 补丁的 index.js。
-python3 - "$js" <<'PYTIME'
-from pathlib import Path
-import sys
-
-p = Path(sys.argv[1])
-s = p.read_text(encoding="utf-8")
-labels = '(a.value||[]).map(T=>{if(!T.endTime)return "";const D=new Date(T.endTime*1e3),P=N=>String(N).padStart(2,"0");return P(D.getHours())+":"+P(D.getMinutes())+":"+P(D.getSeconds())})'
-changes = [
-    ('xAxis:{type:"category",boundaryGap:!1,', 'xAxis:{data:' + labels + ',type:"category",boundaryGap:!1,'),
-    ('const applySeries=()=>{y!=null&&(_.setOption({series:', 'const applySeries=()=>{y!=null&&(_.setOption({xAxis:{data:' + labels + '},series:'),
-    ('l(C[0].axisValue)', 'l(C[0].dataIndex)'),
-    ('l(S.axisValue)', 'l(S.dataIndex)'),
-]
-for old, new in changes:
-    if new in s:
-        continue
-    if old not in s:
-        raise SystemExit('::error::网络流量图时间轴定位失败：' + old)
-    s = s.replace(old, new, 1)
-# 旧构建树可能仍在每个 SSE 消息后 resize；页面已有 resize 事件和 ResizeObserver。
-start = s.find('const applySeries=()=>')
-end = s.find('const startEs=()=>', start)
-if start < 0 or end < 0:
-    raise SystemExit('::error::网络流量图更新函数定位失败')
-series_update = s[start:end]
-if '),h())};' in series_update:
-    series_update = series_update.replace('),h())};', '))};', 1)
-elif '))};' not in series_update:
-    raise SystemExit('::error::网络流量图更新函数结构不符合预期')
-s = s[:start] + series_update + s[end:]
-p.write_text(s, encoding="utf-8")
-print("index.js: 网络流量横轴显示 SSE 采样时间，数据更新不再重复 resize")
-PYTIME
+echo "luci-app-quickstart: 安装流量采集器 quickstart-trafficd（procd 常驻）+ /www/cgi-bin/quickstart-traffic（需 LuCI session）"
+python3 "$traffic_src/patch-index-js.py" "$js"
 
 
 setup=$luci/root/usr/libexec/quickstart/auto_setup.sh

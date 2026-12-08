@@ -1,0 +1,4 @@
+#!/bin/sh
+# 首页流量采集器开机自启（§六十六）。镜像构建时 default_postinst 已 enable，这里兜底。
+[ -x /etc/init.d/quickstart-traffic ] && /etc/init.d/quickstart-traffic enable
+exit 0
