@@ -52,7 +52,7 @@ LOOP_HEAD_NEW = (
 )
 LOOP_TAIL_OLD = "]}),h()}setTimeout(C,5e3)}});setTimeout(C,5e3)"
 LOOP_TAIL_NEW = (
-    "]})}}finally{qsB=!1}y!=null&&(qsT=setTimeout(C,1e3))});"
+    "]})}}finally{qsB=!1}y!=null&&!document.hidden&&(qsT=setTimeout(C,1e3))});"
     'qsV=()=>{document.hidden||C()};document.addEventListener("visibilitychange",qsV);'
     "qsT=setTimeout(C,1e3)"
 )
