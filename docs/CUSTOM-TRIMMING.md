@@ -10,9 +10,9 @@
 
 r63 起的默认内置要点（§六十一/§六十二）：三者由 seed 独立默认选中，不与 DDNS-Go 互挂依赖；固定必要源码及预编译，不升级 Go、不引入 LinkEaseFull NAS 或整个 app-hub。FastNet 不自动开放 WAN 3200；GoWebDav 新配置默认关闭，账号/共享目录设置后启用，公网开关适配 fw4；经典易有云默认启动、allowPublic=0，不自动开放 WAN 8897。GoWebDav 在「服务」，首页不再先走商店安装。
 
-**§六十六 已提交（`ccfbae0741..bea2985771`，2026-12-08），待构建**：首页流量图推翻 §四十 的 SSE，改为 procd 常驻 `quickstart-trafficd` 采集 + 每秒短请求 `/cgi-bin/quickstart-traffic`，无 seed 变更。**2026-12-09 后续提交（待构建）**：①§六十六 两处细节修复（WAN 断线/切口时清空旧历史、PPPoE 断线不误采物理口；后台标签页不再空转定时器）；②§六十七 OpenList 固定为官方 `v4.2.10` linux-musl-amd64 预编译（不改 seed、不升 Go，避免固件升级后退回 feed 的 4.1.10）；③文档清理（删掉刷机自检清单、CI 故障原始复盘、家庭服务器背景文档、预览生成的 HTML 和 2026-11-07 历史快照，`docs/preview-ui/generate.py` 保留）。
+**§六十六 已提交（`ccfbae0741..bea2985771`，2026-12-08），§六十六 补修与 §六十七 已随 r66 出包（`6230cca086`）**：r66 已刷上 J4125（OpenList 4.2.10 已生效），但实机复核发现两处前端/鉴权 bug——①原 `/cgi-bin/quickstart-traffic` 不在 `/cgi-bin/luci` 路径下，浏览器不带 `path=/cgi-bin/luci` 的 `sysauth_http` cookie 导致请求全 403、图变空白；②`main.htm` 写死 `?v=0.12.10-r1` 导致升级后 Chrome 继续跑 r65 缓存。**2026-12-09 后续修复（待新构建）**：流量图接口迁回 LuCI controller `/cgi-bin/luci/admin/quickstart_traffic`，删除独立 `quickstart-traffic.cgi`，`main.htm` 自动给 `index.js` 追加内容 SHA256 前 8 位防缓存。
 
-**设备**：2026-12-09 SSH 取证确认 J4125 已运行 **r65**（`DISTRIB_DESCRIPTION='iStoreOS 24.10.8 r65'`，`DISTRIB_REVISION='r0-ccfbae0'`，overlay 剩余 1.3G），其中 `/usr/bin/openlist` 已被手工替换为官方 `v4.2.10`（`Go Version: go1.27.3 linux/amd64`，`WebVersion: v4.2.10`，SHA256 `227d231e...`），`opkg` 记录仍为构建期的 `4.1.10-r1`。
+**设备**：2026-12-09 16:21 SSH 取证确认 J4125 已运行 **r66**（`DISTRIB_DESCRIPTION='iStoreOS 24.10.8 r66'`，`DISTRIB_REVISION='r0-6230cca'`），`openlist v4.2.10` 与 `quickstart-trafficd` 均已正常运行。
 
 **长期规矩**（原 2026-11-07 快照里仍有效的部分）：
 - **J4125 是生产机**，不要拿它做刷机试验；升级走 OTA 且由用户决定。
@@ -1763,9 +1763,9 @@ Argon 的 `.cbi-value-title` 使用 `float:left`、`padding-top:.25rem`，并继
 | 不会再显示断流前的旧曲线 | `patch-index-js.py` | 每次请求用返回的整段数据**替换**图表；请求失败就清空 |
 | 约 1Hz 刷新，切回页面立即刷新 | 同上 | 页面可见时每秒一次；`visibilitychange` 变可见立刻拉一次；同一时刻只有一条刷新链 |
 | 速率不再出现假凹坑 | `quickstart-trafficd` | nixio `gettimeofday` 微秒级时间戳算 dt，`nanosleep` 对齐整秒；横轴标签每秒递增 1 |
-| 不再占 uhttpd 长连接 | `quickstart-traffic` CGI | 每秒一个几十毫秒的短请求 |
-| 采集器挂了不显示假数据 | CGI + procd | 数据超过 5 秒没更新返回 503，前端清空；procd 无限次 respawn |
-| 未登录不可读 | CGI | 仍校验 LuCI `sysauth_https/http/sysauth` cookie，改用 Lua ubus 绑定调 `session.get`（不再拼 shell 命令） |
+| 不再占 uhttpd 长连接 | `quickstart_traffic` controller | 每秒一个几十毫秒的短请求 |
+| 采集器挂了不显示假数据 | controller + procd | 数据超过 5 秒没更新返回 503，前端清空；procd 无限次 respawn |
+| 未登录不可读 | LuCI controller | 走 LuCI `admin` dispatcher 鉴权（复用 `path=/cgi-bin/luci` 的 `sysauth_http/https` cookie） |
 | PPPoE 重拨 / NTP 跳变不画错 | `quickstart-trafficd` | 每 10 秒重查 WAN 设备；计数回退跳过该点；时间倒退或间隔 >10s 清空历史 |
 
 代价：路由器上多一个常驻 Lua 进程（每秒读两个 sysfs 文件、写一个约 4KB 的 tmpfs 文件）。刚开机前 60 秒图左侧是空白占位，从右往左长满。
@@ -1774,19 +1774,19 @@ Argon 的 `.cbi-value-title` 使用 `float:left`、`padding-top:.25rem`，并继
 
 | 动作 | 内容 |
 |---|---|
-| 新增目录 | `.github/scripts/quickstart-traffic/`：`quickstart-trafficd`（Lua 采集器）、`quickstart-traffic.cgi`、`quickstart-traffic.init`（procd，START=95）、`quickstart-traffic.uci-defaults`（兜底 enable）、`patch-index-js.py`（前端补丁，CI 的 Python 检查会编译它） |
-| 删除 | `.github/scripts/quickstart-traffic-sse`（§四十 的 SSE CGI） |
-| 改 `pin-quickstart.sh` | 删掉 SSE 与时间轴两段 heredoc；`install -D` 四个文件到 `luci-app-quickstart/root`（`/usr/sbin/quickstart-trafficd`、`/etc/init.d/quickstart-traffic`、`/etc/uci-defaults/99-istoreos-quickstart-traffic`、`/www/cgi-bin/quickstart-traffic`）；调 `patch-index-js.py`；旧构建树 index.js 带 SSE 补丁就删掉 `package/luci-app-quickstart` 重新 clone |
-| 前端补丁范围 | 只改流量图组件 `F5`：`G.Network.Statistics` → `fetch("/cgi-bin/quickstart-traffic")`；5s 循环 → 1s 防重入循环 + `visibilitychange`；卸载钩子清定时器和监听；横轴 `data` 为样本结束时刻；提示框按 `dataIndex` 取区间。所有锚点要求唯一命中，否则 `::error::` 阻断 |
+| 新增目录 | `.github/scripts/quickstart-traffic/`：`quickstart-trafficd`（Lua 采集器）、`quickstart-traffic.init`（procd，START=95）、`quickstart-traffic.uci-defaults`（兜底 enable）、`patch-index-js.py`（前端补丁，CI 的 Python 检查会编译它） |
+| 删除 | `.github/scripts/quickstart-traffic-sse`（§四十 的 SSE CGI）与 `.github/scripts/quickstart-traffic/quickstart-traffic.cgi`（2026-12-09 迁入 LuCI controller 后删除） |
+| 改 `pin-quickstart.sh` | 删掉 SSE 与时间轴两段 heredoc；在 `quickstart.lua` 注册 `/cgi-bin/luci/admin/quickstart_traffic`（`traffic_data()`）；`install -D` 三个文件到 `luci-app-quickstart/root`（`/usr/sbin/quickstart-trafficd`、`/etc/init.d/quickstart-traffic`、`/etc/uci-defaults/99-istoreos-quickstart-traffic`）；调 `patch-index-js.py`；按 `index.js` SHA256 前 8 位更新 `main.htm` 的 `?v=` 防缓存；旧构建树带 SSE 或旧 CGI 地址就删掉 `package/luci-app-quickstart` 重新 clone |
+| 前端补丁范围 | 只改流量图组件 `F5`：`G.Network.Statistics` → `fetch("/cgi-bin/luci/admin/quickstart_traffic")`；5s 循环 → 1s 防重入循环 + `visibilitychange`；卸载钩子清定时器和监听；横轴 `data` 为样本结束时刻；提示框按 `dataIndex` 取区间。所有锚点要求唯一命中，否则 `::error::` 阻断 |
 | 依赖 | `lua`、`luci-lib-nixio`、`libubus-lua`，seed 里都已有 |
 | seed | **无变化**（534） |
 | 构建例外 | 仍在第 ③ 条 `pin-quickstart.sh` 内，不新增例外 |
 
 已在维护机上对钉死 commit `7e5083e2ca` 的原版 `index.js` 复现 `pin-quickstart.sh` 的首页补丁后跑过 `patch-index-js.py`：首次打补丁、重复执行（幂等跳过）、对旧 SSE 构建树报错三种情况符合预期；组件外的代码逐字节不变，括号平衡。2026-12-08 维护机 `luac -p` 两个 Lua 文件通过（Homebrew Lua，语法检查不等于运行；目标机是 Lua 5.1，代码未用 5.2+ 语法）。JS 语法由 CI 里 `pin-quickstart.sh` 末尾的 `node --check` 门禁兜底。
 
-**2026-12-09 补修**：①采集器在每次写文件前检查最后一个样本，距今超过 `MAX_DT` 或时间倒退就清空历史——设备消失/切口时 `prev` 为空会绕过原有的 dt 检查，WAN 断线超过 10 秒后首页原本会一直停在断线前的曲线，恢复后新点还会接在旧点后面；②`wan_device()` 在 ubus 返回 `up == false` 时直接不采样，避免 PPPoE 断线期间 `l3_device` 消失后退到物理口 `device`；ubus 有结果但拿不到设备也不再落到 sysfs 兜底列表；③前端页面隐藏时不再续订 1 秒定时器，切回前台由 `visibilitychange` 重新拉起。
+**2026-12-09 补修（r66 实机排障后）**：①采集器在每次写文件前检查最后一个样本，距今超过 `MAX_DT` 或时间倒退就清空历史；②`wan_device()` 在 ubus 返回 `up == false` 时直接不采样；③前端页面隐藏时不再续订 1 秒定时器；④r66 实机发现两处致命问题并已修复：OpenWrt 24.10 LuCI 下发的 `sysauth_http`/`sysauth_https` cookie 作用域限定为 `path=/cgi-bin/luci`，独立 `/cgi-bin/quickstart-traffic` 拿不到 cookie 导致浏览器全 403 清空图表，现将接口迁入 LuCI controller `/cgi-bin/luci/admin/quickstart_traffic` 并删除 `quickstart-traffic.cgi`；同时 `main.htm` 原本写死 `index.js?v=0.12.10-r1` 导致升级后浏览器复用旧版缓存，现自动追加 `index.js` 内容 SHA256 前 8 位防缓存。
 
-后续 AI：**不要**改回 SSE 或浏览器端追加缓冲；**不要**给 CGI 去掉 session 校验；改流量图只动 `.github/scripts/quickstart-traffic/` 和 `pin-quickstart.sh`，不要直接改 clone 出来的 `package/luci-app-quickstart`。
+后续 AI：**不要**改回 SSE、浏览器端追加缓冲或独立 `/cgi-bin/` 路径（cookie 作用域在 `/cgi-bin/luci` 下）；**不要**跳过 `main.htm` 的防缓存哈希；改流量图只动 `.github/scripts/quickstart-traffic/` 和 `pin-quickstart.sh`，不要直接改 clone 出来的 `package/luci-app-quickstart`。
 
 ## 六十七、OpenList 固定为官方 v4.2.10 amd64 预编译（2026-12-09，无 seed 变更，待构建）
 

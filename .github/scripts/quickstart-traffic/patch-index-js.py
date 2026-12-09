@@ -2,7 +2,8 @@
 """QuickStart 首页「网络流量」图：每秒拉取路由器端采样（§六十六，替代 §四十 的 SSE）。
 
 由 pin-quickstart.sh 在首页补丁（含 XY 轴刻度）之后调用，只改流量图组件 F5：
-- 数据源：G.Network.Statistics（5s）→ fetch /cgi-bin/quickstart-traffic 短请求；
+- 数据源：G.Network.Statistics（5s）→ fetch /cgi-bin/luci/admin/quickstart_traffic 短请求；
+  走 LuCI controller 以便浏览器携带 path=/cgi-bin/luci 的 sysauth cookie；
   每次用返回的整段数据替换图表，请求失败就清空，绝不显示旧数据
 - 刷新：页面可见时每秒一次；切回页面立刻拉一次；同一时刻只有一条刷新链
 - 横轴：每个样本的结束时刻 HH:MM:SS；提示框按数据索引取区间
@@ -11,7 +12,7 @@
 import sys
 from pathlib import Path
 
-URL = "/cgi-bin/quickstart-traffic"
+URL = "/cgi-bin/luci/admin/quickstart_traffic"
 MARK = 'fetch("%s",' % URL
 
 COMP_START = "F5=I({setup(o){"
@@ -81,6 +82,8 @@ def main(path):
 
     if "quickstart-traffic-sse" in s or "EventSource(" in s:
         fail("还带着 §四十 的 SSE 补丁；旧构建树要删掉 package/luci-app-quickstart 重新 clone")
+    if 'fetch("/cgi-bin/quickstart-traffic",' in s:
+        fail("还带着旧 /cgi-bin/quickstart-traffic 地址；旧构建树要删掉 package/luci-app-quickstart 重新 clone")
     if MARK in s:
         print("index.js: 网络流量图已改为每秒拉取路由器端采样")
         return

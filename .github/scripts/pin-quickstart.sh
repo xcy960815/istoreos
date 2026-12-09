@@ -79,9 +79,9 @@ print("quickstart Makefile: 官方四项 DEPENDS 都在（侧栏菜单另删）"
 PY
 
 luci=package/luci-app-quickstart
-# §六十六：旧构建树的 index.js 打过 §四十 的 SSE 补丁，新补丁叠不上去；删掉按钉死的 commit 重新 clone。
-if [ -f "$luci/htdocs/luci-static/quickstart/index.js" ] && grep -q 'quickstart-traffic-sse' "$luci/htdocs/luci-static/quickstart/index.js"; then
-  echo "luci-app-quickstart: 旧构建树带 SSE 补丁，删掉重新 clone"
+# §六十六：旧构建树的 index.js 打过 §四十 的 SSE 补丁或旧 CGI 地址，新补丁叠不上去；删掉按钉死的 commit 重新 clone。
+if [ -f "$luci/htdocs/luci-static/quickstart/index.js" ] && grep -qE 'quickstart-traffic-sse|fetch\("/cgi-bin/quickstart-traffic",' "$luci/htdocs/luci-static/quickstart/index.js"; then
+  echo "luci-app-quickstart: 旧构建树带旧流量图补丁，删掉重新 clone"
   rm -rf "$luci"
 fi
 if [ -f "$luci/Makefile" ]; then
@@ -242,6 +242,44 @@ if s.count("interfaceconfig") != 1:
 
 p.write_text(s, encoding="utf-8")
 print("quickstart.lua: 首页/网口入口竞态修复已写入")
+PY
+# 首页流量图接口：挂在 LuCI controller 下（/cgi-bin/luci/admin/quickstart_traffic），
+# 这样浏览器请求才会携带 path=/cgi-bin/luci 的 sysauth_http/sysauth_https cookie。
+python3 - "$ctrl" <<'PY'
+import pathlib, sys
+p = pathlib.Path(sys.argv[1])
+s = p.read_text(encoding="utf-8")
+if 'admin", "quickstart_traffic"' not in s:
+    anchor = '    entry({"admin", "quickstart"}, template("quickstart/home"), "首页", 1).leaf = true\n'
+    if s.count(anchor) != 1:
+        raise SystemExit("::error::quickstart.lua 找不到 quickstart 首页 entry，无法挂 quickstart_traffic")
+    route = anchor + '    entry({"admin", "quickstart_traffic"}, call("traffic_data")).dependent = false\n'
+    s = s.replace(anchor, route, 1)
+if "function traffic_data()" not in s:
+    s = s.rstrip() + '''
+
+function traffic_data()
+    local f = io.open("/var/run/quickstart-traffic.json", "r")
+    local body = f and f:read("*a") or nil
+    if f then f:close() end
+    local updated = body and tonumber(string.match(body, '"updated":(%d+)'))
+    if not updated or math.abs(os.time() - updated) > 5 then
+        luci.http.status(503, "Service Unavailable")
+        luci.http.prepare_content("application/json")
+        luci.http.header("Cache-Control", "no-store")
+        luci.http.write('{"error":"collector not running"}\\n')
+        return
+    end
+    luci.http.prepare_content("application/json")
+    luci.http.header("Cache-Control", "no-store")
+    luci.http.write(body)
+end
+'''
+p.write_text(s, encoding="utf-8")
+for must in ('admin", "quickstart_traffic"', "function traffic_data()"):
+    if must not in s:
+        raise SystemExit(f"::error::quickstart.lua 缺少 {must}")
+print("quickstart.lua: 已注册 /cgi-bin/luci/admin/quickstart_traffic")
 PY
 # luci-mod-system 不能删（备份与更新在里面）。无数据盘，侧栏「挂载点」用 menu.d 关掉。
 menu_dir=$luci/root/usr/share/luci/menu.d
@@ -437,11 +475,11 @@ PY
 
 # 首页「网络流量」图（§六十六，推翻 §四十 的 SSE 长连接）：
 #   采集：procd 常驻 quickstart-trafficd，每秒读 WAN 计数，tmpfs 里保留最近 60 个样本；
-#   接口：/www/cgi-bin/quickstart-traffic 短请求，校验 LuCI session 后原样返回，采集器没在跑就 503；
-#   前端：页面可见时每秒拉一次，用返回的整段数据替换图表，浏览器里不攒历史。
+#   接口：/cgi-bin/luci/admin/quickstart_traffic 短请求，走 LuCI controller 鉴权（cookie path=/cgi-bin/luci），采集器没在跑就 503；
+#   前端：页面可见时每秒拉一次，用返回的整段数据替换图表，浏览器里不攒历史；main.htm 按 index.js SHA256 防缓存。
 # 打开/切回首页立刻就是路由器上的最近 60 秒，不会再显示断流前的旧曲线，也不占 uhttpd 脚本名额。
 traffic_src="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/quickstart-traffic"
-for f in quickstart-trafficd quickstart-traffic.cgi quickstart-traffic.init quickstart-traffic.uci-defaults patch-index-js.py; do
+for f in quickstart-trafficd quickstart-traffic.init quickstart-traffic.uci-defaults patch-index-js.py; do
   [ -f "$traffic_src/$f" ] || {
     echo "::error::找不到流量图源文件 $traffic_src/$f"
     exit 1
@@ -450,18 +488,38 @@ done
 install -D -m 755 "$traffic_src/quickstart-trafficd" "$luci/root/usr/sbin/quickstart-trafficd"
 install -D -m 755 "$traffic_src/quickstart-traffic.init" "$luci/root/etc/init.d/quickstart-traffic"
 install -D -m 755 "$traffic_src/quickstart-traffic.uci-defaults" "$luci/root/etc/uci-defaults/99-istoreos-quickstart-traffic"
-install -D -m 755 "$traffic_src/quickstart-traffic.cgi" "$luci/root/www/cgi-bin/quickstart-traffic"
-rm -f "$luci/root/www/cgi-bin/quickstart-traffic-sse"
+rm -f "$luci/root/www/cgi-bin/quickstart-traffic" "$luci/root/www/cgi-bin/quickstart-traffic-sse"
 grep -q 'quickstart-trafficd' "$luci/root/etc/init.d/quickstart-traffic" || {
   echo "::error::没写出 /etc/init.d/quickstart-traffic"
   exit 1
 }
-grep -q 'session' "$luci/root/www/cgi-bin/quickstart-traffic" || {
-  echo "::error::quickstart-traffic CGI 没有 session 校验，拒绝继续"
+grep -q 'quickstart_traffic' "$ctrl" && grep -q 'function traffic_data()' "$ctrl" || {
+  echo "::error::quickstart.lua 没有注册 quickstart_traffic 接口，拒绝继续"
   exit 1
 }
-echo "luci-app-quickstart: 安装流量采集器 quickstart-trafficd（procd 常驻）+ /www/cgi-bin/quickstart-traffic（需 LuCI session）"
+echo "luci-app-quickstart: 安装流量采集器 quickstart-trafficd（procd 常驻）+ LuCI 接口 /cgi-bin/luci/admin/quickstart_traffic"
 python3 "$traffic_src/patch-index-js.py" "$js"
+
+main_htm=$luci/luasrc/view/quickstart/main.htm
+[ -f "$main_htm" ] || {
+  echo "::error::找不到 $main_htm"
+  exit 1
+}
+python3 - "$js" "$main_htm" "$LUCI_VERSION" <<'PY'
+import hashlib, pathlib, re, sys
+js_path, htm_path, ver = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), sys.argv[3]
+sha8 = hashlib.sha256(js_path.read_bytes()).hexdigest()[:8]
+target = f"/luci-static/quickstart/index.js?v={ver}-{sha8}"
+s = htm_path.read_text(encoding="utf-8")
+if target in s:
+    print(f"main.htm: index.js 版本参数已是 {target}")
+else:
+    s2, n = re.subn(r'/luci-static/quickstart/index\.js(?:<%# \?v=PKG_VERSION %>|\?v=[^"]+)', target, s)
+    if n != 1:
+        raise SystemExit(f"::error::main.htm 中 index.js 版本参数命中 {n} 处（应为 1）")
+    htm_path.write_text(s2, encoding="utf-8")
+    print(f"main.htm: index.js 防缓存参数已更新为 {target}")
+PY
 
 
 setup=$luci/root/usr/libexec/quickstart/auto_setup.sh
