@@ -124,6 +124,9 @@ jobs:
       - name: Pin Tailscale official amd64 + LuCI
         run: bash .github/scripts/pin-tailscale-prebuilt.sh
 
+      - name: Pin OpenList official amd64 prebuilt
+        run: bash .github/scripts/pin-openlist-prebuilt.sh
+
       - name: Pin FastNet runtime + LuCI without automatic WAN access
         run: bash .github/scripts/pin-fastnet.sh
 
@@ -375,7 +378,7 @@ jobs:
             for p in tailscale luci-app-tailscale ddns-go luci-app-ddns-go \
                      luci-app-ota luci-i18n-ota-zh-cn istoreos-ops \
                      luci-app-istoreos-health luci-app-quickstart \
-                     luci-theme-argon luci-app-openlist \
+                     luci-theme-argon openlist luci-app-openlist \
                      fastnet luci-app-fastnet luci-i18n-fastnet-zh-cn \
                      linkease-app-entry luci-lib-linkeaseauth \
                      gowebdav luci-app-gowebdav luci-i18n-gowebdav-zh-cn \
@@ -394,7 +397,11 @@ jobs:
                 missing=1
               fi
             done
-            grep -E '^(tailscale|ddns-go|fastnet|linkease-app-entry|luci-app-ota|istoreos-ops|luci-app-quickstart) ' "$m" || true
+            if ! grep -qE '^openlist - 4\.2\.10-' "$m"; then
+              echo "::error::manifest 中 openlist 不是预期的 4.2.10（pin-openlist-prebuilt.sh 未生效）"
+              missing=1
+            fi
+            grep -E '^(tailscale|openlist|ddns-go|fastnet|linkease-app-entry|luci-app-ota|istoreos-ops|luci-app-quickstart) ' "$m" || true
           done
           exit "$missing"
 
