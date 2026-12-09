@@ -4,80 +4,26 @@
 > 用于为家里的 J4125 四口 2.5G 软路由（LAN IP `192.168.100.1`）构建裁剪版固件。
 > 用户在 2026-10-05 明确要求删除下列功能，**除非用户再次明确要求，不得在 seed 中加回**。
 
-## 当前状态（2026-12-08）
+## 当前状态（2026-12-09）
 
-**最新镜像是 r65**（2026-11-18，构建提交 `ccfbae0741`，[Release](https://github.com/xcy960815/istoreos/releases/tag/r65)，run `44224748069`），就是 `custom-24.10` 当前 HEAD，seed `=y` **534**。r55 之后出包：r55～r57、r60～r65；**Releases 里没有 r58、r59**（原因本文没有记录）。关键几版：r62=`c1f669caf5`（§五十五～§五十九 Tailscale 居中与登录/注销按钮）；r63=`2c8a1e803e`（2026-11-13，**FastNet / 独立 GoWebDav / 经典易有云首次默认内置**，§六十～§六十二）；r64=`b3a88e38cb`（2026-11-17，§六十三/§六十四 换皮）；r65=`ccfbae0741`（§六十五 易有云操作栏修复）。
+**最新镜像是 r65**（2026-11-18，构建提交 `ccfbae0741`，[Release](https://github.com/xcy960815/istoreos/releases/tag/r65)，run `44224748069`），seed `=y` **534**。r55 之后出包：r55～r57、r60～r65；**Releases 里没有 r58、r59**（原因本文没有记录）。关键几版：r62=`c1f669caf5`（§五十五～§五十九 Tailscale 居中与登录/注销按钮）；r63=`2c8a1e803e`（2026-11-13，**FastNet / 独立 GoWebDav / 经典易有云首次默认内置**，§六十～§六十二）；r64=`b3a88e38cb`（2026-11-17，§六十三/§六十四 换皮）；r65=`ccfbae0741`（§六十五 易有云操作栏修复）。
 
 r63 起的默认内置要点（§六十一/§六十二）：三者由 seed 独立默认选中，不与 DDNS-Go 互挂依赖；固定必要源码及预编译，不升级 Go、不引入 LinkEaseFull NAS 或整个 app-hub。FastNet 不自动开放 WAN 3200；GoWebDav 新配置默认关闭，账号/共享目录设置后启用，公网开关适配 fw4；经典易有云默认启动、allowPublic=0，不自动开放 WAN 8897。GoWebDav 在「服务」，首页不再先走商店安装。
 
-**工作区未提交、未构建（2026-12-08）**：§六十六 首页流量图推翻 §四十 的 SSE，改为 procd 常驻 `quickstart-trafficd` 采集 + 每秒短请求 `/cgi-bin/quickstart-traffic`，无 seed 变更；另有文档清理（不再使用 N100 测试，相关内容已删）。
+**§六十六 已提交（`ccfbae0741..bea2985771`，2026-12-08），待构建**：首页流量图推翻 §四十 的 SSE，改为 procd 常驻 `quickstart-trafficd` 采集 + 每秒短请求 `/cgi-bin/quickstart-traffic`，无 seed 变更。**2026-12-09 后续提交（待构建）**：①§六十六 两处细节修复（WAN 断线/切口时清空旧历史、PPPoE 断线不误采物理口；后台标签页不再空转定时器）；②§六十七 OpenList 固定为官方 `v4.2.10` linux-musl-amd64 预编译（不改 seed、不升 Go，避免固件升级后退回 feed 的 4.1.10）；③文档清理（删掉刷机自检清单、CI 故障原始复盘、家庭服务器背景文档、预览生成的 HTML 和 2026-11-07 历史快照，`docs/preview-ui/generate.py` 保留）。
 
-**设备**：J4125 最后一次取证是 2026-11-02 SSH 复核为 **r46**，之后是否升级没有记录；§六十五 提到「r64 真机」上的易有云问题，但没写是哪台、怎么刷的，不能据此断言 J4125 已是 r64。要知道现状先 SSH 只读查 `/etc/openwrt_release`。记录在案的真机界面验证是 r54（2026-11-07）。
+**设备**：2026-12-09 SSH 取证确认 J4125 已运行 **r65**（`DISTRIB_DESCRIPTION='iStoreOS 24.10.8 r65'`，`DISTRIB_REVISION='r0-ccfbae0'`，overlay 剩余 1.3G），其中 `/usr/bin/openlist` 已被手工替换为官方 `v4.2.10`（`Go Version: go1.27.3 linux/amd64`，`WebVersion: v4.2.10`，SHA256 `227d231e...`），`opkg` 记录仍为构建期的 `4.1.10-r1`。
 
-## 镜像 / 设备历史快照（2026-11-07）
-
-**当时最新镜像是 r54**（2026-11-07，实际构建提交 `9ad6098a43`，[Releases 已发布](https://github.com/xcy960815/istoreos/releases/tag/r54)，run `42321712975`）。seed `=y` **521**——r50～r54 均无 seed 变更（全是换皮/CI/文档）。r49 那轮「通用 gzip 检查误判」已修复（§四十九），现行规则：**不要用普通 `gzip --test` 拦截 combined.img.gz 尾部的 OpenWrt 元数据**。发布仍不等于逐页自检，设备状态见下文。
-
-**r50～r54 系列**：r50=`61b38dbc1d`（§五十，概况页易有云入口移除）；r52=`f0937c4975`（§五十一 首批：DDNS-Go/系统与内核日志/Tailscale 换皮，含 tailscale 活进程 `--cleanup` 修复）；r53=`4ac305682a`（§五十一 第二批：备份与更新/计划任务/启动项/网络诊断/OpenList/GoWebDav 换皮）；r54=`9ad6098a43`（§五十一 DDNS-Go 标题行/保存栏收尾）。**r51 从未出包**——构建与校验全绿、Publish 403（§五十二），其内容已包含在 r52，无需补发。
-
-**r54 已真机刷写并界面验证通过（2026-11-07 用户确认）**——r33 之后累积的界面验证欠账（SSE 流量图 ~1Hz + 横轴时间、Tailscale 授权登录、OTA 中文/下载进度、健康巡检、§四十五～§五十一 各页换皮）就此清账。历史现场验证记录保留：r33（`680cb032d5`）是上一代记录在案验证版（首页磁盘信息有系统根目录、侧栏无 RAID/SMART）。
-
-**J4125 已确认刷上裁剪版 r46**（2026-11-02 SSH 复核：`DISTRIB_DESCRIPTION='iStoreOS 24.10.8 r46'`，`DISTRIB_REVISION='r0-31a76e4'`，`/bin/ota` 为旧逻辑、`/tmp/firmware.img` 已下载）。此前「未确认」的说法作废。**r46 自检时 OTA 页会显示「当前版本: 未知」**——这是 §四十五 的已知缺陷，修复已随 r47 及以后发布，设备上的 r46 仍需升级才能生效。
-
-**J4125 上的 r46 只做了 SSH 级核对，界面未逐页验证**——r46 刷机后 OTA 页「当前版本」显示未知（§四十五），该修复已随 r47 及以后发布，设备升级后生效；首页/Argon 菜单搜索等 r38～r46 的界面改动仍待按 §四十/§四十一/§四十三 自检。
-
-**J4125 刷裁剪版：已刷（r46）。** 2026-10-19 18:19 SSH 仍是官方 `24.10.8 2026073111`；2026-11-02 复核已是本 fork 的 r46。配置包在维护机 `~/Documents/j4125-backup-20261018/`，**还原用 `j4125-keep-20261019.tar.gz`**（1019 那份；1018 之后 OpenClash/DHCP 又写过盘）。含端口转发、OpenClash 两份 YAML+custom、DDNS-Go yaml、OpenList 库、Tailscale state、PPPoE、DHCP 静态租约。**不要整包还原**（会把 Docker/Samba/UPnP 加回）。`/mnt/sata1-4` 按用户要求没拷；gowebdav 根目录和系统日志仍指着这块盘，刷完路径会空。明细 §三十六。
-
-**不要**：把 Docker 加回网关（含为 nginx-proxy-manager）；用 Open-Box 换掉生产 OpenClash；把 ISO 当安装盘；整盘 `dd` 到 Ventoy。二级域名反代若做，放 **9400F**，J4125 只 DNAT 80/443。
-
-首页磁盘卡片要 `smartd` 包（含 `/etc/smartd.conf`）+ `smartctl` + `mdadm`；侧栏 RAID/SMART 仍从 controller 删除。r28 有菜单+磁盘信息；r29 拆工具后 loading；r31 空白（Raid.List 空数组提前结束转圈）；r32 等到 Disk.Status 仍转圈（无 smartd 包）。**尚未证明必须跑 smartd 后台进程**，不要为了「无盘」再拆这个包。明细 §二十三、§三十一～§三十五。
-
-**两套状态不要混：** Releases 有 r22 / r28～r33 / r36～r43 / r46～r57 / **r60～r65**；**r23～r27、r34、r35 从未出包，r44 构建失败，r45 只有 tag，r51 发布失败（构建成功，§五十二），r58、r59 不在 Releases**。r17 是 Argon 概览（没有 QuickStart 首页）；**r65 是最新（2026-11-18）；最新记录在案的真机界面验证版是 r54（2026-11-07）**。
-
-> 以下按时间顺序追加，是变更日志；条目里的「未提交 / 未构建 / 构建中」是**当时**的动作状态，当前结论以文首「当前状态」为准；本节开头几段和下方汇总表是 2026-11-07 的快照。
-
-**后续 seed 变更（2026-10-10，§二十）**：用户已要求移除 Aria2/Transmission 及其页面入口，当轮 seed 关闭了 9 个包（596 → 587 个 `=y`）。r12 起的镜像已不含下载器（r10、r11 仍含）。
-
-**后续 seed 变更（2026-10-12，§二十一）**：用户要求删除「在线升级」页面，seed 再关 2 个包（587 → 585 个 `=y`）。**r13～r35 不含 OTA；r36 起恢复自建 GitHub OTA（只拉本仓库 Releases，§三十七）**。
-
-**后续 seed 变更（2026-10-14，§二十二）**：用户要求内置最新 Tailscale。守护进程本来就在（r13 是 1.80.3）；本轮换成官方 **1.104.1** amd64 预编译，并烘焙 LuCI（asvow `luci-app-tailscale` v1.2.6）。不能从源码编最新版（要 Go 1.27，本树 golang 1.23.12）。seed 585 → 587。
-
-**后续 seed 变更（2026-10-16，§二十三，`5612b37936` 已推送）**：用户要官方那种 QuickStart 首页，但不要 Samba/易有云/下载器/OTA。第三条构建例外 `.github/scripts/pin-quickstart.sh`：只 clone 两个包，从首页渲染里**删掉**存储/下载/远程域名/Docker 整块（不是开关隐藏）。侧栏「网络向导」保留。seed 587 → 590。**r17 没有这些**，还是 Argon 概览。
-
-**后续 seed 变更（2026-10-16，§二十四，`5612b37936` 已推送）**：用户要求去掉第二主题 Bootstrap。seed 再关 1 个包（590 → 589）。`luci-light` 硬依赖它，所以还有 `.github/scripts/drop-luci-theme-bootstrap.sh`。界面只留 Argon。**r17 仍带 Bootstrap。**
-
-**产物去处（2026-10-16 起，§二十五）**：构建成功后，镜像除 Actions artifact（14 天过期、下载要登录）外，自动发 GitHub Releases（tag `r<run_number>`，长期公开下载）。r17 及更早只在 artifact 里。
-
-**后续 seed 变更（2026-10-16，§二十六）**：用户要求先清「杂项零头」。seed 删除 7 行（589 → 582）：`kmod-igbvf`、`kmod-ipt-physdev`（连带 br-netfilter）、`kmod-keys-encrypted`、`kmod-keys-trusted`、`kmod-ppdev`、`kmod-sctp`、`kmod-tpm`。**尚未构建**，编入 r19 之后的下一轮（r20）。
-
-**后续 seed 变更（2026-10-16，§二十七）**：用户要求「继续删，最后一起编」。第二批清收一次做完：删 26 行、钉 8 行（seed 582 → **556**）——显示栈（钉 `kmod-drm-i915`）/USB 摄像头/USB 音频/隧道群（sit·ip6-tunnel·iptunnel6·nat46·siit·ds-lite·map）/老式交换机（swconfig＋6 驱动＋spi-ks8995）/nbd/htop·strace/华为 LTE 驱动/非保险网卡（钉 tg3·ixgbe·bnx2·amd-xgbe·amazon-ena·forcedeth·dwmac-intel）。**尚未构建**，与 §二十六 一起编入 **r20**。
-
-**后续 seed 变更（2026-10-17，§二十八）**：用户指挥执行器重做一遍审计、Claude 验收。第三批清收删 **26 行**（seed 556 → **530**）——crypto 残留 7 条（arc4/cts/des/echainiv/fcrypt/michael-mic/pcbc，消费者 mppe·ipsec·rxrpc·NFS·CIFS·无线全不在固件且无 imply 回加）/Broadcom PHY 三连（bcm84881·broadcom·phylib-broadcom，tg3·bnx2 钉关后的尾巴）/USB 外设 8 个（cm109·printer·hid-cp2112·dwc2·dwc3·roles·wdm·chaoskey）/AMD CCP·binfmt-misc·mdio-gpio·mmc＋mmc-spi。**r21 构建审计暴露 3 行孤儿连带**（crypto-rsa 随 CCP、asn1-encoder 随 §二十六 的 tpm、裸 mdio 随 broadcom 链一起没了消费者），同轮一并删（见本节末「r21 连带」）。HID 输入簇与 unetd 全家经评估**保留**；`kmod-usb-uhci/ohci`（QEMU 老机型 USB）留后续。**r21 审计阶段红、未出镜像**，修后重触发。
-
-**后续变更（2026-10-17，§二十三改口）**：用户只要首页「磁盘信息 + 存储服务里的 WebDAV」。`pin-quickstart.sh` 把「存储服务」模块加回首页，模块内**只留 WebDAV 卡片**（易有云 / Samba 仍从渲染删除，不留空位）。下载 / Docker / ddnsto 仍不显示。`auto_setup` 允许从商店装 `gowebdav`，仍拒绝 samba/linkease。同日再改口：快捷入口「家长控制」未装 `luci-app-oaf` 也要显示（点进去再商店装应用过滤）。r22 及更早、以及只含 WebDAV 那次构建都没有家长控制这块，**由 r28 重编**（见文首「当前进度」）。
-
-**后续变更（2026-10-17 晚，§二十三/§三十 补漏）**：r28 侧栏仍有「网络存储」父菜单和「磁盘阵列 / S.M.A.R.T.」——不是 Samba 没删干净，是 `luci-app-quickstart` 自己注册的；`quickstart` Makefile 还硬依赖 `smartd`/`smartmontools`/`mdadm`，所以 §三十 从 seed 删掉的 SMART 三件套被 defconfig 加回了（r28 manifest 为证）。`pin-quickstart.sh` 拆掉这两条菜单和那四项 DEPENDS；`seed-audit.sh` 若再看到 smartd/mdadm=`y` 就红。要重编。
-
-**后续变更（2026-10-17 夜，§三十一）**：用户要求删侧栏「挂载点」和「文件传输」。seed 删 `luci-app-filetransfer` 两行（514 → **512**）；挂载点在 `luci-mod-system` 里（备份与更新同包，不能删包），由 `pin-quickstart.sh` 写 menu.d 关掉。`block-mount` / sftp 仍留。工作区已改，**未提交、未推送、未构建**。
-
-**后续变更（2026-10-17 夜，§三十二）**：r29 首页「磁盘信息」一直 loading。QuickStart 调 `GET /nas/disk/status/`，预编译守护进程要 `smartctl`；§三十/补漏把 `smartmontools` 也拆掉了。加回 `smartmontools`+`smartmontools-drivedb`（当时 512 → 514），`smartd` 仍不要。r30 已编已刷，**仍 loading**——还缺 `mdadm`，见 §三十三。
-
-**后续变更（2026-10-18，§三十三）**：首页磁盘信息 `Promise.all([Disk.Status, Raid.List])`，RAID 列表要 `mdadm`。r30 只加了 smartctl，U 盘当系统盘不是主因。seed 加回 `mdadm`（514 → **515**），侧栏「磁盘阵列」仍藏、`smartd` 仍不要。工作区已改，**未提交、未推送、未构建**。defconfig 可能顺带加回 `kmod-md-*`，那是 mdadm 依赖，不是侧栏。
-
-**后续变更（2026-10-23～10-30，§三十七～§四十一）**：恢复自建 GitHub Releases OTA（只拉本仓库，禁止 koolcenter）、加 `istoreos-ops`（OTA 前备份 + 健康巡检）、健康巡检 Telegram + LuCI、QuickStart 首页流量图改 SSE ~1Hz、Tailscale「授权登录」修复、OTA 界面中文化 + 下载进度。seed 516 → **521**（OTA +2、ops +1、health LuCI +2）。r36～r43 均已出包。
-
-| 事实 | 细节 |
-|---|---|
-| 最新固件 | **r65**（2026-11-18，commit `ccfbae0741`，seed `=y` 534），[Release](https://github.com/xcy960815/istoreos/releases/tag/r65) / [run 44224748069](https://github.com/xcy960815/istoreos/actions/runs/44224748069)。快照时是 r54（commit `9ad6098a43`，seed 521）。刷 **EFI img**：解压 `*squashfs-combined-efi.img.gz` 后整盘 dd。r34/r35 未出包 |
-| r54 里面有什么 | QuickStart 首页（WebDAV、家长控制、磁盘信息、SSE ~1Hz 流量图）、Argon（含菜单搜索修复）、Tailscale **1.104.1** + LuCI（**服务**菜单，登录状态/设置表单/接口/日志已换皮）、DDNS-Go（状态条修复 + 标题行换皮）、OpenList（状态/表单/日志已换皮）、GoWebDav 状态条已换皮、**系统 → OTA（仅本仓库 Releases，中文界面 + 下载进度）**、**服务 → 健康巡检（Telegram）**、istoreos-bak、iStore、网络唤醒、ttyd、vlmcsd（状态条已换皮）、irqbalance；重启/备份与更新/计划任务/启动项/系统与内核日志/网络诊断页已换皮。**没有** Docker/Samba/UPnP/ddnsto/下载器/WireGuard/Bootstrap；侧栏无 RAID/SMART/挂载点/文件传输。默认 `root` / 空密码 |
-| 验证到哪 | **r54 已真机界面验证通过（2026-11-07 用户确认）**；r33 为上一代记录在案验证。J4125 的 r46 只做过 SSH 级核对，界面未逐页验证 |
-| **禁止** | **J4125 是生产机**（最后取证 r46），不要拿它做刷机试验；新镜像先 QEMU 验证（BUILD-CUSTOM.md 上线路径第 1 步），升级走 OTA 且由用户决定。**不要**用 ISO 当安装盘/整盘 dd 到 Ventoy |
-| 官方截图 | 家里 **J4125** 上的官方整包 QuickStart（Samba/易有云/固件更新卡片），不是本 fork；`custom-24.10` 跟踪的是 `istoreos-24.10` |
-| 构建状态 | 最新构建提交 `ccfbae0741`（r65，2026-11-18）；seed 521 自 §三十九 起未变，直到 r63 变为 534；CI 手动触发、五阶段（§四十八），r54 全绿并自动发 Release（含 seed 审计）。r36 首次 Publish 静默失败，r37 起修复（§三十七补）；r45 / r51 Publish 403 见 §四十四 / §五十二；已知丢失项见 §十四 |
-| 本机编 | Mac 是 M1 Max，编不了这份 x86 树。9400F 还没装 Ubuntu |
-| 还没做 | D 档剩余项（§十六）：在 J4125 上用只读命令取证（`opkg whatdepends ruby git taskd perl lm-sensors-detect`、`df -T /mnt/sata1-4`）后再动 seed；J4125 界面逐页自检与是否升级到 r65 由用户决定 |
-
-后续 AI：**不要**把 QuickStart 写成「r17 已有首页」（r17 没有；r22 起有初版、r28～r43 逐步完善，r38 起流量图走 SSE）；**不要**把 Tailscale 写回 VPN 菜单（r36 起在 **服务**）；**不要**把 OTA 写成「已删除」（§三十七 已恢复，只拉本仓库 Releases）；**不要**只删 seed 里的 bootstrap 就以为主题没了；**不要**再拿 r10/r17 试刷。
+**长期规矩**（原 2026-11-07 快照里仍有效的部分）：
+- **J4125 是生产机**，不要拿它做刷机试验；升级走 OTA 且由用户决定。
+- J4125 配置备份在维护机 `~/Documents/j4125-backup-20261018/`，**还原用 `j4125-keep-20261019.tar.gz`**（1018 之后 OpenClash/DHCP 又写过盘）。含端口转发、OpenClash 两份 YAML+custom、DDNS-Go yaml、OpenList 库、Tailscale state、PPPoE、DHCP 静态租约。**不要整包还原**（会把 Docker/Samba/UPnP 加回）。`/mnt/sata1-4` 没拷，gowebdav 根目录和系统日志仍指着这块盘，刷完路径会空。明细 §三十六。
+- **不要**：把 Docker 加回网关（含为 nginx-proxy-manager）；用 Open-Box 换掉生产 OpenClash；把 ISO 当安装盘；整盘 `dd` 到 Ventoy。二级域名反代若做，放 **9400F**，J4125 只 DNAT 80/443。
+- **不要用普通 `gzip --test` 拦截 combined.img.gz 尾部的 OpenWrt 元数据**（§四十九）；dispatch 触发的长构建结束前不要推改 `.github/workflows/` 的提交（§五十二）。
+- 首页磁盘卡片要 `smartd` 包（含 `/etc/smartd.conf`）+ `smartctl` + `mdadm`；侧栏 RAID/SMART 仍从 controller 删除。**尚未证明必须跑 smartd 后台进程**，不要为了「无盘」再拆这个包（§三十一～§三十五）。
+- Releases 缺号：r23～r27、r34、r35 从未出包，r44 构建失败，r45 只有 tag，r51 发布失败（构建成功，§五十二），r58、r59 不在 Releases。
+- **不要**把 QuickStart 写成「r17 已有首页」（r22 起才有）；Tailscale 在「服务」菜单（r36 起），不在 VPN；OTA 没删（§三十七 恢复，只拉本仓库 Releases）；只删 seed 里的 bootstrap 主题删不掉（§二十四）。
+- Mac 是 M1 Max，编不了这份 x86 树；构建走 Actions。
+- D 档剩余项（§十六）：在 J4125 上用只读命令取证（`opkg whatdepends ruby git taskd perl lm-sensors-detect`、`df -T /mnt/sata1-4`）后再动 seed。
 
 ## 一、改动纪律（最重要）
 
@@ -118,7 +64,7 @@ r63 起的默认内置要点（§六十一/§六十二）：三者由 seed 独�
 
 ## 四、硬件与拓扑上下文
 
-设备分工、网段和四口规划只在 [`HOME-SERVER-BACKGROUND.md`](HOME-SERVER-BACKGROUND.md) §二/§三 维护。本固件目标机 J4125 的定位：纯网关 + Tailscale 入口 + 公网 DDNS-Go + VLAN 分段 + OpenList（含 WebDAV）。
+家庭网段 `192.168.100.0/24`，网关是 J4125（`192.168.100.1`）；Docker、文件服务、反代都在 9400F。本固件目标机 J4125 的定位：纯网关 + Tailscale 入口 + 公网 DDNS-Go + VLAN 分段 + OpenList（含 WebDAV）。
 
 ## 五、改回/新增某功能的正确姿势
 
@@ -151,7 +97,7 @@ r63 起的默认内置要点（§六十一/§六十二）：三者由 seed 独�
 
 本节写于 r4 审计之前，当时把"路由器在用的功能"和"固件里已烘焙的包"混为一谈，按 §九/§十 的口径重列。以下清单已按 §二十 更新为当前 seed 的预期，r10 等旧镜像仍含 Aria2/Transmission：
 
-- **固件里确实有（r17 快照；r43 现状见文首）**：**tailscale 1.104.1 + luci-app-tailscale（见 §二十二）**、**ddns-go + luci-app-ddns-go（见 §十五）**、openlist（含 WebDAV）、
+- **固件里确实有（r17 快照；现状见文首）**：**tailscale 1.104.1 + luci-app-tailscale（见 §二十二）**、**ddns-go + luci-app-ddns-go（见 §十五）**、openlist（含 WebDAV）、
   vlmcsd、ttyd、wol、iStore 商店本体（`luci-app-store`+`dkml`）、argon 主题、zram、lm-sensors（CPU/风扇温控）、smartd（**r17 有；2026-10-17 无盘删除，见 §三十；注意 smartd 是硬盘 SMART、不是温控，温控是 lm-sensors**）、
   wireguard（**r17 有；2026-10-17 起从 seed 删除，见 §二十九**）、dnsmasq-full、flow offload（kmod-nf-flow）
 - **不在固件里、刷机后要从商店装回**：openclash、eqos、oaf、cpufreq、luci-app-fan、floatip——它们不在构建期，包名与证据见 §十。**Tailscale LuCI 已不在此列**。**QuickStart 也不该再写成商店装：r22 起已烘焙、r28 起完整（§二十三），r38 起流量图走 SSE（§四十）**
@@ -198,11 +144,11 @@ r63 起的默认内置要点（§六十一/§六十二）：三者由 seed 独�
 
 查构建状态：`gh run list` 要带 `--repo xcy960815/istoreos --workflow "Build iStoreOS trimmed"`；本目录若配了 upstream remote，不带 `--repo` 会解析到上游并返回空数组。
 
-日志原文、kconfig 语义实测、r1/r2 计数见 [`CI-HISTORY.md`](CI-HISTORY.md) §七。
+
 
 ## 八、vlmcsd 下载 404（r4）→ 结论并入 §十三
 
-另一条仍有效的规则：`make download` 对失败包只打 `ERROR: package/…`、退出码仍是 0，所以 CI 的 Download sources 自己扫日志并失败退出。复盘见 [`CI-HISTORY.md`](CI-HISTORY.md) §八。
+另一条仍有效的规则：`make download` 对失败包只打 `ERROR: package/…`、退出码仍是 0，所以 CI 的 Download sources 自己扫日志并失败退出。
 
 ## 九、r4 审计定档：106 行未生效的真实构成
 
@@ -254,11 +200,11 @@ r63 起的默认内置要点（§六十一/§六十二）：三者由 seed 独�
 - `build_dir` 能不能缓存看 Report disk usage 量出的体积；更彻底的路是 9400F 自建 runner，**未定**
 - 全量冷编约 4h15m–4h45m（r7 实测）；加 DDNS-Go 后 r8 编译段 4h21m。350 分钟 timeout 够用
 
-死循环诊断、stamp 落点表、取消语义实测见 [`CI-HISTORY.md`](CI-HISTORY.md) §十一/§十三。
+
 
 ## 十二、CI 整理（2026-10-07）
 
-结论已落进 workflow 和脚本：审计逻辑在 `.github/scripts/seed-audit.sh`（装好 feeds、跑过 defconfig 后可本地执行）；apt 依赖只维护 `.github/apt-packages.txt` 一份，CI 与 BUILD-CUSTOM 共用；artifact 只收结论（展开的 config、审计报告、compile.log），不收原料。逐条理由见 [`CI-HISTORY.md`](CI-HISTORY.md) §十二。
+结论已落进 workflow 和脚本：审计逻辑在 `.github/scripts/seed-audit.sh`（装好 feeds、跑过 defconfig 后可本地执行）；apt 依赖只维护 `.github/apt-packages.txt` 一份，CI 与 BUILD-CUSTOM 共用；artifact 只收结论（展开的 config、审计报告、compile.log），不收原料。
 
 **仍待做**：seed 里约一半是依赖闭包抄写（`lib*`、`kmod-crypto-*`、`kmod-usb-*`、`shadow*`、`kmod-nf-*`、`perlbase-*`、`kmod-fs-*`），理论上能收到约 150 行意图清单。软依赖不会被 defconfig 拉回，所以不能靠推理删：逐组剥离 → `make defconfig` → 与基线包集合比差集，差集为 0 的组才删。需要 Linux 构建环境。
 
@@ -275,7 +221,7 @@ r63 起的默认内置要点（§六十一/§六十二）：三者由 seed 独�
 
 CI 失败处理的两条规则：步骤里显式 `set -eo pipefail`（runner 默认 `bash -e` 不带 pipefail，`make | tee` 失败会静默变绿）；失败后只对 `ERROR: package/…` 点名的包 `-j1 V=s` 重跑，不全局重跑。
 
-**功能视角**：零增删，vlmcsd 仍在固件里。r7 阶段耗时、日志原文、实测过程见 [`CI-HISTORY.md`](CI-HISTORY.md) §十三。
+**功能视角**：零增删，vlmcsd 仍在固件里。
 
 ## 十四、审计阻断规则（2026-10-08）
 
@@ -283,7 +229,7 @@ CI 失败处理的两条规则：步骤里显式 `set -eo pipefail`（runner 默
 - 已知清单只有 `kmod-thermal`、`kmod-xdp-sockets-diag`（内核内建符号没开，见 §十）。往清单加项须同时在本文记账；已知项若开成了，审计会提示可从清单删
 - 上游符号改名时 `make defconfig` 本地零提示，就靠这一步拦截；按 `seed-audit.txt` 改 seed 即可（改名不改功能，不用记账）
 
-8 条 code-review 明细与验证过程见 [`CI-HISTORY.md`](CI-HISTORY.md) §十四。
+
 
 ## 十五、加回 DDNS-Go（2026-10-09，用户明确要求开箱即有）
 
@@ -312,7 +258,7 @@ CI 失败处理的两条规则：步骤里显式 `set -eo pipefail`（runner 默
 
 ### 为什么钉 v6.12.2
 
-`main` 已到 6.17.1，`go.mod` 要 Go ≥ 1.25；`istoreos-24.10` 的 golang 是 1.23.12，且 `GOTOOLCHAIN=local` 不许自动下载新 toolchain（r8 唯一失败的包）。`v6.12.2`（`c0730e9`）的 `go.mod` 正好是 1.23.12，与商店当时的版本相同。不为此升级 packages feed 的 golang。报错原文见 [`CI-HISTORY.md`](CI-HISTORY.md) §十五。
+`main` 已到 6.17.1，`go.mod` 要 Go ≥ 1.25；`istoreos-24.10` 的 golang 是 1.23.12，且 `GOTOOLCHAIN=local` 不许自动下载新 toolchain（r8 唯一失败的包）。`v6.12.2`（`c0730e9`）的 `go.mod` 正好是 1.23.12，与商店当时的版本相同。不为此升级 packages feed 的 golang。
 
 后续 AI：**不要**再根据 §二 旧表述把 DDNS-Go 删掉；**不要**把这条 feed 扩成整个商店源；golang 升到 ≥ 1.25 之前**不要**把 `ddnsgo` 改回跟踪 `main`。
 
@@ -360,11 +306,11 @@ seed 已是 `CONFIG_TARGET_x86=y` / `CONFIG_TARGET_x86_64=y` / `DEVICE_generic`�
 
 刷完机少的只是「另一份 ext4 根盘镜像」，LuCI、overlay、扩容不受影响。CI 遇到 `ERROR: target/linux` 会跑 `make target/linux/install -j1 V=s` 并上传 `logs/target`。i915 曾一直被 profile 的 `DEVICE_PACKAGES` 加回（§六 A 档漏网）；2026-10-16 已在 §二十七 钉 `# CONFIG_PACKAGE_kmod-drm-i915 is not set`，r20 构建验证是否真的不再进固件。
 
-后续 AI：**不要**再把 `TARGET_ROOTFS_EXT4FS` 打开，也**不要**把 PARTSIZE 改回 224。日志与排查见 [`CI-HISTORY.md`](CI-HISTORY.md) §十七。
+后续 AI：**不要**再把 `TARGET_ROOTFS_EXT4FS` 打开，也**不要**把 PARTSIZE 改回 224。
 
 ## 十八、CI 注解清理（2026-10-10）
 
-已处理，固件零增删：actions 升到 Node 24 版本（`checkout@v5`、`cache@v5`、`upload-artifact@v6`）；`runs-on: ubuntu-24.04` 钉死，不跟 `ubuntu-latest` 切 26；已知未生效项只写 artifact，未知丢失仍 `::error::`。**不要**为消黄条从 seed 删 `kmod-thermal`/`kmod-xdp-sockets-diag`，也**不要**把 warning 加回。明细见 [`CI-HISTORY.md`](CI-HISTORY.md) §十八。
+已处理，固件零增删：actions 升到 Node 24 版本（`checkout@v5`、`cache@v5`、`upload-artifact@v6`）；`runs-on: ubuntu-24.04` 钉死，不跟 `ubuntu-latest` 切 26；已知未生效项只写 artifact，未知丢失仍 `::error::`。**不要**为消黄条从 seed 删 `kmod-thermal`/`kmod-xdp-sockets-diag`，也**不要**把 warning 加回。
 
 ## 十九、Ventoy LiveCD ISO（2026-10-10）
 
@@ -483,7 +429,6 @@ LuCI 配置页 `luci-app-tailscale-community` 仍是商店应用、六个默认 
 
 `pin-tailscale-prebuilt.sh` 在 clone（或跳过 clone）**之后每次**把上述文件装进 `package/luci-app-tailscale/root/`（含 `/etc/tailscale/tailscale_helper.keep`）。改耐久逻辑只改 `tailscale-durable/`，不要只改构建树副本。
 
-刷机后自检：`uci -q get network.tailscale` 应空；`uci get firewall.tszone.device` 含 `tailscale0`；`grep -F 'netifd skip: Tailscale owns addrs' /usr/sbin/tailscale_helper`；`/etc/init.d/tailscale-fixup enabled`；`fw4 print` 无同名 zone 报错。
 
 **菜单位置（2026-10-23）**：asvow 默认在 LuCI **VPN → Tailscale**；本 fork 用 `.github/scripts/tailscale-durable/luci-app-tailscale.json` 改到 **服务 → Tailscale**（与商店版习惯一致），由 `pin-tailscale-prebuilt.sh` 铺进构建树。
 
@@ -521,7 +466,7 @@ LuCI 配置页 `luci-app-tailscale-community` 仍是商店应用、六个默认 
 
 `pin-tailscale-prebuilt.sh` 每次跑 `patch-tailscale-addr.sh`（锚点对不上就失败），并把打过补丁的两份脚本放进 `/etc/tailscale/tailscale.init.keep` 与 `40-tailscale.hotplug.keep`。`ensure-helper-fix.sh`（`START=89`）发现标记被 opkg 盖掉就从 keep 恢复。改这个行为只改 `tailscale-durable/`，不要只改构建树副本。
 
-刷机后自检：`grep -F 'strips tailscale0' /etc/init.d/tailscale`；`grep -F 'while tailscaled is up' /etc/hotplug.d/iface/40-tailscale`。复发时先看这两个文件是否还在，再看 `logread` 里有没有 `stale Tailscale address`。
+复发时先看 `/etc/init.d/tailscale` 里有没有 `strips tailscale0`、`/etc/hotplug.d/iface/40-tailscale` 里有没有 `while tailscaled is up`，再看 `logread` 里有没有 `stale Tailscale address`。
 
 ## 二十三、QuickStart 首页（不要 Samba/易有云/下载器，2026-10-16，用户明确要求）
 
@@ -616,7 +561,7 @@ r17 及更早的镜像只挂在 Actions 的 artifact 上：**14 天过期**，�
 | 产物断言（2026-10-31） | 发 Release 前检查 `.manifest`：关键包（tailscale/luci-app-tailscale/ddns-go/luci-app-ddns-go/luci-app-ota/luci-i18n-ota-zh-cn/istoreos-ops/luci-app-istoreos-health/luci-app-quickstart/luci-theme-argon/luci-app-openlist）缺一个即失败；已删包（luci-theme-bootstrap/dockerd/samba4-server/luci-app-samba4/ddnsto/luci-app-ddns）出现即失败 |
 | pin 脚本加固（2026-10-31） | `pin-quickstart.sh` 增加 `node --check` JS 语法门禁（r40 白屏类问题在构建期拦截）；`pin-tailscale-prebuilt.sh` 的 asvow LuCI 从 tag 改为 commit `534eb3f3acba` 拉取并核对 HEAD 与 `PKG_VERSION=1.2.6` |
 
-后续 AI：**不要**为发 Release 去改仓库全局默认权限；**不要**把 Release 当作「已刷机验证」的证据——机器验证仍按 `BUILD-CUSTOM.md` 流程走。
+后续 AI：**不要**为发 Release 去改仓库全局默认权限；**不要**把 Release 当作「已刷机验证」的证据。
 
 ## 二十六、杂项零头清收（2026-10-16，用户明确要求）
 
@@ -720,7 +665,7 @@ r17 及更早的镜像只挂在 Actions 的 artifact 上：**14 天过期**，�
 
 **确认无二次级联**：`kmod-asn1-decoder` 仍被 seed 内的 `kmod-nf-nathelper-extra`（netfilter.mk:617）拉住、`kmod-oid-registry` 被 `kmod-fs-nfs-common`（fs.mk:470，可独立开启）拉住，删 rsa/asn1-encoder 后它们不变孤儿，下一轮审计应只剩 `kmod-thermal`/`kmod-xdp-sockets-diag` 两个已知项（不阻断）。
 
-后续 AI：删「被 select 才出现」的 kmod（crypto-*、phy-*、asn1-*、库类）时，要同查它反向拉入的下层库是否也随之失去全部消费者，一并清掉，别留 `=y` 孤儿等审计来报；HID 簇与 unetd 是**有意保留**，不要当零头再删；`kmod-usb-uhci/ohci` 待 QEMU 验证流程确认后另议。
+后续 AI：删「被 select 才出现」的 kmod（crypto-*、phy-*、asn1-*、库类）时，要同查它反向拉入的下层库是否也随之失去全部消费者，一并清掉，别留 `=y` 孤儿等审计来报；HID 簇与 unetd 是**有意保留**，不要当零头再删；`kmod-usb-uhci/ohci` 另议（删了 QEMU 老 i440fx 机型的 USB 控制器就没了）。
 
 ## 二十九、删除 WireGuard + unetd 全家：远程只走 Tailscale（2026-10-17，用户明确拍板）
 
@@ -974,13 +919,6 @@ r32 已含 smartctl、mdadm、§三十四 的 loading 补丁，真机首页仍�
 | CI | `Apply custom config` 写入 `CONFIG_VERSION_CODE="r${GITHUB_RUN_NUMBER}"`（进 `DISTRIB_DESCRIPTION`；`DISTRIB_REVISION` 仍是 `scripts/getver.sh` 的 `r0-<sha>`，见 §四十五）；Release 额外上传 `ota.meta` |
 | 菜单 | 见 §二十二「菜单位置」 |
 
-### 刷机后自检
-
-1. 侧栏 **服务** 下有 Tailscale（不应再在 VPN）。
-2. **系统 → OTA → 检查更新**：应显示本仓库最新 `rN` 与 SHA256；已是最新则提示「已经是最新固件」。
-3. 下载完成后须再点 **Flash** 并确认；中断电源会变砖风险与普通 sysupgrade 相同。
-4. `uci get ota.github.owner` → `xcy960815`；`grep -v koolcenter /bin/ota /lib/upgrade/ota.sh`。
-
 后续 AI：**不要**把 OTA_URL 改回 fw.koolcenter.com；换仓库只改 `ota.github.*` 或 diy 默认值；改菜单只动 `tailscale-durable/luci-app-tailscale.json`。
 
 ## 三十七补、r36：编译已过、Publish 静默失败（2026-10-24）
@@ -1092,13 +1030,6 @@ sed -i '/istoreos-health/d' /etc/crontabs/root; /etc/init.d/cron reload
 | 出包 | r38（SSE）、r39（侧栏标题）、r40（白屏修复）、r43（时间轴/减负） |
 | 热修 | 替换 `/www/luci-static/quickstart/index.js`（构建树 `package/luci-app-quickstart/htdocs/luci-static/quickstart/index.js`）和 `/www/cgi-bin/quickstart-traffic-sse`，浏览器强刷 |
 
-### 自检
-
-1. 登录首页，流量图应约每秒更新，横轴时刻递增。
-2. 开发者工具 Network 里应有 `/cgi-bin/quickstart-traffic-sse` 的 `text/event-stream`，不应再每 5 秒请求 `statistics`。
-3. 退出登录或无 cookie 访问该 CGI 应被拒。
-4. 打开「网络向导」不应白屏；侧栏标题为中文「网络向导」。
-
 后续 AI：**不要**把流量图改回 5s 轮询；**不要**给 SSE CGI 去掉 session 校验；改首页只动 `pin-quickstart.sh` / `quickstart-traffic-sse`，不要直接改 clone 出来的 `package/luci-app-quickstart`（构建时会被覆盖）。
 
 > **2026-12-08 已被 §六十六 推翻**：SSE 长连接、`quickstart-traffic-sse` 和浏览器端追加缓冲全部移除，改为路由器端常驻采集 + 每秒短请求。本节只作历史记录，现行做法以 §六十六 为准。
@@ -1128,13 +1059,6 @@ sed -i '/istoreos-health/d' /etc/crontabs/root; /etc/init.d/cron reload
 | 出包 | r43 |
 | 热修 | 替换 `/usr/lib/lua/luci/view/admin_system/ota.htm`、`/usr/lib/lua/luci/controller/admin/ota.lua`、`/bin/ota` 及中文 lmo，重载 uhttpd/LuCI 缓存 |
 
-### 自检
-
-1. 系统 → OTA：按钮/步骤/提示为中文；检查更新显示当前/最新版本与 SHA256。
-2. 点下载：出现进度条，百分比与文本同步；校验/解压阶段进度条为不确定态。
-3. 断网/校验失败：提示「下载失败」并区分原因，不进入可刷状态。
-4. 下载完成后仍需手动点 Flash；取消下载显示「已取消」。
-
 后续 AI：**不要**让 OTA 自动刷写；**不要**改回 koolcenter 源；改文案先改 `po/zh-cn/ota.po` 并重新编包，`/bin/ota` 里的中文是直接 echo 的。
 
 ## 四十二、CI 权限拆分与门禁加固；r44 pin 脚本漏改变量名（2026-10-31，无 seed 变更）
@@ -1145,7 +1069,7 @@ a15aea9a0e 对 CI 做加固（功能零增删）：构建 job 降为 `contents: 
 
 ### r44 失败（run 41152156312，2026-10-31）
 
-钉 commit 时把 `LUCI_TAG=v1.2.6` 改成了 `LUCI_COMMIT=534eb3f3…`，但脚本最后一行 echo 漏改，仍引用 `${LUCI_TAG}`；`set -euo pipefail` 下 unbound variable 直接退出。此时 clone、hash、版本校验、durable helper 覆盖、setting.js patch 全部已通过，只挂在汇报行，后面 QuickStart/defconfig/编译全被跳过。修复：末行改 `${LUCI_COMMIT:0:12}`（与 pin-quickstart.sh 同风格）。原文复盘见 [CI-HISTORY.md §四十二](CI-HISTORY.md)。
+钉 commit 时把 `LUCI_TAG=v1.2.6` 改成了 `LUCI_COMMIT=534eb3f3…`，但脚本最后一行 echo 漏改，仍引用 `${LUCI_TAG}`；`set -euo pipefail` 下 unbound variable 直接退出。此时 clone、hash、版本校验、durable helper 覆盖、setting.js patch 全部已通过，只挂在汇报行，后面 QuickStart/defconfig/编译全被跳过。修复：末行改 `${LUCI_COMMIT:0:12}`（与 pin-quickstart.sh 同风格）。
 
 ### 影响
 
@@ -1188,7 +1112,7 @@ Argon 主题（third feed 的 submodule `jjm2473/luci-theme-argon`，luci-24 分
 
 ### 结论
 
-`build-istoreos.yml` 顶层现在有 **workflow 级 `permissions: contents: write`**；build job 显式 `permissions: contents: read`（构建树脚本拿不到写权限，加固意图不变），publish job 显式 `contents: write`。仓库设置 `default_workflow_permissions` 已从 read 切为 **write**（API PUT，2026-10-31；本 workflow 所有 job 都有显式声明，此默认只影响未来新增的无声明 job）。原文复盘与对照实验见 [CI-HISTORY.md §四十四](CI-HISTORY.md)。
+`build-istoreos.yml` 顶层现在有 **workflow 级 `permissions: contents: write`**；build job 显式 `permissions: contents: read`（构建树脚本拿不到写权限，加固意图不变），publish job 显式 `contents: write`。仓库设置 `default_workflow_permissions` 已从 read 切为 **write**（API PUT，2026-10-31；本 workflow 所有 job 都有显式声明，此默认只影响未来新增的无声明 job）。
 
 ### 为什么改
 
@@ -1377,7 +1301,7 @@ DISTRIB_DESCRIPTION='iStoreOS 24.10.8 r46'
 
 ## 四十九、r49 校验误判：gzip 尾部的 OpenWrt 升级元数据（2026-11-03，无 seed 变更）
 
-r49（run `41569983777`，提交 `d90544a5ba`）编译成功，6 个发布文件的 SHA256 全部通过；`verify` 在通用 `gzip --test -- *.img.gz` 处失败，发布被跳过，Release 尚未创建。日志原文与恢复记录见 `CI-HISTORY.md` §四十九。
+r49（run `41569983777`，提交 `d90544a5ba`）编译成功，6 个发布文件的 SHA256 全部通过；`verify` 在通用 `gzip --test -- *.img.gz` 处失败，发布被跳过，Release 尚未创建。
 
 原因是本树 `target/linux/x86/image/Makefile` 的 combined / combined-efi 镜像使用 `gzip | append-metadata`；`include/image-commands.mk` 的 `append-metadata` 通过 fwtool 在压缩流之后追加升级元数据。GNU gzip 能正常解压，但把尾部元数据当作 trailing garbage 并返回警告码 2；`set -e` 随即使 job 失败。§四十八 本地的合成纯 gzip 文件没有覆盖这一真实格式，15 项通过不能证明实际 OpenWrt 镜像兼容性。
 
@@ -1385,7 +1309,7 @@ r49（run `41569983777`，提交 `d90544a5ba`）编译成功，6 个发布文件
 
 恢复使用 r49 原始 artifact（`13208063704`，构建提交 `d90544a5ba`），由临时 `recover-r49.yml` 在云端运行修正后的完整 `verify` 步骤，再沿用原发布步骤补发 **r49**，Release 的 target 仍指向实际构建提交。恢复任务完成后删除临时入口；只读 artifact 的 job 显式 `actions: read`，仅发布 job 写 Releases。不能给旧产物换新版本号，也不必重编约三小时。旧 run 的重跑继续使用旧 SHA / workflow，不能通过重跑载入本次修复。
 
-**恢复结果**：run `41589452967` 最终全绿，2026-11-03 14:32:51（北京时间）r49 正式发布，8 个资产均为 uploaded，EFI 镜像与 `ota.meta` 的摘要匹配，tag / Release target 为原构建提交。补发旧提交触发的额外 workflow 权限限制，已用本机登录创建草稿、CI 上传、核对后发布的方式解决，未把个人令牌放进 CI；细节见 CI-HISTORY §四十九。临时恢复工作流随后删除；原 r49 失败记录保留。
+**恢复结果**：run `41589452967` 最终全绿，2026-11-03 14:32:51（北京时间）r49 正式发布，8 个资产均为 uploaded，EFI 镜像与 `ota.meta` 的摘要匹配，tag / Release target 为原构建提交。补发旧提交触发的额外 workflow 权限限制，已用本机登录创建草稿、CI 上传、核对后发布的方式解决，未把个人令牌放进 CI。临时恢复工作流随后删除；原 r49 失败记录保留。
 
 ## 五十、仅移除概况页的易有云重复入口（2026-11-03，无 seed 变更）
 
@@ -1459,7 +1383,7 @@ r49（run `41569983777`，提交 `d90544a5ba`）编译成功，6 个发布文件
 
 ## 五十二、r51 发布 403：长构建期间分支头前进且 workflow 有差异（2026-11-05，无 seed 变更）
 
-run [`41950616687`](https://github.com/xcy960815/istoreos/actions/runs/41950616687)（提交 `ca585f8d09`，§二十二 tailscale 修复，workflow_dispatch）**构建与校验全绿，Publish 建 Release 时报 `HTTP 403: Resource not accessible by integration`**，r51 从未出包。原始复盘见 [`CI-HISTORY.md`](CI-HISTORY.md) §五十二。
+run [`41950616687`](https://github.com/xcy960815/istoreos/actions/runs/41950616687)（提交 `ca585f8d09`，§二十二 tailscale 修复，workflow_dispatch）**构建与校验全绿，Publish 建 Release 时报 `HTTP 403: Resource not accessible by integration`**，r51 从未出包。
 
 机制与 §四十九 同一条 GitHub 规则：Release 的 `target_commitish` 与当前分支头在 `.github/workflows/` 下有差异时，`GITHUB_TOKEN` 拿不到所需写权限。时间线：09:45:06 dispatch（当时头是 `ca585f8d09`）→ 构建 3.5 小时期间 11:05 推了 `f0937c4975`（改 workflow 4 行）成新头 → 13:25 建 Release 时 target≠头且 workflow 有差异 → 403。§四十九 早已把「长构建期间默认分支的 workflow 是否前进」列为必须核对的变量，本轮是它的实锤。
 
@@ -1858,16 +1782,36 @@ Argon 的 `.cbi-value-title` 使用 `float:left`、`padding-top:.25rem`，并继
 | seed | **无变化**（534） |
 | 构建例外 | 仍在第 ③ 条 `pin-quickstart.sh` 内，不新增例外 |
 
-已在维护机上对钉死 commit `7e5083e2ca` 的原版 `index.js` 复现 `pin-quickstart.sh` 的首页补丁后跑过 `patch-index-js.py`：首次打补丁、重复执行（幂等跳过）、对旧 SSE 构建树报错三种情况符合预期；组件外的代码逐字节不变，括号平衡。**`node --check` 与 Lua 代码未在维护机执行**（维护机没有 node/lua），JS 语法由 CI 里 `pin-quickstart.sh` 末尾的 `node --check` 门禁兜底；Lua 只做了人工审查，以真机为准。
+已在维护机上对钉死 commit `7e5083e2ca` 的原版 `index.js` 复现 `pin-quickstart.sh` 的首页补丁后跑过 `patch-index-js.py`：首次打补丁、重复执行（幂等跳过）、对旧 SSE 构建树报错三种情况符合预期；组件外的代码逐字节不变，括号平衡。2026-12-08 维护机 `luac -p` 两个 Lua 文件通过（Homebrew Lua，语法检查不等于运行；目标机是 Lua 5.1，代码未用 5.2+ 语法）。JS 语法由 CI 里 `pin-quickstart.sh` 末尾的 `node --check` 门禁兜底。
 
-### 自检（刷机后）
-
-1. `ps w | grep [q]uickstart-trafficd` 有进程；`ls /etc/rc.d/ | grep quickstart-traffic` 有 `S95quickstart-traffic`。
-2. `cat /var/run/quickstart-traffic.json` 的 `iface` 是 WAN 设备（PPPoE 应为 `pppoe-wan`），`updated` 每秒变化，`items` 最多 60 条，相邻 `endTime` 差 1。
-3. 登录首页：流量图约每秒更新，横轴时刻递增；开发者工具 Network 里应是每秒一个 `/cgi-bin/quickstart-traffic`（JSON），没有 `text/event-stream`，也没有 `statistics`。
-4. 切到别的标签页 2 分钟以上再切回：图立即是最近 60 秒，横轴不跳回旧时刻。
-5. `kill` 掉 `quickstart-trafficd`：几秒内 procd 拉起；拉起前首页图清空，而不是停在旧数据。
-6. 未登录时 `curl -i http://192.168.100.1/cgi-bin/quickstart-traffic` 应为 403。
-7. 如果第 1 步没有进程：先看 `logread | grep quickstart`，再确认 `lua -e 'local n=require "nixio" print(n.gettimeofday, n.nanosleep)'` 两个都不是 nil（采集器缺这两个函数时会退化为整秒计时，但不应退出）。
+**2026-12-09 补修**：①采集器在每次写文件前检查最后一个样本，距今超过 `MAX_DT` 或时间倒退就清空历史——设备消失/切口时 `prev` 为空会绕过原有的 dt 检查，WAN 断线超过 10 秒后首页原本会一直停在断线前的曲线，恢复后新点还会接在旧点后面；②`wan_device()` 在 ubus 返回 `up == false` 时直接不采样，避免 PPPoE 断线期间 `l3_device` 消失后退到物理口 `device`；ubus 有结果但拿不到设备也不再落到 sysfs 兜底列表；③前端页面隐藏时不再续订 1 秒定时器，切回前台由 `visibilitychange` 重新拉起。
 
 后续 AI：**不要**改回 SSE 或浏览器端追加缓冲；**不要**给 CGI 去掉 session 校验；改流量图只动 `.github/scripts/quickstart-traffic/` 和 `pin-quickstart.sh`，不要直接改 clone 出来的 `package/luci-app-quickstart`。
+
+## 六十七、OpenList 固定为官方 v4.2.10 amd64 预编译（2026-12-09，无 seed 变更，待构建）
+
+### 背景
+
+`packages` feed（`jjm2473/packages` `istoreos-24.10`）里的 `openlist` 仍停在 `4.1.10-r1`。用户已在生产机 J4125 上特意手工升级为官方 `v4.2.10`（`/usr/bin/openlist`，`Go Version: go1.27.3 linux/amd64`，`WebVersion: v4.2.10`）；若固件不跟进固定，下次 OTA / 刷机后会退回 `4.1.10` 导致现有配置或功能不可用。
+
+与 Tailscale 1.104.1 同理（见 §二十二）：`openlist v4.2.10` 依赖 Go 1.27，而本树工具链仍是 Go 1.23.12（`GOTOOLCHAIN=local`），不能直接拉源码升版本，也不应为此全局升级 Go（会牵动 DDNS-Go v6.12.2 等包）。官方 Release 提供了 `openlist-linux-musl-amd64.tar.gz` 静态二进制（170,327,688 字节，已内嵌 `WebVersion: v4.2.10`），实机验证与 `/usr/bin/openlist` 一致。
+
+### 功能视角
+
+| 变更后设备能做什么 | 涉及 | 说明 |
+|---|---|---|
+| 固件开箱即带 OpenList `v4.2.10`（含配套前端 `WebVersion: v4.2.10`） | `pin-openlist-prebuilt.sh` | 与当前 J4125 线上版本对齐，OTA 升级不降级回 4.1.10 |
+| 保留原有配置、数据库与初始化行为 | 同上 | 继续打包 feed 原版 `openlist.init` / `openlist.config` / `openlist.uci` 与 `/etc/openlist/`、`conffiles`；`luci-app-openlist` 换皮与依赖（`+ca-bundle`）不变 |
+
+### 包名 / 构建明细
+
+| 动作 | 内容 |
+|---|---|
+| 新增脚本 | `.github/scripts/pin-openlist-prebuilt.sh`：校验 `CONFIG_TARGET_x86_64=y` 及 feed 的 `openlist/files/{openlist.init,openlist.config,openlist.uci}` 在位后，覆写 `package/feeds/packages/*/openlist/Makefile` |
+| 预编译源与校验 | `OPENLIST_VERSION=4.2.10`，资产 `openlist-linux-musl-amd64.tar.gz`（tarball SHA256：`d862094de34f8cca4a57dcee8fb21e4f935fc4fcbd6a561b66ab2e07852e7e82`；J4125 实机解压后 `/usr/bin/openlist` SHA256：`227d231ef8e8d19d153b3bc5041d403e474dadf5be28f7527d1b78c1a9309985`） |
+| 关键 Makefile 细节 | ① 官方 tarball 内直接是单文件 `openlist`（无顶层目录），自定义 `Build/Prepare` 直接解到 `$(PKG_BUILD_DIR)`；② `STRIP:=:` 与 `RSTRIP:=:`，避免 OpenWrt `sstrip` 破坏预编译 Go ELF section header；③ `DEPENDS:=@x86_64 +ca-bundle`、`PROVIDES:=alist`，不再依赖 `golang/host` 与 `OpenList-Frontend` 下载 |
+| CI 接线 | `.github/workflows/build-istoreos.yml`：`build` job 在 `Pin Tailscale` 后执行 `pin-openlist-prebuilt.sh`；`verify` job 的 manifest 必选清单加入 `openlist`，并强制断言 `^openlist - 4\.2\.10-` |
+| seed | **无变化**（534，`CONFIG_PACKAGE_openlist=y` 已在 seed） |
+| 构建例外 | `AGENTS.md` 第 ⑱ 条 |
+
+后续 AI：升 OpenList 版本时只需更新 `.github/scripts/pin-openlist-prebuilt.sh` 的 `OPENLIST_VERSION`、`OPENLIST_HASH` 与 `.github/workflows/build-istoreos.yml` 的 manifest 版本断言；**不要**为了源码编译 OpenList 去升级全树 Go 版本。

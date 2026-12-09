@@ -2,13 +2,13 @@
 
 这是 [istoreos/istoreos](https://github.com/istoreos/istoreos) 的维护 fork，不是官方发行。分支 `custom-24.10` 给家里的 **J4125 四口 2.5G（i226-V）** 编纯网关固件：Docker / NAS 已迁走，路由器只做路由、Tailscale 入口和公网 DDNS。
 
-当前最新镜像：**r65**（2026-11-18，构建提交 `ccfbae0741`，seed 534）；§六十六 的流量图重做还没进镜像。记录在案的真机界面验证是 **r54**（2026-11-07）。J4125 最后一次取证是 2026-11-02 SSH 复核为 **r46**，之后是否升级没有记录。J4125 配置备份见维护机 `~/Documents/j4125-backup-20261018/`（还原用 1019 那份，不要整包灌）。J4125 是生产机，未经用户明确同意不要远程动它。
+当前最新镜像：**r65**（2026-11-18，构建提交 `ccfbae0741`，seed 534）；§六十六 的流量图重做与 §六十七 的 OpenList 4.2.10 固定还没进镜像。2026-12-09 SSH 核实 J4125 已跑在 **r65**，且 `/usr/bin/openlist` 已手动升为官方 `v4.2.10`（本次已同步固化进构建）。J4125 配置备份见维护机 `~/Documents/j4125-backup-20261018/`（还原用 1019 那份，不要整包灌）。J4125 是生产机，未经用户明确同意不要远程动它。
 
 镜像：[Releases](https://github.com/xcy960815/istoreos/releases)（tag `r<构建号>`）。刷 **EFI img**：解压 `*-squashfs-combined-efi.img.gz` 后整盘 `dd`。默认账号 `root`、空密码。
 
 ## 开箱有什么
 
-QuickStart 首页（存储服务只留 WebDAV、家长控制常显、磁盘信息正常、每秒刷新的流量图：r38～r65 是 SSE，§六十六 起改为路由器端常驻采集）、Argon 主题、Tailscale **1.104.1** + LuCI（服务菜单）、DDNS-Go、OpenList、FastNet、GoWebDav、经典易有云文件管理器（后三者 r63 起内置，均不自动开放 WAN）、**系统 → OTA（仅本仓库 Releases）**、**服务 → 健康巡检（Telegram）**、iStore 商店、网络唤醒、ttyd、vlmcsd、kmod-igc、irqbalance。侧栏保留「网络向导」和「系统 → 备份与升级 / OTA」。
+QuickStart 首页（存储服务只留 WebDAV、家长控制常显、磁盘信息正常、每秒刷新的流量图：r38～r65 是 SSE，§六十六 起改为路由器端常驻采集）、Argon 主题、Tailscale **1.104.1** + LuCI（服务菜单）、DDNS-Go、OpenList **4.2.10**、FastNet、GoWebDav、经典易有云文件管理器（后三者 r63 起内置，均不自动开放 WAN）、**系统 → OTA（仅本仓库 Releases）**、**服务 → 健康巡检（Telegram）**、iStore 商店、网络唤醒、ttyd、vlmcsd、kmod-igc、irqbalance。侧栏保留「网络向导」和「系统 → 备份与升级 / OTA」。
 
 刷完再从 iStore 商店按需装（**不在构建期**，写进 seed 也进不了镜像）：OpenClash、eqos、oaf、cpufreq、风扇、diskman、floatip。
 
@@ -58,7 +58,7 @@ QuickStart 首页（存储服务只留 WebDAV、家长控制常显、磁盘信�
 
 ## 构建
 
-功能增删只改 `config-custom.seed`，不改源码。允许的例外只有：`feeds.conf.default` 的 `src-git ddnsgo`，以及 defconfig 前的 `pin-tailscale-prebuilt.sh`、`pin-quickstart.sh`、`drop-luci-theme-bootstrap.sh`。
+功能增删只改 `config-custom.seed`，不改源码。允许的例外见 [`AGENTS.md`](AGENTS.md)（包括 `feeds.conf.default` 的 `src-git ddnsgo`，以及 defconfig 前的 `pin-tailscale-prebuilt.sh`、`pin-openlist-prebuilt.sh`、`pin-fastnet.sh`、`pin-gowebdav.sh`、`pin-linkease.sh`、`pin-quickstart.sh`、`drop-luci-theme-bootstrap.sh` 与各 `patch-*.sh`）。
 
 云端：GitHub Actions 工作流 `Build iStoreOS trimmed`，手动触发。本地步骤、上游同步、刷机注意见 [`BUILD-CUSTOM.md`](BUILD-CUSTOM.md)。
 
@@ -70,8 +70,6 @@ QuickStart 首页（存储服务只留 WebDAV、家长控制常显、磁盘信�
 |---|---|
 | [`AGENTS.md`](AGENTS.md) | 助手入口：纪律、例外、当前进度 |
 | [`docs/CUSTOM-TRIMMING.md`](docs/CUSTOM-TRIMMING.md) | 裁剪记录（改 seed 必同步更新） |
-| [`docs/HOME-SERVER-BACKGROUND.md`](docs/HOME-SERVER-BACKGROUND.md) | 全家设备分工和为什么这样裁 |
-| [`docs/CI-HISTORY.md`](docs/CI-HISTORY.md) | CI 失败复盘 |
 | [`BUILD-CUSTOM.md`](BUILD-CUSTOM.md) | 构建、刷机、同步上游 |
 
 上游项目：[iStoreOS](https://github.com/istoreos/istoreos)（基于 OpenWrt，GPL-2.0）。本仓库只做需求裁剪和本地修复。

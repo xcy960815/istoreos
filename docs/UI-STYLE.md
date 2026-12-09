@@ -167,9 +167,7 @@ Argon 的 `header.htm` 会在 `<body theme="light|dark|normal">` 上输出模式
 5. `python3 -m http.server` 起本地服务（`file://` 在浏览器工具里会被拒），打开截图；
 6. 用 `browser.preview` 把文件展示给用户确认。
 
-项目内统一将生成的自包含预览页面和生成工具维护在 [`docs/preview-ui/`](file:///Users/opera/Documents/my-repositories/istoreos/docs/preview-ui/) 目录：
-- 导航总览：[`docs/preview-ui/index.html`](file:///Users/opera/Documents/my-repositories/istoreos/docs/preview-ui/index.html)（卡片式列出所有模块的浅色/深色预览入口）
-- 一键生成器：[`docs/preview-ui/generate.py`](file:///Users/opera/Documents/my-repositories/istoreos/docs/preview-ui/generate.py)（从补丁脚本中提取真实 CSS 变量与规则并产出预览 HTML）
+生成器是 [`docs/preview-ui/generate.py`](preview-ui/generate.py)：从补丁脚本中提取真实 CSS，产出各页面的浅色/深色预览和导航页 `index.html`。运行 `python3 docs/preview-ui/generate.py` 即可，**生成的 HTML 不进 git**（`docs/preview-ui/.gitignore`）。
 
 ```python
 import re
@@ -239,4 +237,4 @@ print([i for i in sorted(ids) if f'msgid "{i}"' not in po])
 - **SSH 访问**：增加 `.dropbear-head` 白卡头；Dropbear 实例参数卡片化；右下角保存操作。
 - **防火墙端口转发**：增加 `.forwards-head` 白卡头；规则表格卡片化；区域流量流向胶囊（`WAN:port ➔ LAN:ip:port`）；添加新规则主按钮。
 - **DHCP / DNS 与静态地址分配**：增加 `.dhcp-head` 白卡头；药丸标签栏；活跃 DHCP 租约表格与静态地址分配表格卡片化，等宽 IP/MAC 标签与租约剩余时间胶囊。
-- **本地自包含预览集**：全部 8 组页面（浅色与深色共 16 个 HTML 文件）持久化收纳于 `docs/preview-ui/`，配有统一导航入口 `index.html`。
+- **本地预览**：`docs/preview-ui/generate.py` 生成 8 组页面的浅色/深色预览和导航页 `index.html`（生成物不进 git）。
