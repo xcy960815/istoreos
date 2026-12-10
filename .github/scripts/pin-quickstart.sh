@@ -2,25 +2,12 @@
 # 只把 QuickStart 首页铺进构建树，不拉 nas-packages / app-hub 整仓。
 #
 # 六个默认 feed 里没有 luci-app-quickstart。写成 seed 是死行（§九）。
-# 官方带首页是因为商店运行时装了它；本 fork 要开箱首页，但 Samba/易有云/
-# 下载器/OTA/Docker/ddnsto 仍然禁止加回。做法：只 clone 两个包，首页保留
-# 磁盘信息 + 存储服务（模块里只留 WebDAV 卡片，易有云/Samba 从渲染删除
-# 不留空位），下载/远程域名整块仍删掉；快捷入口「家长控制」未装 oaf
-# 也显示（点进去再商店装 luci-app-oaf）。侧栏不要「网络存储」下的 RAID /
-# S.M.A.R.T.，也不要 luci-mod-system 的「挂载点」（无数据盘；那个包还带着备份
-# 与更新，只能 menu.d 关掉，不能从 seed 删）。Makefile 保留官方四项 DEPENDS
-# （smartmontools/smartd/drivedb/mdadm）。旧构建树可能已经拆过 +smartd
-# （跳过 clone），脚本先加回再检查。r32 对照 r28：拆掉 smartd 包后
-# Disk.Status 一直不回来，更具体线索是缺 /etc/smartd.conf，尚不能认定
-# 必须跑 smartd 后台（§三十五；r33 真机已验证首页卡片正常）。首页磁盘信息等到
-# Disk.Status；官方 !disks&&!raidList 会把空 RAID 列表当加载完（r31 空白），
-# 补丁改成 disks==null 才转圈（§三十四）。侧栏 RAID/SMART 菜单仍删。
-# 首页/网络向导/网口配置始终注册，打掉 pgrep×indexcache 竞态（§五十四）。
-# 首页流量图：常驻采集 + 每秒短请求（§六十六，替代 §四十 的 SSE）。
-# auto_setup 允许 gowebdav，拦住 samba/linkease/下载器/Docker/ddnsto。
+# 本 fork 首页保留磁盘信息 + 存储服务（仅 WebDAV），去掉 Samba/易有云/下载器/Docker/ddnsto；
+# 快捷入口「家长控制」未装 oaf 也显示；侧栏去掉 RAID / S.M.A.R.T. 及系统 → 挂载点；
+# 首页/网络向导/网口配置始终注册（避免 pgrep×indexcache 竞态，§五十四）；
+# 首页流量图使用 procd 常驻采集 + LuCI controller 短请求（§六十六）。
 #
-# 必须在 feeds install 之后、make defconfig 之前跑（LuCI 符号这时才进 kconfig）。
-# clone 的副本不进 git，不算改源码。见 docs/CUSTOM-TRIMMING.md §二十三
+# 必须在 feeds install 之后、make defconfig 之前跑。见 docs/CUSTOM-TRIMMING.md §二十三
 set -euo pipefail
 
 NAS_REPO=https://github.com/linkease/nas-packages.git
@@ -61,29 +48,14 @@ grep -q "^PKG_VERSION:=${QS_VERSION}$" "$qs/Makefile" || {
   echo "::error::$qs PKG_VERSION 不是钉死的 ${QS_VERSION}，上游改了要人工复核"
   exit 1
 }
-# 官方四项 DEPENDS。旧构建树可能已跳过 clone、Makefile 还停在拆掉 +smartd
-# 的裁剪版：先加回，再检查。侧栏菜单另删。
-python3 - "$qs/Makefile" <<'PY'
-import pathlib, sys
-p = pathlib.Path(sys.argv[1])
-s = p.read_text(encoding="utf-8")
-official = "+smartmontools +smartd +smartmontools-drivedb +mdadm "
-stripped = "+smartmontools +smartmontools-drivedb +mdadm "
-if official not in s and stripped in s:
-    s = s.replace(stripped, official, 1)
-    p.write_text(s, encoding="utf-8")
-    print("quickstart Makefile: 从旧裁剪加回 +smartd")
-if official not in s:
-    raise SystemExit("::error::quickstart Makefile 没有官方四项 DEPENDS（要有 smartd+smartctl+mdadm）")
-print("quickstart Makefile: 官方四项 DEPENDS 都在（侧栏菜单另删）")
-PY
+# 保留官方四项 DEPENDS（smartd+smartctl+mdadm 给首页磁盘信息，§三十二～§三十五）。
+grep -qF "+smartmontools +smartd +smartmontools-drivedb +mdadm " "$qs/Makefile" || {
+  echo "::error::quickstart Makefile 缺少官方四项 DEPENDS（smartd+smartctl+mdadm）"
+  exit 1
+}
+echo "quickstart Makefile: 官方四项 DEPENDS 都在（侧栏菜单另删）"
 
 luci=package/luci-app-quickstart
-# §六十六：旧构建树的 index.js 打过 §四十 的 SSE 补丁或旧 CGI 地址，新补丁叠不上去；删掉按钉死的 commit 重新 clone。
-if [ -f "$luci/htdocs/luci-static/quickstart/index.js" ] && grep -qE 'quickstart-traffic-sse|fetch\("/cgi-bin/quickstart-traffic",' "$luci/htdocs/luci-static/quickstart/index.js"; then
-  echo "luci-app-quickstart: 旧构建树带旧流量图补丁，删掉重新 clone"
-  rm -rf "$luci"
-fi
 if [ -f "$luci/Makefile" ]; then
   echo "luci-app-quickstart 已在 $luci，跳过 clone"
 else
@@ -97,164 +69,108 @@ grep -q "^PKG_VERSION:=${LUCI_VERSION}$" "$luci/Makefile" || {
   echo "::error::$luci PKG_VERSION 不是钉死的 ${LUCI_VERSION}，上游改了要人工复核"
   exit 1
 }
-# 侧栏「网络向导」是 luci-app-quickstart 自带的，不是首页卡片。删存储/下载模块时禁止动它。
+
 ctrl=$luci/luasrc/controller/quickstart.lua
 grep -q 'admin", "network_guide"' "$ctrl" || {
   echo "::error::$ctrl 没有 admin/network_guide，左侧「网络向导」会丢"
   exit 1
 }
-# 标题允许 _("NetworkGuide") 或已钉成「网络向导」
 grep -E -q '_\("NetworkGuide"\)|"网络向导"' "$ctrl" || {
   echo "::error::$ctrl 没有网络向导菜单标题"
   exit 1
 }
-# po 仍校验（构建 i18n 用）；侧栏以 controller 直写中文为准
 grep -q 'msgstr "网络向导"' "$luci/po/zh-cn/quickstart.po" || {
   echo "::error::中文包没有「网络向导」，侧栏会显示英文"
   exit 1
 }
+
+# 单次处理 quickstart.lua：去 RAID/SMART、中文侧栏标题、消 pgrep 竞态、挂流量图接口
 python3 - "$ctrl" <<'PY'
 import pathlib, sys
+
 p = pathlib.Path(sys.argv[1])
 s = p.read_text(encoding="utf-8")
-raid = '        entry({"admin", "nas", "raid"}, call("quickstart_index", {index={"admin", "nas"}}), _("RAID"), 10).leaf = true\n'
-smart = '        entry({"admin", "nas", "smart"}, call("quickstart_index", {index={"admin", "nas"}}), _("S.M.A.R.T."), 11).leaf = true\n'
-changed = False
-for line in (raid, smart):
+
+# 1) 去掉侧栏 RAID / S.M.A.R.T.
+for line in (
+    '        entry({"admin", "nas", "raid"}, call("quickstart_index", {index={"admin", "nas"}}), _("RAID"), 10).leaf = true\n',
+    '        entry({"admin", "nas", "smart"}, call("quickstart_index", {index={"admin", "nas"}}), _("S.M.A.R.T."), 11).leaf = true\n',
+):
     if line in s:
         s = s.replace(line, "", 1)
-        changed = True
-if changed:
-    p.write_text(s, encoding="utf-8")
-    print("quickstart.lua: 去掉侧栏 RAID / S.M.A.R.T.（网络存储父菜单随子项消失）")
-if 'admin", "nas", "raid"' in s or 'admin", "nas", "smart"' in s:
-    raise SystemExit("::error::controller 还注册 RAID/SMART 菜单，拒绝继续")
-if 'admin", "network_guide"' not in s:
-    raise SystemExit("::error::删 RAID/SMART 时把网络向导弄丢了")
-PY
-# 侧栏标题改成中文直写：现网 zh-cn.lmo 常只有 136B、msgid 对不上 NetworkGuide，gettext 会显示英文
-python3 - "$ctrl" <<'PY'
-import pathlib, sys
-p = pathlib.Path(sys.argv[1])
-s = p.read_text(encoding="utf-8")
-repls = [
+
+# 2) 侧栏标题中文直写（避开现网 zh-cn.lmo msgid 缺失）
+for a, b in (
     ('_("QuickStart")', '"首页"'),
     ('_("NetworkGuide")', '"网络向导"'),
     ('_("NetworkPort")', '"网口配置"'),
     ('_("Wireless")', '"无线"'),
-]
-changed = False
-for a, b in repls:
-    if a in s:
-        s = s.replace(a, b)
-        changed = True
-if changed:
-    p.write_text(s, encoding="utf-8")
-    print("quickstart.lua: 侧栏标题改为中文直写（首页/网络向导/网口配置/无线）")
-if '"网络向导"' not in p.read_text(encoding="utf-8"):
-    raise SystemExit("::error::侧栏「网络向导」中文标题未写入 controller")
-PY
-
-# 首页/网口入口竞态修复：打掉 pgrep 竞态。官方 controller 在 quickstart 未起来时
-# 只注册 redirect_fallback→admin/status，且不注册 network_guide / interfaceconfig；
-# 开机 LuCI 先于 START=92 建 indexcache 时，「首页」会永久跳到「状态→概况」，
-# 「网络向导 / 网口配置」整项消失。始终注册这三项；redirect_fallback 保底改渲染首页。
-python3 - "$ctrl" <<'PY'
-import pathlib, sys
-p = pathlib.Path(sys.argv[1])
-s = p.read_text(encoding="utf-8")
-if "istoreos: always register home/network entries" in s:
-    print("quickstart.lua: 首页/网口入口竞态修复已在，跳过")
-    raise SystemExit(0)
-
-old_head = (
-    "function index()\n"
-    "    if luci.sys.call(\"pgrep quickstart >/dev/null\") == 0 then\n"
-    "        local uci = require \"luci.model.uci\".cursor()\n"
-    "        entry({\"admin\", \"quickstart\"}, template(\"quickstart/home\"), \"首页\", 1).leaf = true\n"
-    "        entry({\"admin\", \"network_guide\"}, call(\"networkguide_index\"), \"网络向导\", 2)\n"
-    "        entry({\"admin\", \"network_guide\", \"pages\"}, call(\"quickstart_index\", {index={\"admin\", \"network_guide\", \"pages\"}})).leaf = true\n"
-)
-new_head = (
-    "function index()\n"
-    "    -- istoreos: always register home/network entries (avoid pgrep race → 首页跳概况、网口配置消失)\n"
-    "    local uci = require \"luci.model.uci\".cursor()\n"
-    "    entry({\"admin\", \"quickstart\"}, template(\"quickstart/home\"), \"首页\", 1).leaf = true\n"
-    "    entry({\"admin\", \"network_guide\"}, call(\"networkguide_index\"), \"网络向导\", 2)\n"
-    "    entry({\"admin\", \"network_guide\", \"pages\"}, call(\"quickstart_index\", {index={\"admin\", \"network_guide\", \"pages\"}})).leaf = true\n"
-    "    entry({\"admin\", \"network\", \"interfaceconfig\"}, call(\"quickstart_index\", {index={\"admin\", \"network\"}}), \"网口配置\", 11).leaf = true\n"
-    "    if luci.sys.call(\"pgrep quickstart >/dev/null\") == 0 then\n"
-)
-if old_head not in s:
-    raise SystemExit("::error::quickstart.lua index() 头锚点对不上（需在中文标题补丁之后），拒绝继续")
-s = s.replace(old_head, new_head, 1)
-
-dup_iface = (
-    "        entry({\"admin\", \"network\", \"interfaceconfig\"}, call(\"quickstart_index\", {index={\"admin\", \"network\"}}), \"网口配置\", 11).leaf = true\n"
-)
-if s.count(dup_iface) != 1:
-    raise SystemExit("::error::quickstart.lua 网口配置重复行定位失败")
-s = s.replace(dup_iface, "", 1)
-
-old_else = (
-    "    else\n"
-    "        entry({\"admin\", \"quickstart\"}, call(\"redirect_fallback\")).leaf = true\n"
-    "    end\n"
-)
-new_else = "    end\n"
-if old_else not in s:
-    raise SystemExit("::error::quickstart.lua else redirect_fallback 锚点对不上")
-s = s.replace(old_else, new_else, 1)
-
-old_fb = (
-    "function redirect_fallback()\n"
-    "    luci.http.redirect(luci.dispatcher.build_url(\"admin\", \"status\"))\n"
-    "end\n"
-)
-new_fb = (
-    "function redirect_fallback()\n"
-    "    -- istoreos: never send 首页 to 状态→概况; try start daemon then render home\n"
-    "    if luci.sys.call(\"pgrep quickstart >/dev/null\") ~= 0 then\n"
-    "        luci.sys.call(\"/etc/init.d/quickstart start >/dev/null 2>&1\")\n"
-    "    end\n"
-    "    luci.template.render(\"quickstart/home\", {})\n"
-    "end\n"
-)
-if old_fb not in s:
-    raise SystemExit("::error::quickstart.lua redirect_fallback 锚点对不上")
-s = s.replace(old_fb, new_fb, 1)
-
-for must in (
-    "istoreos: always register home/network entries",
-    'entry({"admin", "quickstart"}, template("quickstart/home"), "首页", 1)',
-    'entry({"admin", "network_guide"}, call("networkguide_index"), "网络向导", 2)',
-    'entry({"admin", "network", "interfaceconfig"}, call("quickstart_index", {index={"admin", "network"}}), "网口配置", 11)',
-    'luci.template.render("quickstart/home", {})',
 ):
-    if must not in s:
-        raise SystemExit(f"::error::补丁后缺 {must}")
-if 'build_url("admin", "status")' in s:
-    raise SystemExit("::error::redirect_fallback 仍跳 admin/status")
-if s.count('entry({"admin", "quickstart"}') != 1:
-    raise SystemExit("::error::admin/quickstart entry 数量异常")
-if s.count("interfaceconfig") != 1:
-    raise SystemExit("::error::interfaceconfig entry 数量异常")
+    s = s.replace(a, b)
 
-p.write_text(s, encoding="utf-8")
-print("quickstart.lua: 首页/网口入口竞态修复已写入")
-PY
-# 首页流量图接口：挂在 LuCI controller 下（/cgi-bin/luci/admin/quickstart_traffic），
-# 这样浏览器请求才会携带 path=/cgi-bin/luci 的 sysauth_http/sysauth_https cookie。
-python3 - "$ctrl" <<'PY'
-import pathlib, sys
-p = pathlib.Path(sys.argv[1])
-s = p.read_text(encoding="utf-8")
+# 3) 始终注册首页/网络向导/网口配置，打掉 pgrep×indexcache 竞态（§五十四）
+if "istoreos: always register home/network entries" not in s:
+    old_head = (
+        "function index()\n"
+        "    if luci.sys.call(\"pgrep quickstart >/dev/null\") == 0 then\n"
+        "        local uci = require \"luci.model.uci\".cursor()\n"
+        "        entry({\"admin\", \"quickstart\"}, template(\"quickstart/home\"), \"首页\", 1).leaf = true\n"
+        "        entry({\"admin\", \"network_guide\"}, call(\"networkguide_index\"), \"网络向导\", 2)\n"
+        "        entry({\"admin\", \"network_guide\", \"pages\"}, call(\"quickstart_index\", {index={\"admin\", \"network_guide\", \"pages\"}})).leaf = true\n"
+    )
+    new_head = (
+        "function index()\n"
+        "    -- istoreos: always register home/network entries (avoid pgrep race → 首页跳概况、网口配置消失)\n"
+        "    local uci = require \"luci.model.uci\".cursor()\n"
+        "    entry({\"admin\", \"quickstart\"}, template(\"quickstart/home\"), \"首页\", 1).leaf = true\n"
+        "    entry({\"admin\", \"network_guide\"}, call(\"networkguide_index\"), \"网络向导\", 2)\n"
+        "    entry({\"admin\", \"network_guide\", \"pages\"}, call(\"quickstart_index\", {index={\"admin\", \"network_guide\", \"pages\"}})).leaf = true\n"
+        "    entry({\"admin\", \"network\", \"interfaceconfig\"}, call(\"quickstart_index\", {index={\"admin\", \"network\"}}), \"网口配置\", 11).leaf = true\n"
+        "    if luci.sys.call(\"pgrep quickstart >/dev/null\") == 0 then\n"
+    )
+    if old_head not in s:
+        raise SystemExit("::error::quickstart.lua index() 头锚点对不上，拒绝继续")
+    s = s.replace(old_head, new_head, 1)
+
+    dup_iface = '        entry({"admin", "network", "interfaceconfig"}, call("quickstart_index", {index={"admin", "network"}}), "网口配置", 11).leaf = true\n'
+    if s.count(dup_iface) != 1:
+        raise SystemExit("::error::quickstart.lua 网口配置重复行定位失败")
+    s = s.replace(dup_iface, "", 1)
+
+    old_else = (
+        "    else\n"
+        "        entry({\"admin\", \"quickstart\"}, call(\"redirect_fallback\")).leaf = true\n"
+        "    end\n"
+    )
+    if old_else not in s:
+        raise SystemExit("::error::quickstart.lua else redirect_fallback 锚点对不上")
+    s = s.replace(old_else, "    end\n", 1)
+
+    old_fb = (
+        "function redirect_fallback()\n"
+        "    luci.http.redirect(luci.dispatcher.build_url(\"admin\", \"status\"))\n"
+        "end\n"
+    )
+    new_fb = (
+        "function redirect_fallback()\n"
+        "    -- istoreos: never send 首页 to 状态→概况; try start daemon then render home\n"
+        "    if luci.sys.call(\"pgrep quickstart >/dev/null\") ~= 0 then\n"
+        "        luci.sys.call(\"/etc/init.d/quickstart start >/dev/null 2>&1\")\n"
+        "    end\n"
+        "    luci.template.render(\"quickstart/home\", {})\n"
+        "end\n"
+    )
+    if old_fb not in s:
+        raise SystemExit("::error::quickstart.lua redirect_fallback 锚点对不上")
+    s = s.replace(old_fb, new_fb, 1)
+
+# 4) 首页流量图接口：挂在 LuCI controller 下（/cgi-bin/luci/admin/quickstart_traffic，带 sysauth cookie）
 if 'admin", "quickstart_traffic"' not in s:
     anchor = '    entry({"admin", "quickstart"}, template("quickstart/home"), "首页", 1).leaf = true\n'
     if s.count(anchor) != 1:
         raise SystemExit("::error::quickstart.lua 找不到 quickstart 首页 entry，无法挂 quickstart_traffic")
-    route = anchor + '    entry({"admin", "quickstart_traffic"}, call("traffic_data")).dependent = false\n'
-    s = s.replace(anchor, route, 1)
+    s = s.replace(anchor, anchor + '    entry({"admin", "quickstart_traffic"}, call("traffic_data")).dependent = false\n', 1)
+
 if "function traffic_data()" not in s:
     s = s.rstrip() + '''
 
@@ -275,12 +191,30 @@ function traffic_data()
     luci.http.write(body)
 end
 '''
-p.write_text(s, encoding="utf-8")
-for must in ('admin", "quickstart_traffic"', "function traffic_data()"):
+
+# 终检
+if 'admin", "nas", "raid"' in s or 'admin", "nas", "smart"' in s:
+    raise SystemExit("::error::controller 还注册 RAID/SMART 菜单，拒绝继续")
+for must in (
+    "istoreos: always register home/network entries",
+    'entry({"admin", "quickstart"}, template("quickstart/home"), "首页", 1)',
+    'entry({"admin", "network_guide"}, call("networkguide_index"), "网络向导", 2)',
+    'entry({"admin", "network", "interfaceconfig"}, call("quickstart_index", {index={"admin", "network"}}), "网口配置", 11)',
+    'luci.template.render("quickstart/home", {})',
+    'admin", "quickstart_traffic"',
+    "function traffic_data()",
+):
     if must not in s:
-        raise SystemExit(f"::error::quickstart.lua 缺少 {must}")
-print("quickstart.lua: 已注册 /cgi-bin/luci/admin/quickstart_traffic")
+        raise SystemExit(f"::error::quickstart.lua 补丁后缺 {must}")
+if 'build_url("admin", "status")' in s:
+    raise SystemExit("::error::redirect_fallback 仍跳 admin/status")
+if s.count('entry({"admin", "quickstart"}') != 1 or s.count("interfaceconfig") != 1:
+    raise SystemExit("::error::quickstart / interfaceconfig entry 数量异常")
+
+p.write_text(s, encoding="utf-8")
+print("quickstart.lua: RAID/SMART 移除、中文标题、竞态修复与 quickstart_traffic 接口完成")
 PY
+
 # luci-mod-system 不能删（备份与更新在里面）。无数据盘，侧栏「挂载点」用 menu.d 关掉。
 menu_dir=$luci/root/usr/share/luci/menu.d
 mkdir -p "$menu_dir"
@@ -305,30 +239,25 @@ js=$luci/htdocs/luci-static/quickstart/index.js
 
 python3 - "$js" <<'PY'
 import pathlib, sys
+
 p = pathlib.Path(sys.argv[1])
 s = p.read_text(encoding="utf-8")
 
-# 首页：磁盘信息 + 存储服务留下；docker/下载/远程域名从渲染删除（不是 hidden）。
+# 1) 首页保留 diskInfo + storage，去掉 docker / download / remoteDomain
 orig_push = 'f.value.diskInfo&&R.push({key:"diskInfo",component:$g}),f.value.storage&&R.push({key:"storage",component:jf}),Qt("dockerd")&&f.value.docker&&R.push({key:"docker",component:Wv}),f.value.downloadService&&R.push({key:"downloadService",component:n1}),f.value.remoteDomain&&R.push({key:"remoteDomain",component:s5}),R'
-old_push = 'f.value.diskInfo&&R.push({key:"diskInfo",component:$g}),R'
 new_push = 'f.value.diskInfo&&R.push({key:"diskInfo",component:$g}),f.value.storage&&R.push({key:"storage",component:jf}),R'
 if s.count(orig_push) == 1:
     s = s.replace(orig_push, new_push, 1)
     print("index.js: 首页保留 diskInfo + storage，去掉 docker / download / remoteDomain")
-elif s.count(old_push) == 1 and "f.value.storage&&R.push" not in s:
-    s = s.replace(old_push, new_push, 1)
-    print("index.js: 从旧裁剪加回 storage 模块")
 elif s.count(new_push) == 1 and "f.value.downloadService&&R.push" not in s:
     print("index.js 首页已是 diskInfo + storage")
 else:
     raise SystemExit("::error::index.js 首页模块 push 对不上，前端改版了要人工复核")
 
-# 默认开关留下 storage，去掉 docker/download/remoteDomain
+# 2) 默认开关与设置列表去掉 docker / download / remoteDomain，保留 storage
 for a, b in (
     (",storage:!0,docker:!0,downloadService:!0,remoteDomain:!0", ",storage:!0"),
     (",storage:!1,docker:!1,downloadService:!1,remoteDomain:!1", ",storage:!1"),
-    ("diskInfo:!0,systemInfo:!0", "diskInfo:!0,storage:!0,systemInfo:!0"),
-    ("diskInfo:!1,systemInfo:!1", "diskInfo:!1,storage:!1,systemInfo:!1"),
 ):
     if a in s:
         s = s.replace(a, b)
@@ -338,7 +267,6 @@ if "storage:!0" not in s:
     raise SystemExit("::error::index.js 没有 storage 默认开，首页会不显示存储服务")
 
 storage_blob = '{key:"storage",title:n("\\u5B58\\u50A8\\u670D\\u52A1"),description:n("\\u5171\\u4EAB\\u4E0E\\u5B58\\u50A8\\u670D\\u52A1\\u6982\\u89C8")},'
-disk_blob = '{key:"diskInfo",title:n("\\u78C1\\u76D8\\u4FE1\\u606F"),description:n("\\u78C1\\u76D8\\u4F7F\\u7528\\u60C5\\u51B5\\u4E0E\\u5BB9\\u91CF\\u6982\\u89C8")},'
 for blob in (
     '{key:"downloadService",title:n("\\u4E0B\\u8F7D\\u670D\\u52A1"),description:n("\\u4E0B\\u8F7D\\u4EFB\\u52A1\\u4E0E\\u670D\\u52A1\\u72B6\\u6001")},',
     '{key:"remoteDomain",title:n("\\u8FDC\\u7A0B\\u57DF\\u540D"),description:n("\\u8FDC\\u7A0B\\u8BBF\\u95EE\\u57DF\\u540D\\u7BA1\\u7406")},',
@@ -348,109 +276,68 @@ for blob in (
         raise SystemExit("::error::index.js 设置列表项重复，前端改版了要人工复核")
     if c == 1:
         s = s.replace(blob, "", 1)
-if storage_blob not in s:
-    if disk_blob not in s:
-        raise SystemExit("::error::index.js 找不到磁盘信息设置项，无法加回存储服务")
-    s = s.replace(disk_blob, disk_blob + storage_blob, 1)
-    print("index.js: 设置列表加回 storage")
-else:
-    print("index.js 设置列表保留 storage")
 
+# 3) 存储服务仅保留 WebDAV，去掉易有云/Samba，直达内置 GoWebDav 设置（不走商店安装）
 cloud_item = 't("div",{class:lt(["item cloud",{active:m.value==0}]),onClick:F[1]||(F[1]=H=>y(0))},[Y(qp,{color:"#155dfc",class:"icon2"}),t("div",Mf,i(e(n)("\\u6613\\u6709\\u4E91")),1),(h=(w=l.value)==null?void 0:w.linkease)!=null&&h.enabel?(r(),s("span",Lf,i(e(n)("\\u5DF2\\u914D\\u7F6E")),1)):(r(),s("span",Of,i(e(n)("\\u672A\\u914D\\u7F6E")),1))],2),'
 samba_item = 't("div",{class:lt(["item memory",{active:m.value==1}]),onClick:F[2]||(F[2]=H=>y(1))},[Y(eo,{color:"#0bab47",class:"icon2"}),Nf,t("span",null,i((x=(_=l.value)==null?void 0:_.sambas)!=null&&x.length?e(n)("\\u5DF2\\u542F\\u7528"):e(n)("\\u672A\\u542F\\u7528")),1)],2),'
 samba_menu = 't("div",null,[t("a",Pf,i(e(n)("SAMBA\\u9AD8\\u7EA7\\u914D\\u7F6E")),1)]),'
 webdav_item = 't("div",{class:lt(["item network",{active:m.value==2}]),onClick:F[3]||(F[3]=H=>y(2))},[Y(xe,{color:"#9810fa",class:"icon2"}),Vf,'
 m_pick = 'm=E(0),v=E(!1),b=()=>{var w,h,_,x,C,S;if(v.value)return;const F=[Boolean((h=(w=l.value)==null?void 0:w.linkease)==null?void 0:h.enabel),Boolean((x=(_=l.value)==null?void 0:_.sambas)==null?void 0:x.length),Boolean((S=(C=l.value)==null?void 0:C.webdav)==null?void 0:S.path)].findIndex(Boolean);m.value=F===-1?0:F}'
 m_webdav = 'm=E(2),v=E(!1),b=()=>{if(v.value)return;m.value=2}'
-cfg_old = 'const k=()=>{Wa({setup:0})},g=()=>{a.value=!a.value},p=()=>{g(),zt.installAndGo("app-meta-gowebdav"'
-cfg_new = 'const k=()=>{zt.installAndGo("app-meta-gowebdav","GoWebDAV","/cgi-bin/luci/admin/nas/gowebdav")},g=()=>{a.value=!a.value},p=()=>{g(),zt.installAndGo("app-meta-gowebdav"'
 
-if s.count(cloud_item) == 1:
-    s = s.replace(cloud_item, "", 1)
-    print("index.js: 存储服务里去掉易有云卡片")
-elif s.count(cloud_item) == 0 and webdav_item in s:
-    print("index.js 存储服务已无易有云卡片")
-else:
-    raise SystemExit("::error::index.js 易有云卡片删不掉，前端改版了要人工复核")
-
-if s.count(samba_item) == 1:
-    s = s.replace(samba_item, "", 1)
-    print("index.js: 存储服务里去掉 Samba 卡片")
-elif s.count(samba_item) == 0 and webdav_item in s:
-    print("index.js 存储服务已无 Samba 卡片")
-else:
-    raise SystemExit("::error::index.js Samba 卡片删不掉，前端改版了要人工复核")
-
-if s.count(samba_menu) == 1:
-    s = s.replace(samba_menu, "", 1)
-    print("index.js: 去掉 SAMBA 高级配置")
-elif s.count(samba_menu) == 0:
-    print("index.js 已无 SAMBA 高级配置")
-else:
-    raise SystemExit("::error::index.js SAMBA 高级配置删不掉")
+for label, needle in (
+    ("易有云卡片", cloud_item),
+    ("Samba 卡片", samba_item),
+    ("SAMBA 高级配置", samba_menu),
+):
+    c = s.count(needle)
+    if c == 1:
+        s = s.replace(needle, "", 1)
+    elif c != 0:
+        raise SystemExit(f"::error::index.js {label}锚点异常，前端改版了要人工复核")
 
 if s.count(m_pick) == 1:
     s = s.replace(m_pick, m_webdav, 1)
-    print("index.js: 存储服务默认打开 WebDAV")
-elif m_webdav in s:
-    print("index.js 存储服务已默认 WebDAV")
-else:
+elif m_webdav not in s:
     raise SystemExit("::error::index.js 默认页签改不了，前端改版了要人工复核")
 
-if s.count(cfg_old) == 1:
-    s = s.replace(cfg_old, cfg_new, 1)
-    print("index.js: 配置存储服务改走 GoWebDAV")
-elif 'k=()=>{zt.installAndGo("app-meta-gowebdav"' in s or 'k=()=>{window.location.assign("/cgi-bin/luci/admin/services/gowebdav")' in s or 'k=()=>{window.location.assign("/cgi-bin/luci/admin/nas/gowebdav")' in s:
-    print("index.js 配置存储服务已走 GoWebDAV")
-else:
-    raise SystemExit("::error::index.js 配置存储服务入口改不了")
-
-# GoWebDav is built in (§六十一): open settings without installing store metadata.
 webdav_direct = 'window.location.assign("/cgi-bin/luci/admin/services/gowebdav")'
 webdav_store = 'zt.installAndGo("app-meta-gowebdav","GoWebDAV","/cgi-bin/luci/admin/nas/gowebdav")'
 webdav_wizard = '(yield zt.checkAndInstallApp("app-meta-gowebdav","GoWebdav"))&&y()'
 webdav_marker = '/* istoreos: built-in GoWebDav bypasses store installation */'
-if webdav_marker in s:
-    s = s.replace('window.location.assign("/cgi-bin/luci/admin/nas/gowebdav")', webdav_direct)
-if webdav_marker not in s:
-    if s.count(webdav_store) != 2 or s.count(webdav_wizard) != 1:
-        raise SystemExit("::error::GoWebDav store-call anchors changed")
-    s = s.replace(webdav_store, webdav_direct).replace(webdav_wizard, 'y()')
-    s += '\n' + webdav_marker + '\n'
-if 'app-meta-gowebdav' in s or s.count(webdav_direct) != 2:
-    raise SystemExit("::error::built-in GoWebDav still depends on store installation")
+cfg_old = 'const k=()=>{Wa({setup:0})},g=()=>{a.value=!a.value},p=()=>{g(),' + webdav_store
+cfg_new = 'const k=()=>{' + webdav_direct + '},g=()=>{a.value=!a.value},p=()=>{g(),' + webdav_direct
 
+if webdav_marker not in s:
+    if s.count(cfg_old) != 1 or s.count(webdav_wizard) != 1:
+        raise SystemExit("::error::GoWebDav 入口锚点变化，前端改版了要人工复核")
+    s = s.replace(cfg_old, cfg_new, 1).replace(webdav_wizard, "y()", 1)
+    s += "\n" + webdav_marker + "\n"
+
+if "app-meta-gowebdav" in s or s.count(webdav_direct) != 2:
+    raise SystemExit("::error::built-in GoWebDav still depends on store installation")
 if new_push not in s or webdav_item not in s or storage_blob not in s:
     raise SystemExit("::error::首页存储服务/WebDAV 没有留下")
 if cloud_item in s or samba_item in s or "f.value.downloadService&&R.push" in s:
     raise SystemExit("::error::易有云/Samba/下载服务还在首页")
 
-# 官方前端：没装 luci-app-oaf 就不画「家长控制」。用户要这块入口，未安装也显示。
+# 4) 家长控制未装 oaf 也显示
 baby_hide = 'ot.icon!=="baby"||v.value?(r(),Z(E4,{key:0,card:ot,onClick:g},null,8,["card"])):D("",!0)'
 baby_show = '(r(),Z(E4,{key:0,card:ot,onClick:g},null,8,["card"]))'
 if s.count(baby_hide) == 1:
     s = s.replace(baby_hide, baby_show, 1)
-    print("index.js: 家长控制未装 oaf 也显示")
-elif 'ot.icon!=="baby"||v.value' not in s and '{icon:"baby"' in s:
-    print("index.js 家长控制已始终显示")
-else:
+elif 'ot.icon!=="baby"||v.value' in s or '{icon:"baby"' not in s or "luci-app-oaf" not in s:
     raise SystemExit("::error::index.js 家长控制显示条件对不上，前端改版了要人工复核")
-if '{icon:"baby"' not in s or "luci-app-oaf" not in s:
-    raise SystemExit("::error::首页没有家长控制入口")
 
-# 官方：!disks&&!raidList 才显示「正在获取」。raidList=[] 是 truthy，
-# mdadm 把 /raid/list/ 很快返回空阵列时，Disk.Status 还没到就会空白。
+# 5) 磁盘信息等到 Disk.Status 才结束 loading（§三十四）
 load_old = "!e(l).disks&&!e(l).raidList"
 load_new = "e(l).disks==null"
 if s.count(load_old) == 1:
     s = s.replace(load_old, load_new, 1)
-    print("index.js: 磁盘信息等到 Disk.Status 才结束 loading")
-elif load_new in s and load_old not in s:
-    print("index.js 磁盘信息已等 Disk.Status")
-else:
+elif load_new not in s or load_old in s:
     raise SystemExit("::error::index.js 磁盘信息 loading 条件对不上，前端改版了要人工复核")
 
-# 首页「网络流量」图：显示 XY 轴刻度，避免只能 hover 看数
+# 6) 首页「网络流量」图：打开 XY 轴刻度
 xaxis_old = 'xAxis:{type:"category",boundaryGap:!1,splitLine:{lineStyle:{color:["#999"]},show:!1},name:"",show:!1,nameGap:0,nameTextStyle:{height:0,lineHeight:0,padding:0}}'
 xaxis_new = 'xAxis:{type:"category",boundaryGap:!1,splitLine:{lineStyle:{color:["#999"]},show:!1},name:"",show:!0,nameGap:8,axisLabel:{show:!0,color:"rgba(0,0,0,0.45)",fontSize:10,hideOverlap:!0,interval:"auto"},axisLine:{show:!0,lineStyle:{color:"rgba(0,0,0,0.2)"}},axisTick:{show:!1},nameTextStyle:{height:0,lineHeight:0,padding:0}}'
 yaxis_old_a = 'yAxis:{type:"value",name:"",minInterval:1e4,interval:1e3,axisLabel:{formatter:function(C,S){return`${m(C)}/s`},color:"#fff",show:!1},nameTextStyle:{color:"#fff"},splitLine:{lineStyle:{color:["#999"]},show:!1}}'
@@ -460,10 +347,7 @@ yaxis_new_b = 'yAxis:{type:"value",name:"",minInterval:1e4,splitNumber:3,axisLab
 grid_old = 'grid:{left:"2%",right:"2%",bottom:"0%",top:"10%",containLabel:!0}'
 grid_new = 'grid:{left:"2%",right:"3%",bottom:"8%",top:"14%",containLabel:!0}'
 if s.count(xaxis_old) == 2 and ("show:!0,nameGap:8,axisLabel" not in s):
-    s = s.replace(xaxis_old, xaxis_new)
-    s = s.replace(yaxis_old_a, yaxis_new_a)
-    s = s.replace(yaxis_old_b, yaxis_new_b)
-    s = s.replace(grid_old, grid_new)
+    s = s.replace(xaxis_old, xaxis_new).replace(yaxis_old_a, yaxis_new_a).replace(yaxis_old_b, yaxis_new_b).replace(grid_old, grid_new)
     print("index.js: 网络流量图打开 XY 轴刻度")
 elif "show:!0,nameGap:8,axisLabel" in s and 'bottom:"8%"' in s:
     print("index.js 网络流量图已有 XY 轴刻度")
@@ -471,13 +355,10 @@ else:
     raise SystemExit("::error::index.js 网络流量图轴配置对不上，前端改版了要人工复核")
 
 p.write_text(s, encoding="utf-8")
+print("index.js: 首页裁剪、WebDAV 直达、家长控制、磁盘加载与坐标轴补丁完成")
 PY
 
-# 首页「网络流量」图（§六十六，推翻 §四十 的 SSE 长连接）：
-#   采集：procd 常驻 quickstart-trafficd，每秒读 WAN 计数，tmpfs 里保留最近 60 个样本；
-#   接口：/cgi-bin/luci/admin/quickstart_traffic 短请求，走 LuCI controller 鉴权（cookie path=/cgi-bin/luci），采集器没在跑就 503；
-#   前端：页面可见时每秒拉一次，用返回的整段数据替换图表，浏览器里不攒历史；main.htm 按 index.js SHA256 防缓存。
-# 打开/切回首页立刻就是路由器上的最近 60 秒，不会再显示断流前的旧曲线，也不占 uhttpd 脚本名额。
+# 首页「网络流量」图（§六十六）：procd 常驻采集 + LuCI controller 短请求 + index.js 哈希防缓存
 traffic_src="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/quickstart-traffic"
 for f in quickstart-trafficd quickstart-traffic.init quickstart-traffic.uci-defaults patch-index-js.py; do
   [ -f "$traffic_src/$f" ] || {
@@ -485,16 +366,13 @@ for f in quickstart-trafficd quickstart-traffic.init quickstart-traffic.uci-defa
     exit 1
   }
 done
-install -D -m 755 "$traffic_src/quickstart-trafficd" "$luci/root/usr/sbin/quickstart-trafficd"
-install -D -m 755 "$traffic_src/quickstart-traffic.init" "$luci/root/etc/init.d/quickstart-traffic"
-install -D -m 755 "$traffic_src/quickstart-traffic.uci-defaults" "$luci/root/etc/uci-defaults/99-istoreos-quickstart-traffic"
+install -d "$luci/root/usr/sbin" "$luci/root/etc/init.d" "$luci/root/etc/uci-defaults"
+install -m 755 "$traffic_src/quickstart-trafficd" "$luci/root/usr/sbin/quickstart-trafficd"
+install -m 755 "$traffic_src/quickstart-traffic.init" "$luci/root/etc/init.d/quickstart-traffic"
+install -m 755 "$traffic_src/quickstart-traffic.uci-defaults" "$luci/root/etc/uci-defaults/99-istoreos-quickstart-traffic"
 rm -f "$luci/root/www/cgi-bin/quickstart-traffic" "$luci/root/www/cgi-bin/quickstart-traffic-sse"
 grep -q 'quickstart-trafficd' "$luci/root/etc/init.d/quickstart-traffic" || {
   echo "::error::没写出 /etc/init.d/quickstart-traffic"
-  exit 1
-}
-grep -q 'quickstart_traffic' "$ctrl" && grep -q 'function traffic_data()' "$ctrl" || {
-  echo "::error::quickstart.lua 没有注册 quickstart_traffic 接口，拒绝继续"
   exit 1
 }
 echo "luci-app-quickstart: 安装流量采集器 quickstart-trafficd（procd 常驻）+ LuCI 接口 /cgi-bin/luci/admin/quickstart_traffic"
@@ -521,7 +399,6 @@ else:
     print(f"main.htm: index.js 防缓存参数已更新为 {target}")
 PY
 
-
 setup=$luci/root/usr/libexec/quickstart/auto_setup.sh
 [ -f "$setup" ] || {
   echo "::error::找不到 $setup"
@@ -531,23 +408,17 @@ python3 - "$setup" <<'PY'
 import pathlib, sys
 p = pathlib.Path(sys.argv[1])
 s = p.read_text(encoding="utf-8")
-old_case = "samba|samba4|linkease|aria2|transmission|qbittorrent|docker|dockerd|dpanel|ddnsto|unishare|gowebdav|webdav2"
-new_case = "samba|samba4|linkease|aria2|transmission|qbittorrent|docker|dockerd|dpanel|ddnsto|unishare"
-if old_case in s:
-    s = s.replace(old_case, new_case, 1)
-    p.write_text(s, encoding="utf-8")
-    print("auto_setup.sh: 允许 gowebdav，仍拒绝 Samba/易有云/下载器/Docker/ddnsto")
-    sys.exit(0)
-if "trimmed firmware, not in this image" in s and new_case in s:
+refused = "samba|samba4|linkease|aria2|transmission|qbittorrent|docker|dockerd|dpanel|ddnsto|unishare"
+if "trimmed firmware, not in this image" in s and refused in s:
     print("auto_setup.sh 已有裁剪拦截（允许 gowebdav），跳过")
     sys.exit(0)
 needle = "auto_setup_app() {\n    local pkg=$1\n    is-opkg install"
 if needle not in s:
     raise SystemExit("::error::auto_setup.sh 找不到 auto_setup_app，脚本改版了要人工复核")
-insert = """auto_setup_app() {
+insert = f"""auto_setup_app() {{
     local pkg=$1
     case "$pkg" in
-        samba|samba4|linkease|aria2|transmission|qbittorrent|docker|dockerd|dpanel|ddnsto|unishare)
+        {refused})
             echo "Refusing $pkg (trimmed firmware, not in this image)" >&2
             return 1
             ;;
@@ -569,21 +440,21 @@ else
 config quickstart 'main'
 	option disable_update_check '1'
 EOF
-  echo "quickstart.config: disable_update_check=1（没有 luci-app-ota）"
+  echo "quickstart.config: disable_update_check=1（使用自建 GitHub OTA）"
 fi
 
-# JS 语法门禁：r40 首页白屏是 JS 语法错误，构建期完全没检查，刷完才发现。
-# node --check 只解析不执行，秒级；CI runner 自带 node，本地没有就只警告。
+# JS 语法门禁：r40 首页白屏是 JS 语法错误，构建期必须用 node --check 解析校验。
 if command -v node >/dev/null 2>&1; then
   js_bad=0
+  js_err=$(mktemp)
+  trap 'rm -f "$js_err"' EXIT
   while IFS= read -r -d '' f; do
-    if ! node --check "$f" 2>/tmp/istoreos-js-check.err; then
+    if ! node --check "$f" 2>"$js_err"; then
       echo "::error::JS 语法错误：$f"
-      cat /tmp/istoreos-js-check.err
+      cat "$js_err"
       js_bad=1
     fi
   done < <(find "$qs" "$luci" -type f -name '*.js' -print0)
-  rm -f /tmp/istoreos-js-check.err
   [ "$js_bad" -eq 0 ] || exit 1
   echo "node --check: quickstart / luci-app-quickstart 的 JS 全部通过"
 else

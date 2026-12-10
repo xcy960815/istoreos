@@ -4,7 +4,7 @@
 
   Every wall-clock second it reads the WAN device's rx/tx byte counters and keeps
   the last KEEP samples in DATA (tmpfs), rewritten atomically each tick.
-  /www/cgi-bin/quickstart-traffic serves that file to logged-in LuCI users, so the
+  /cgi-bin/luci/admin/quickstart_traffic serves that file to logged-in LuCI users, so the
   history lives on the router: opening or returning to the homepage shows the
   real last minute immediately, never a stale browser-side buffer.
 

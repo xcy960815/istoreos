@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Post-clone LuCI patches for asvow luci-app-tailscale (called by pin-tailscale-prebuilt.sh).
 # 1) authKey → authkey (init/config option name)
-# 2) NeedsLogin UI: inline AuthURL link (no cbi-button — Argon misaligns it), await AuthURL after login
-# 3) zh_Hans 「授权登录」; waiting copy when AuthURL not ready yet
+# 2) getStatus: await AuthURL after triggering login; align #login_status_div widget
+# 3) zh_Hans translations (Login Status / Need to log in / Waiting for auth URL)
+# 4) status_bar / login_status / form / interface / log UI skins
 set -euo pipefail
 
 luci=${1:?luci-app-tailscale package dir}
@@ -23,10 +24,9 @@ fi
 python3 - "$SETTING_JS" <<'PY'
 from pathlib import Path
 import sys
-import re
 
 p = Path(sys.argv[1])
-t = p.read_text()
+t = p.read_text(encoding="utf-8")
 
 # --- 1) getStatus: await AuthURL after triggering login (stock fires login and returns empty) ---
 old_get = '''\tconst tailscaleRes = await fs.exec("/usr/sbin/tailscale", ["status", "--json"]);
@@ -57,83 +57,15 @@ new_get = '''\tconst parseStatus = (stdout) => JSON.parse(stdout.replace(/("\\w+
 \tstatus.backendState = tailscaleStatus.BackendState;
 \tstatus.authURL = tailscaleStatus.AuthURL;'''
 
-# Also match already-awaited single-shot login without retry loop
-old_get_await = '''\tconst tailscaleRes = await fs.exec("/usr/sbin/tailscale", ["status", "--json"]);
-\tconst tailscaleStatus = JSON.parse(tailscaleRes.stdout.replace(/("\\w+"):\\s*(\\d+)/g, '$1:"$2"'));
-\tif (!tailscaleStatus.AuthURL && tailscaleStatus.BackendState === "NeedsLogin") {
-\t\tawait fs.exec("/usr/sbin/tailscale", ["login"]);
-\t}
-\tstatus.backendState = tailscaleStatus.BackendState;
-\tstatus.authURL = tailscaleStatus.AuthURL;'''
-
 if "parseStatus" in t and "for (let i = 0; i < 10" in t:
     print("setting.js getStatus AuthURL await already patched")
 elif old_get in t:
     t = t.replace(old_get, new_get, 1)
     print("setting.js getStatus AuthURL await patched")
-elif old_get_await in t:
-    t = t.replace(old_get_await, new_get, 1)
-    print("setting.js getStatus AuthURL await patched (from await-only)")
 else:
     raise SystemExit("setting.js getStatus NeedsLogin block not found")
 
-# --- 2) renderLogin: plain inline <a> (NOT cbi-button — floats/misaligns in Argon cbi-value) ---
-# Accept stock, previous cbi-button patch, or already-new form.
-stock_login = (
-    "\tif (loginStatus === \"NeedsLogin\") {\n"
-    "\t\trenderHTML = String.format('<a href=\"%s\" target=\"_blank\">%s</a>', authURL, _('Need to log in'));\n"
-    "\t} else if (loginStatus === \"Running\") {"
-)
-
-# Previous patch (cbi-button) — whole NeedsLogin branch through Running
-cbi_login_re = re.compile(
-    r'\tif \(loginStatus === "NeedsLogin"\) \{\n'
-    r'(?:\t\tif \(authURL\) \{\n'
-    r'\t\t\trenderHTML = String\.format\(\'<a class="cbi-button cbi-button-apply"[^;]+;\n'
-    r'\t\t\} else \{\n'
-    r'\t\t\trenderHTML = String\.format\(\'<span style="color:orange">%s</span>\'[^;]+;\n'
-    r'\t\t\}\n'
-    r'|\t\trenderHTML = String\.format\(\'<a class="cbi-button cbi-button-apply"[^;]+;\n)'
-    r'\t\} else if \(loginStatus === "Running"\) \{',
-    re.M,
-)
-
-new_login = (
-    "\tif (loginStatus === \"NeedsLogin\") {\n"
-    "\t\tif (authURL) {\n"
-    "\t\t\t/* plain <a> keeps horizontal alignment with cbi-value-title; cbi-button floats in Argon */\n"
-    "\t\t\trenderHTML = String.format('<a href=\"%s\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"color:#ff8c00;font-weight:600;text-decoration:underline;vertical-align:middle\">%s</a>', authURL, _('Need to log in'));\n"
-    "\t\t} else {\n"
-    "\t\t\trenderHTML = String.format('<span style=\"color:orange;vertical-align:middle\">%s</span>', _('Waiting for auth URL'));\n"
-    "\t\t}\n"
-    "\t} else if (loginStatus === \"Running\") {"
-)
-
-already_new = "Waiting for auth URL" in t and "noopener noreferrer" in t and "cbi-button-apply" not in t
-
-if already_new:
-    print("setting.js NeedsLogin UI already patched (inline link)")
-elif stock_login in t:
-    t = t.replace(stock_login, new_login, 1)
-    print("setting.js NeedsLogin UI patched (from stock)")
-elif cbi_login_re.search(t):
-    t = cbi_login_re.sub(new_login, t, count=1)
-    print("setting.js NeedsLogin UI patched (replaced cbi-button)")
-elif "cbi-button-apply" in t and "Need to log in" in t:
-    # Fallback: replace the whole NeedsLogin if-block more loosely
-    loose = re.compile(
-        r'\tif \(loginStatus === "NeedsLogin"\) \{.*?\t\} else if \(loginStatus === "Running"\) \{',
-        re.S,
-    )
-    m = loose.search(t)
-    if not m:
-        raise SystemExit("setting.js NeedsLogin block not found for UI patch (cbi fallback)")
-    t = t[:m.start()] + new_login + t[m.end():]
-    print("setting.js NeedsLogin UI patched (loose cbi replace)")
-else:
-    raise SystemExit("setting.js NeedsLogin block not found for UI patch")
-
-# --- 3) renderWidget: keep value cell vertically centered with the title ---
+# --- 2) renderWidget: keep value cell vertically centered with the title ---
 old_widget = (
     "\t\to.renderWidget = function(section_id, option_id) {\n"
     "\t\t\treturn E('div', { 'id': 'login_status_div' }, _('Collecting data ...'));\n"
@@ -156,10 +88,7 @@ elif old_widget in t:
 else:
     raise SystemExit("setting.js renderWidget login_status_div not found")
 
-if "cbi-button-apply" in t:
-    raise SystemExit("setting.js still contains cbi-button-apply (alignment regress)")
-
-p.write_text(t)
+p.write_text(t, encoding="utf-8")
 print("setting.js write ok")
 PY
 
@@ -168,59 +97,44 @@ if [ -f "$PO_ZH" ]; then
   python3 - "$PO_ZH" <<'PY'
 from pathlib import Path
 import sys
+
 p = Path(sys.argv[1])
-text = p.read_text()
-lines = text.splitlines(keepends=True)
+overrides = {
+    'msgid "Login Status"': 'msgstr "登录状态"\n',
+    'msgid "Need to log in"': 'msgstr "授权登录"\n',
+    'msgid "Waiting for auth URL"': 'msgstr "正在获取授权链接…"\n',
+}
+lines = p.read_text(encoding="utf-8").splitlines(keepends=True)
 out = []
+seen = set()
 i = 0
-changed_login = False
 while i < len(lines):
+    key = lines[i].rstrip("\n")
     out.append(lines[i])
-    if lines[i].rstrip("\n") == 'msgid "Login Status"':
-        i += 1
-        if i < len(lines) and lines[i].startswith("msgstr "):
-            out.append('msgstr "登录状态"\n')
-            i += 1
-            continue
-    if lines[i].rstrip("\n") == 'msgid "Need to log in"':
-        i += 1
-        if i < len(lines) and lines[i].startswith("msgstr "):
-            out.append('msgstr "授权登录"\n')
-            changed_login = True
-            i += 1
+    if key in overrides:
+        seen.add(key)
+        if i + 1 < len(lines) and lines[i + 1].startswith("msgstr "):
+            out.append(overrides[key])
+            i += 2
             continue
     i += 1
 text = "".join(out)
-if 'msgid "Waiting for auth URL"' not in text:
+if 'msgid "Waiting for auth URL"' not in seen:
     text += '\nmsgid "Waiting for auth URL"\nmsgstr "正在获取授权链接…"\n'
-    print("zh_Hans added Waiting for auth URL")
-else:
-    # ensure translation
-    lines = text.splitlines(keepends=True)
-    out = []
-    i = 0
-    while i < len(lines):
-        out.append(lines[i])
-        if lines[i].rstrip("\n") == 'msgid "Waiting for auth URL"':
-            i += 1
-            if i < len(lines) and lines[i].startswith("msgstr "):
-                out.append('msgstr "正在获取授权链接…"\n')
-                i += 1
-                continue
-        i += 1
-    text = "".join(out)
-    print("zh_Hans Waiting for auth URL msgstr refreshed")
-p.write_text(text)
-if not changed_login and 'msgstr "授权登录"' not in p.read_text():
-    raise SystemExit("zh_Hans 授权登录 patch failed")
-print("zh_Hans Need to log in → 授权登录")
-if 'msgid "Login Status"\nmsgstr "登录状态"' not in text:
-    raise SystemExit("zh_Hans Login Status → 登录状态 patch failed")
-print("zh_Hans Login Status → 登录状态")
+p.write_text(text, encoding="utf-8")
+
+for check in (
+    'msgid "Login Status"\nmsgstr "登录状态"',
+    'msgid "Need to log in"\nmsgstr "授权登录"',
+    'msgid "Waiting for auth URL"\nmsgstr "正在获取授权链接…"',
+):
+    if check not in text:
+        raise SystemExit(f"zh_Hans po missing: {check}")
+print("zh_Hans translations patched")
 PY
 fi
 
-# --- 4) status_bar / login_status + 整页设置表单 / 接口信息 / 日志页只换皮（§四十七 / §五十一） ---
+# --- 3) status_bar / login_status + 整页设置表单 / 接口信息 / 日志页只换皮（§四十七 / §五十一 / §五十七～§五十九） ---
 script_dir="$(cd "$(dirname "$0")" && pwd)"
 python3 "$script_dir/apply-status-skin.py" "$SETTING_JS"
 IFACE_JS="$luci/htdocs/luci-static/resources/view/tailscale/interface.js"

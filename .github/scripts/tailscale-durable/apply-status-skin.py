@@ -4,244 +4,12 @@ from pathlib import Path
 import re
 import sys
 
-def _upgrade_login_bound(text: str) -> str:
-    """Running: username + native logout button (no <br>); keep the AuthURL link.
-    Both remain direct flex children of #login_status_div for vertical centering.
-    """
-    changed = False
-
-    # --- Running branch: any prior form → username + native logout button ---
-    running_patterns = [
-        # previous column stack (.ts-login-bound)
-        re.compile(
-            r"(\t\} else if \(loginStatus === \"Running\"\) \{\n)"
-            r".*?"
-            r"(\t\} else \{)",
-            re.S,
-        ),
-    ]
-    running_repl = (
-        r"\1"
-        r"\t\t/* username is a direct flex child of #login_status_div (row + align-items:center)\n"
-        r"\t\t   so username and logout stay vertically centered, with no <br>. */\n"
-        r"\t\trenderHTML = String.format(\n"
-        r"\t\t\t'<a class=\"ts-link\" href=\"%s\" target=\"_blank\" rel=\"noopener noreferrer\">%s</a>' +\n"
-        r"\t\t\t'<button type=\"button\" class=\"ts-btn-wrap ts-logout-btn\" id=\"logout_button\">%s</button>',\n"
-        r"\t\t\t'https://login.tailscale.com/admin/machines', displayName, _('Log out and Unbind'));\n"
-        r"\2"
-    )
-
-    # Only rewrite Running block if not already in the desired shape
-    want_logout = (
-        "'<button type=\"button\" class=\"ts-btn-wrap ts-logout-btn\" id=\"logout_button\">%s</button>'"
-    )
-    old_logout = "'<button type=\"button\" class=\"ts-btn-wrap\"><a class=\"ts-linkbtn ts-linkbtn-warn\" id=\"logout_button\">%s</a></button>'"
-    if old_logout in text:
-        text = text.replace(old_logout, want_logout, 1)
-        text = text.replace(
-            "so it vertically centers with cbi-value-title; logout is button-wrapped, no <br>. */",
-            "so username and logout stay vertically centered, with no <br>. */",
-            1,
-        )
-        changed = True
-        print("setting.js logout link wrapper → native button")
-    if want_logout not in text:
-        # Try specific known prior shapes first
-        priors = [
-            # .ts-login-bound column (aeedca40)
-            (
-                re.compile(
-                    r"(\t\} else if \(loginStatus === \"Running\"\) \{\n)"
-                    r"(?:\t\t/\*[^*]*\*/\n)?"
-                    r"\t\trenderHTML = String\.format\(\n"
-                    r"\t\t\t'<span class=\"ts-login-bound\"><a class=\"ts-link\" href=\"%s\" target=\"_blank\" rel=\"noopener noreferrer\">%s</a>' \+\n"
-                    r"\t\t\t'<a class=\"ts-linkbtn ts-linkbtn-warn\" id=\"logout_button\">%s</a></span>',\n"
-                    r"\t\t\t'https://login\.tailscale\.com/admin/machines', displayName, _\('Log out and Unbind'\)\);\n"
-                    r"(\t\} else \{)",
-                    re.M,
-                ),
-                running_repl,
-            ),
-            # skinned with <br>
-            (
-                re.compile(
-                    r"(\t\} else if \(loginStatus === \"Running\"\) \{\n)"
-                    r"\t\trenderHTML = String\.format\('<a class=\"ts-link\" href=\"%s\" target=\"_blank\" rel=\"noopener noreferrer\">%s</a>', "
-                    r"'https://login\.tailscale\.com/admin/machines', displayName\);\n"
-                    r"\t\trenderHTML \+= String\.format\('<br><a class=\"ts-linkbtn ts-linkbtn-warn\" id=\"logout_button\">%s</a>', "
-                    r"_\('Log out and Unbind'\)\);\n"
-                    r"(\t\} else \{)",
-                    re.M,
-                ),
-                running_repl,
-            ),
-            # stock / pre-skin Running (displayName then br logout)
-            (
-                re.compile(
-                    r"(\t\} else if \(loginStatus === \"Running\"\) \{\n)"
-                    r"\t\trenderHTML = String\.format\('<[^']+%s[^']*',\s*'https://login\.tailscale\.com/admin/machines', displayName\);\n"
-                    r"\t\trenderHTML \+= String\.format\('<br><a[^>]*id=\"logout_button\"[^>]*>%s</a>', _\('Log out and Unbind'\)\);\n"
-                    r"(\t\} else \{)",
-                    re.M,
-                ),
-                running_repl,
-            ),
-        ]
-        applied = False
-        for pat, repl in priors:
-            text2, n = pat.subn(repl, text, count=1)
-            if n == 1:
-                text = text2
-                changed = True
-                applied = True
-                print("setting.js Running login → button-wrap upgraded")
-                break
-        if not applied and ('id="logout_button"' in text.replace('\\"', '"') or 'id=\"logout_button\"' in text):
-            # last-resort: replace from Running else-if through next else {
-            loose = re.compile(
-                r"(\t\} else if \(loginStatus === \"Running\"\) \{\n).*?(\t\} else \{)",
-                re.S,
-            )
-            text2, n = loose.subn(running_repl, text, count=1)
-            if n != 1:
-                raise SystemExit("setting.js Running login branch not found for button-wrap upgrade")
-            text = text2
-            changed = True
-            print("setting.js Running login → button-wrap upgraded (loose)")
-
-    # --- NeedsLogin: style the AuthURL link as a button, without nested controls. ---
-    want_auth = (
-        "'<a class=\"ts-btn-wrap ts-login-btn\" href=\"%s\" target=\"_blank\" rel=\"noopener noreferrer\">%s</a>'"
-    )
-    old_auth = "'<button type=\"button\" class=\"ts-btn-wrap\"><a class=\"ts-linkbtn\" href=\"%s\" target=\"_blank\" rel=\"noopener noreferrer\">%s</a></button>'"
-    if old_auth in text:
-        text = text.replace(old_auth, want_auth, 1)
-        text = text.replace(
-            "/* button-wrap matches logout; keep inner <a> for target=_blank auth URL */",
-            "/* AuthURL stays a link; its full button-shaped area opens the authorization page. */",
-            1,
-        )
-        changed = True
-        print("setting.js AuthURL wrapper → button-styled link")
-    if want_auth not in text:
-        auth_priors = [
-            # skinned plain ts-linkbtn
-            (
-                re.compile(
-                    r"renderHTML = String\.format\("
-                    r"'<a class=\"ts-linkbtn\" href=\"%s\" target=\"_blank\" rel=\"noopener noreferrer\">%s</a>', "
-                    r"authURL, _\('Need to log in'\)\);",
-                ),
-                "renderHTML = String.format("
-                "'<a class=\"ts-btn-wrap ts-login-btn\" href=\"%s\" target=\"_blank\" rel=\"noopener noreferrer\">%s</a>', "
-                "authURL, _('Need to log in'));",
-            ),
-            # early patch orange inline style
-            (
-                re.compile(
-                    r"renderHTML = String\.format\("
-                    r"'<a href=\"%s\" target=\"_blank\" rel=\"noopener noreferrer\" "
-                    r"style=\"color:#ff8c00;font-weight:600;text-decoration:underline;vertical-align:middle\">%s</a>', "
-                    r"authURL, _\('Need to log in'\)\);",
-                ),
-                "renderHTML = String.format("
-                "'<a class=\"ts-btn-wrap ts-login-btn\" href=\"%s\" target=\"_blank\" rel=\"noopener noreferrer\">%s</a>', "
-                "authURL, _('Need to log in'));",
-            ),
-        ]
-        auth_ok = False
-        for pat, repl in auth_priors:
-            text2, n = pat.subn(repl, text, count=1)
-            if n == 1:
-                text = text2
-                changed = True
-                auth_ok = True
-                print("setting.js NeedsLogin auth → button-wrap upgraded")
-                break
-        if not auth_ok and want_auth not in text:
-            raise SystemExit("setting.js NeedsLogin authURL link not found for login button upgrade")
-
-    # --- CSS: replace .ts-login-bound with .ts-btn-wrap; ensure gap on #login_status_div ---
-    bound_css = "#login_status_div .ts-login-bound { display:flex; flex-direction:column; align-items:flex-start; gap:6px; max-width:100%; }\\n"
-    btn_css = (
-        "#login_status_div .ts-btn-wrap { display:inline-flex; align-items:center; margin:0; padding:4px 6px; border:0; "
-        "border-radius:6px; background:none; -webkit-appearance:none; appearance:none; box-shadow:none; "
-        "font:inherit; line-height:inherit; color:var(--ts-warn); cursor:pointer; vertical-align:middle; }\\n"
-        "#login_status_div .ts-btn-wrap:hover { background:rgba(251,99,64,.08); }\\n"
-        "#login_status_div .ts-btn-wrap .ts-linkbtn { color:inherit; font-weight:600; font-size:13px; "
-        "text-decoration:none; vertical-align:middle; cursor:pointer; }\\n"
-    )
-    if bound_css in text:
-        text = text.replace(bound_css, btn_css, 1)
-        changed = True
-        print("setting.js CSS .ts-login-bound → .ts-btn-wrap")
-    old_btn_css = (
-        "#login_status_div .ts-btn-wrap { display:inline-flex; align-items:center; margin:0; padding:0; border:0; "
-        "background:transparent; font:inherit; line-height:inherit; cursor:pointer; vertical-align:middle; }\\n"
-    )
-    if old_btn_css in text:
-        text = text.replace(old_btn_css, btn_css, 1)
-        changed = True
-        print("setting.js CSS .ts-btn-wrap → ota-linkbtn style")
-    elif btn_css not in text:
-        frag = "#login_status_div .ts-linkbtn-warn { color:var(--ts-warn); }\\n"
-        if frag not in text:
-            raise SystemExit("setting.js missing ts-linkbtn-warn CSS for ts-btn-wrap insert")
-        text = text.replace(frag, frag + btn_css, 1)
-        changed = True
-        print("setting.js CSS .ts-btn-wrap inserted")
-
-    old_linkbtn_css = (
-        "#login_status_div .ts-linkbtn { color:var(--ts-warn); font-weight:600; text-decoration:underline; "
-        "vertical-align:middle; cursor:pointer; }\\n"
-    )
-    new_linkbtn_css = (
-        "#login_status_div .ts-linkbtn { color:var(--ts-warn); font-weight:600; font-size:13px; text-decoration:none; "
-        "vertical-align:middle; cursor:pointer; }\\n"
-    )
-    if old_linkbtn_css in text:
-        text = text.replace(old_linkbtn_css, new_linkbtn_css, 1)
-        changed = True
-        print("setting.js CSS .ts-linkbtn → no-underline (ota-linkbtn)")
-
-    # drop stale .ts-login-bound CSS if somehow still present with different spacing
-    if ".ts-login-bound" in text and "ts-btn-wrap" in text:
-        text2, n = re.subn(
-            r"#login_status_div \.ts-login-bound \{[^}]*\}\\n",
-            "",
-            text,
-            count=1,
-        )
-        if n:
-            text = text2
-            changed = True
-            print("setting.js removed leftover .ts-login-bound CSS")
-
-    gap_old = "#cbi-tailscale-status #service_status, #login_status_div { margin:0; min-height:1.5em; }\\n"
-    gap_new = "#cbi-tailscale-status #service_status, #login_status_div { margin:0; min-height:1.5em; gap:12px; }\\n"
-    if gap_old in text:
-        text = text.replace(gap_old, gap_new, 1)
-        changed = True
-        print("setting.js #login_status_div gap added")
-    elif gap_new not in text and "#login_status_div { margin:0; min-height:1.5em; }" in text:
-        pass  # unusual form
-
-    if not changed and want_logout in text and want_auth in text and btn_css in text:
-        print("setting.js login button-wrap already applied")
-    return text
-
-
-    return text
-
-
 p = Path(sys.argv[1])
 t = p.read_text(encoding="utf-8")
 
 # --- 1) renderStatus + renderLogin + status_bar ---
 if "ts-pill" not in t or "cbi-tailscale-status" not in t:
-    old_status = None
-    candidates = [
-        """function renderStatus(isRunning) {
+    old_status = """function renderStatus(isRunning) {
 	const spanTemp = '<em><span style="color:%s"><strong>%s %s</strong></span></em>';
 	let renderHTML;
 	if (isRunning) {
@@ -251,24 +19,8 @@ if "ts-pill" not in t or "cbi-tailscale-status" not in t:
 	}
 
 	return renderHTML;
-}""",
-        """function renderStatus(isRunning) {
-	var spanTemp = '<em><span style="color:%s"><strong>%s %s</strong></span></em>';
-	var renderHTML;
-	if (isRunning) {
-		renderHTML = String.format(spanTemp, 'green', _('Tailscale'), _('RUNNING'));
-	} else {
-		renderHTML = String.format(spanTemp, 'red', _('Tailscale'), _('NOT RUNNING'));
-	}
-
-	return renderHTML;
-}""",
-    ]
-    for c in candidates:
-        if c in t:
-            old_status = c
-            break
-    if not old_status:
+}"""
+    if old_status not in t:
         raise SystemExit("setting.js renderStatus anchor not found")
 
     new_status = """function renderStatus(isRunning) {
@@ -339,12 +91,9 @@ if "ts-pill" not in t or "cbi-tailscale-status" not in t:
         "#cbi-tailscale-status .ts-pill-ok .ts-dot, #login_status_div .ts-pill-ok .ts-dot { background:var(--ts-ok); box-shadow:0 0 0 4px rgba(45,206,137,.12); }",
         "#cbi-tailscale-status .ts-pill-off .ts-dot, #login_status_div .ts-pill-off .ts-dot { background:var(--ts-warn); box-shadow:0 0 0 4px rgba(251,99,64,.12); }",
         "#cbi-tailscale-status .ts-pill-wait .ts-dot, #login_status_div .ts-pill-wait .ts-dot { background:var(--ts-warn); box-shadow:0 0 0 4px rgba(251,99,64,.12); }",
-        "#login_status_div .ts-linkbtn { color:var(--ts-warn); font-weight:600; font-size:13px; text-decoration:none; vertical-align:middle; cursor:pointer; }",
         "#login_status_div .ts-link { color:var(--ts-accent); font-weight:600; text-decoration:underline; }",
-        "#login_status_div .ts-linkbtn-warn { color:var(--ts-warn); }",
         "#login_status_div .ts-btn-wrap { display:inline-flex; align-items:center; margin:0; padding:4px 6px; border:0; border-radius:6px; background:none; -webkit-appearance:none; appearance:none; box-shadow:none; font:inherit; line-height:inherit; color:var(--ts-warn); cursor:pointer; vertical-align:middle; }",
         "#login_status_div .ts-btn-wrap:hover { background:rgba(251,99,64,.08); }",
-        "#login_status_div .ts-btn-wrap .ts-linkbtn { color:inherit; font-weight:600; font-size:13px; text-decoration:none; vertical-align:middle; cursor:pointer; }",
         "#cbi-tailscale-status #service_status, #login_status_div { margin:0; min-height:1.5em; gap:12px; }",
     ]
     css_js = " +\n".join("\t\t\t\t\t" + repr(line + "\n") for line in css_lines)
@@ -367,9 +116,7 @@ if "ts-pill" not in t or "cbi-tailscale-status" not in t:
 else:
     print("setting.js status/login skin already applied")
 
-t = _upgrade_login_bound(t)
-
-# --- 2) Form sections + tabs + page actions skin (#cbi-tailscale-setting) ---
+# --- 2) Form sections + tabs + login row alignment + login/logout buttons (#cbi-tailscale-setting) ---
 if 'data-ui-skin="tailscale-form"' not in t or "#cbi-tailscale-setting" not in t:
     old_ret = "\t\treturn m.render();\n\t}"
     if old_ret not in t:
@@ -397,6 +144,26 @@ if 'data-ui-skin="tailscale-form"' not in t or "#cbi-tailscale-setting" not in t
         "#cbi-tailscale-setting .cbi-value:last-child { border-bottom:0; padding-bottom:2px; }",
         "#cbi-tailscale-setting .cbi-value:first-child { padding-top:2px; }",
         "#cbi-tailscale-setting .cbi-value-title { color:var(--ts-text); font-size:13px; font-weight:600; }",
+        # Center the whole login row, including Argon's floated/padded label (§五十七).
+        '#cbi-tailscale-setting .cbi-value[data-name="login_status"] { display:flex; align-items:center; }',
+        '#cbi-tailscale-setting .cbi-value[data-name="login_status"] > .cbi-value-title { float:none; flex:0 0 auto; padding-top:0; }',
+        '#cbi-tailscale-setting .cbi-value[data-name="login_status"] > .cbi-value-field { display:block; flex:1 1 auto; min-width:0; }',
+        '#cbi-tailscale-setting #login_status_div { flex-wrap:wrap; }',
+        '#cbi-tailscale-setting #login_status_div .ts-link { min-width:0; max-width:100%; overflow-wrap:anywhere; }',
+        '#cbi-tailscale-setting #login_status_div .ts-btn-wrap { flex:0 0 auto; }',
+        '@media (max-width:600px) { #cbi-tailscale-setting .cbi-value[data-name="login_status"] { flex-direction:column; align-items:stretch; gap:8px; } #cbi-tailscale-setting .cbi-value[data-name="login_status"] > .cbi-value-title { width:auto; padding-right:0; line-height:1.5rem; text-align:left; } }',
+        # Native logout button appearance (§五十八).
+        '#cbi-tailscale-setting #login_status_div { --ts-logout-text:#c2410c; --ts-logout-border:rgba(251,99,64,.32); --ts-logout-bg:rgba(251,99,64,.06); --ts-logout-hover:rgba(251,99,64,.12); }',
+        'body[theme="dark"] #cbi-tailscale-setting #login_status_div { --ts-logout-text:#ff9a7a; --ts-logout-border:rgba(251,99,64,.45); --ts-logout-bg:rgba(251,99,64,.12); --ts-logout-hover:rgba(251,99,64,.20); }',
+        '@media (prefers-color-scheme: dark) { body[theme="normal"] #cbi-tailscale-setting #login_status_div { --ts-logout-text:#ff9a7a; --ts-logout-border:rgba(251,99,64,.45); --ts-logout-bg:rgba(251,99,64,.12); --ts-logout-hover:rgba(251,99,64,.20); } }',
+        '#cbi-tailscale-setting #login_status_div .ts-logout-btn { justify-content:center; padding:6px 12px; border:1px solid var(--ts-logout-border); border-radius:8px; background:var(--ts-logout-bg); color:var(--ts-logout-text); font-size:13px; font-weight:600; line-height:20px; white-space:nowrap; transition:background-color .15s, border-color .15s; }',
+        '#cbi-tailscale-setting #login_status_div .ts-logout-btn:hover { background:var(--ts-logout-hover); border-color:var(--ts-logout-text); }',
+        '#cbi-tailscale-setting #login_status_div .ts-logout-btn:focus-visible { outline:2px solid var(--ts-logout-text); outline-offset:2px; }',
+        # AuthURL button-styled link (§五十九).
+        '#cbi-tailscale-setting #login_status_div { --ts-login-text:#fff; --ts-login-hover:#4b5fd1; }',
+        '#cbi-tailscale-setting #login_status_div .ts-login-btn { justify-content:center; padding:6px 12px; border:1px solid var(--ts-accent); border-radius:8px; background:var(--ts-accent); color:var(--ts-login-text); font-size:13px; font-weight:600; line-height:20px; text-decoration:none; white-space:nowrap; transition:background-color .15s, border-color .15s; }',
+        '#cbi-tailscale-setting #login_status_div .ts-login-btn:hover { background:var(--ts-login-hover); border-color:var(--ts-login-hover); color:var(--ts-login-text); text-decoration:none; }',
+        '#cbi-tailscale-setting #login_status_div .ts-login-btn:focus-visible { outline:2px solid var(--ts-accent); outline-offset:2px; }',
         "#cbi-tailscale-setting .cbi-value-description { color:var(--ts-muted); font-size:12px; line-height:1.6; }",
         "#cbi-tailscale-setting .cbi-value-description code, #cbi-tailscale-setting .cbi-section-descr code { padding:2px 6px; border-radius:6px; background:var(--ts-soft); font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; }",
         "#cbi-tailscale-setting .cbi-page-actions { margin-top:16px; padding:0; border:0; background:none; }",
@@ -436,62 +203,6 @@ if 'data-ui-skin="tailscale-form"' not in t or "#cbi-tailscale-setting" not in t
 else:
     print("setting.js form skin already applied")
 
-# --- 3) Center the whole login row, including Argon's floated/padded label. ---
-# Centering #login_status_div alone only aligns the username with logout;
-# the label is outside that flex container and otherwise sits lower.
-login_row_css_lines = [
-    '#cbi-tailscale-setting .cbi-value[data-name="login_status"] { display:flex; align-items:center; }',
-    '#cbi-tailscale-setting .cbi-value[data-name="login_status"] > .cbi-value-title { float:none; flex:0 0 auto; padding-top:0; }',
-    '#cbi-tailscale-setting .cbi-value[data-name="login_status"] > .cbi-value-field { display:block; flex:1 1 auto; min-width:0; }',
-    '#cbi-tailscale-setting #login_status_div { flex-wrap:wrap; }',
-    '#cbi-tailscale-setting #login_status_div .ts-link { min-width:0; max-width:100%; overflow-wrap:anywhere; }',
-    '#cbi-tailscale-setting #login_status_div .ts-btn-wrap { flex:0 0 auto; }',
-    '@media (max-width:600px) { #cbi-tailscale-setting .cbi-value[data-name="login_status"] { flex-direction:column; align-items:stretch; gap:8px; } #cbi-tailscale-setting .cbi-value[data-name="login_status"] > .cbi-value-title { width:auto; padding-right:0; line-height:1.5rem; text-align:left; } }',
-]
-title_css = repr("#cbi-tailscale-setting .cbi-value-title { color:var(--ts-text); font-size:13px; font-weight:600; }\n")
-if login_row_css_lines[0] not in t:
-    if t.count(title_css) != 1:
-        raise SystemExit("setting.js form title CSS anchor not found for login row alignment")
-    row_css_js = " +\n".join("\t\t\t\t\t" + repr(line + "\n") for line in login_row_css_lines)
-    t = t.replace(title_css, title_css + " +\n" + row_css_js, 1)
-    print("setting.js login row label + value vertically centered")
-else:
-    print("setting.js login row alignment already applied")
-
-# Logout is an action: give the native button a visible boundary and full hit area.
-# Keep AuthURL styling separate; both controls still share the centered row.
-logout_css_lines = [
-    '#cbi-tailscale-setting #login_status_div { --ts-logout-text:#c2410c; --ts-logout-border:rgba(251,99,64,.32); --ts-logout-bg:rgba(251,99,64,.06); --ts-logout-hover:rgba(251,99,64,.12); }',
-    'body[theme="dark"] #cbi-tailscale-setting #login_status_div { --ts-logout-text:#ff9a7a; --ts-logout-border:rgba(251,99,64,.45); --ts-logout-bg:rgba(251,99,64,.12); --ts-logout-hover:rgba(251,99,64,.20); }',
-    '@media (prefers-color-scheme: dark) { body[theme="normal"] #cbi-tailscale-setting #login_status_div { --ts-logout-text:#ff9a7a; --ts-logout-border:rgba(251,99,64,.45); --ts-logout-bg:rgba(251,99,64,.12); --ts-logout-hover:rgba(251,99,64,.20); } }',
-    '#cbi-tailscale-setting #login_status_div .ts-logout-btn { justify-content:center; padding:6px 12px; border:1px solid var(--ts-logout-border); border-radius:8px; background:var(--ts-logout-bg); color:var(--ts-logout-text); font-size:13px; font-weight:600; line-height:20px; white-space:nowrap; transition:background-color .15s, border-color .15s; }',
-    '#cbi-tailscale-setting #login_status_div .ts-logout-btn:hover { background:var(--ts-logout-hover); border-color:var(--ts-logout-text); }',
-    '#cbi-tailscale-setting #login_status_div .ts-logout-btn:focus-visible { outline:2px solid var(--ts-logout-text); outline-offset:2px; }',
-]
-if logout_css_lines[0] not in t:
-    if t.count(title_css) != 1:
-        raise SystemExit("setting.js form title CSS anchor not found for logout button")
-    logout_css_js = " +\n".join("\t\t\t\t\t" + repr(line + "\n") for line in logout_css_lines)
-    t = t.replace(title_css, title_css + " +\n" + logout_css_js, 1)
-    print("setting.js logout button appearance applied")
-else:
-    print("setting.js logout button appearance already applied")
-
-login_css_lines = [
-    '#cbi-tailscale-setting #login_status_div { --ts-login-text:#fff; --ts-login-hover:#4b5fd1; }',
-    '#cbi-tailscale-setting #login_status_div .ts-login-btn { justify-content:center; padding:6px 12px; border:1px solid var(--ts-accent); border-radius:8px; background:var(--ts-accent); color:var(--ts-login-text); font-size:13px; font-weight:600; line-height:20px; text-decoration:none; white-space:nowrap; transition:background-color .15s, border-color .15s; }',
-    '#cbi-tailscale-setting #login_status_div .ts-login-btn:hover { background:var(--ts-login-hover); border-color:var(--ts-login-hover); color:var(--ts-login-text); text-decoration:none; }',
-    '#cbi-tailscale-setting #login_status_div .ts-login-btn:focus-visible { outline:2px solid var(--ts-accent); outline-offset:2px; }',
-]
-if login_css_lines[0] not in t:
-    if t.count(title_css) != 1:
-        raise SystemExit("setting.js form title CSS anchor not found for login button")
-    login_css_js = " +\n".join("\t\t\t\t\t" + repr(line + "\n") for line in login_css_lines)
-    t = t.replace(title_css, title_css + " +\n" + login_css_js, 1)
-    print("setting.js login button appearance applied")
-else:
-    print("setting.js login button appearance already applied")
-
 po_path = None
 for depth in range(3, 8):
     if depth >= len(p.parents):
@@ -520,6 +231,8 @@ for must in (
     "service_status",
     "login_status_div",
     "ts-btn-wrap",
+    "ts-logout-btn",
+    "ts-login-btn",
     "Waiting for auth URL",
     "noopener noreferrer",
     "parseStatus",

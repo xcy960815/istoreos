@@ -1871,3 +1871,23 @@ Argon 的 `.cbi-value-title` 使用 `float:left`、`padding-top:.25rem`，并继
 | `.github/scripts/patch-luci-mod-system-ui.sh` | 追加调用 `apply-uhttpd.py`、`apply-repokeys.py`、`apply-mounts.py` 及 `luci-app-argon-config/apply-argon-config.py`（第 ⑧ 条） |
 | `package/diy/luci-app-ota/luasrc/view/admin_system/ota.htm` | 升级为 `.ota-head` 白卡头 + 版本胶囊 + 重置 Argon `h2` 样式 |
 | `docs/preview-ui/generate.py`、`docs/UI-STYLE.md`、`AGENTS.md` | 补充全部系统页浅/深色预览及 §六十九 文档与第 ⑧ 条说明 |
+
+## 七十、去除死代码与构建脚本瘦身（2026-12-11，无 seed 变更）
+
+围绕已发现的死代码、历史迁移残余与越界改动执行首轮瘦身，**seed 无变化（534）**，不改变任何既有业务功能、页面视觉或安全边界。
+
+### 功能视角
+
+| 清理项 | 问题 / 原状 | 变更后效果 |
+|---|---|---|
+| **还原非 x86 target `ota.sh`** | 此前为解决 `ota.sh` 文件冲突一并改了 `armsr`、`bcm27xx`、`rockchip` 三个非目标架构文件，易在同步上游时产生无意义 rebase 冲突 | 还原这 3 个非目标架构文件回上游基线；仅保留目标架构 `target/linux/x86/64/base-files/lib/upgrade/ota.sh` |
+| **修复 `/bin/ota` 死分支与 `ota.meta` 校验** | `download()` 第 235 行先删除了 `$IMG_GZ`，紧接着第 238 行仍检查 `$IMG_GZ` 是否可复用（永远不可达死代码）；`ota.meta` 未严格校验 64 位 hex 与本仓库下载域 | 保留已校验 `$IMG_GZ` 并在校验不匹配时才删除重下，真正兑现断点复用意图；`ota.meta` 补齐 `TAG`/`SHA256` 64 位 hex 与仓库 URL 前缀校验 |
+| **Tailscale 补丁链瘦身** | `apply-status-skin.py`（534 行）含 229 行历史迁移函数（含不可达 `return`、未使用变量、重复输出两遍 `.ts-btn-wrap` CSS 的 bug）及 3 次自我 `t.replace` 套娃；`patch-luci-setting.sh` 先写内联橙色 `<a>` 随即被前者覆盖 | 两脚本合计由 780 行瘦身至 ~350 行；去除死代码与重复 CSS 注入，面向钉死 commit `534eb3f3` 一次到位且保持幂等 |
+| **QuickStart `pin-quickstart.sh` 瘦身** | 597 行中对 `quickstart.lua` 连起 4 次 Python，`index.js` 先写旧商店调用再立即删掉，含多处旧构建树迁移死分支、过时日志、`install -D` 非跨平台写法与固定 `/tmp` 路径 | 合并为单次处理并一步直达内置 GoWebDav 路由，改为跨平台 `install -d` + `mktemp`，修正过时日志与 `quickstart-trafficd` 过时注释；除注释外产出与原脚本逐字节一致（`index.js` 哈希仍为 `932fc2da`） |
+| **同步 `BUILD-CUSTOM.md`** | 本地构建命令块漏写了 `patch-ttyd-ui.sh` 与 `patch-firewall-ui.sh` | 补齐两行，与 `.github/workflows/build-istoreos.yml` 保持一致 |
+
+### 涉及文件明细
+
+- 还原：`target/linux/armsr/armv8/base-files/lib/upgrade/ota.sh`、`target/linux/bcm27xx/base-files/lib/upgrade/ota.sh`、`target/linux/rockchip/armv8/base-files/lib/upgrade/ota.sh`
+- 清理/瘦身：`package/diy/luci-app-ota/root/bin/ota`、`.github/scripts/tailscale-durable/patch-luci-setting.sh`、`.github/scripts/tailscale-durable/apply-status-skin.py`、`.github/scripts/pin-quickstart.sh`、`.github/scripts/quickstart-traffic/quickstart-trafficd`、`BUILD-CUSTOM.md`
+- 暂未触动（待后续专项决定）：商店旧版皮肤投递层（`patch-openlist-status.sh` / `ensure-helper-fix.sh`）、`apply-mounts.py`（§六十九 刚新增）、全局 CSS 统一重构与 `config-custom.seed` 依赖闭包清理。

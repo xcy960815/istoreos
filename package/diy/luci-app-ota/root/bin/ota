@@ -101,10 +101,13 @@ fetch_latest_meta() {
 	browser=$(jsonfilter -i "$json" -e "@.assets[@.name='ota.meta'].browser_download_url" 2>/dev/null)
 	if [ -n "$browser" ]; then
 		if fcurl -o "$META" "$browser"; then
-			grep -q '^TAG=' "$META" && grep -q '^SHA256=' "$META" && grep -q '^ASSET=' "$META" && {
+			if grep -qE '^TAG=r[0-9]+$' "$META" \
+				&& grep -qE '^SHA256=[0-9a-fA-F]{64}$' "$META" \
+				&& grep -q '^ASSET=.\+' "$META" \
+				&& grep -q "^BROWSER_URL=https://github\.com/${owner}/${repo}/releases/" "$META"; then
 				echo "HTML_URL=$html" >>"$META"
 				return 0
-			}
+			fi
 		fi
 	fi
 
@@ -232,12 +235,13 @@ download() {
 	flock 300
 	touch "$IMG_PART"
 	echo >/tmp/firmware.img.progress
-	rm -f "$SUMFILE" "$IMG" "$IMG_GZ"
+	rm -f "$SUMFILE" "$IMG"
 	flock -u 300
 
 	if [ -f "$IMG_GZ" ] && [ "$(sha256 "$IMG_GZ")" = "$sum" ]; then
 		echo "Reusing verified $IMG_GZ" >>"$PROG"
 	else
+		rm -f "$IMG_GZ"
 		echo "Downloading $name ..." >>"$PROG"
 		exec 300>$STLOCK
 		flock 300

@@ -76,6 +76,8 @@ bash .github/scripts/patch-luci-mod-system-ui.sh
 bash .github/scripts/patch-openlist-status.sh
 bash .github/scripts/patch-ddnsgo-ui.sh
 bash .github/scripts/patch-status-logs-ui.sh
+bash .github/scripts/patch-ttyd-ui.sh
+bash .github/scripts/patch-firewall-ui.sh
 
 # 3i. 仅移除「状态 → 概况」页的易有云重复区块；独立页面、服务和其他入口保留（§五十）
 bash .github/scripts/patch-overview-linkease-entry.sh
