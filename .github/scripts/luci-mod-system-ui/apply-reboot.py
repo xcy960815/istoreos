@@ -4,7 +4,7 @@ import sys
 
 p = Path(sys.argv[1])
 t = p.read_text(encoding="utf-8")
-if "data-ui-skin" in t and "#cbi-reboot" in t:
+if "data-ui-skin" in t and "#cbi-reboot" in t and "reboot-head" in t:
     print("SKIP  reboot.js: already skinned")
     raise SystemExit(0)
 
@@ -39,12 +39,14 @@ css_lines = [
 "#cbi-reboot.cbi-section, #cbi-reboot .cbi-section { padding:0; border:0; background:none; box-shadow:none; margin:0; }",
 'body[theme="dark"] #cbi-reboot { --reboot-border:#3a3a3d; --reboot-muted:#9aa2ad; --reboot-text:#d7dae0; --reboot-card:#232324; --reboot-soft:#2b2b2d; }',
 '@media (prefers-color-scheme: dark) { body[theme="normal"] #cbi-reboot { --reboot-border:#3a3a3d; --reboot-muted:#9aa2ad; --reboot-text:#d7dae0; --reboot-card:#232324; --reboot-soft:#2b2b2d; } }',
-"#cbi-reboot .reboot-card { background:var(--reboot-card); border:1px solid var(--reboot-border); border-radius:12px; box-shadow:0 2px 12px rgba(50,50,93,.06); padding:20px 22px; margin:0 0 16px; }",
+"#cbi-reboot .reboot-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px 20px; padding:18px 24px; margin:0 0 16px; background:var(--reboot-card); border:1px solid var(--reboot-border); border-radius:12px; box-shadow:0 2px 12px rgba(50,50,93,.06); }",
 "#cbi-reboot .reboot-title { margin:0; padding:0; background:transparent; background-color:transparent; box-shadow:none; border-radius:0; letter-spacing:0; font-size:18px; font-weight:600; line-height:1.3; color:var(--reboot-text); }",
-"#cbi-reboot p.reboot-sub { margin:6px 0 0; padding:0; padding-left:0; font-size:13px; line-height:1.6; color:var(--reboot-muted); }",
-"#cbi-reboot p.reboot-warn { margin:14px 0 0; padding:10px 12px; border-radius:10px; background:rgba(251,99,64,.08); color:var(--reboot-warn); font-size:13px; }",
-"#cbi-reboot .reboot-actions { margin-top:18px; }",
-"#cbi-reboot .reboot-btn { min-width:132px; height:36px; padding:8px 18px; border-radius:8px; font-size:14px; font-weight:600; display:inline-flex; align-items:center; justify-content:center; }",
+"#cbi-reboot .reboot-head-right .cbi-map-descr { margin:0; padding:0; font-size:13px; line-height:1.5; color:var(--reboot-muted); max-width:540px; text-align:right; }",
+"@media (max-width: 768px) { #cbi-reboot .reboot-head-right .cbi-map-descr { text-align:left; } }",
+"#cbi-reboot .reboot-card { background:var(--reboot-card); border:1px solid var(--reboot-border); border-radius:12px; box-shadow:0 2px 12px rgba(50,50,93,.06); padding:22px 26px; margin:0 0 16px; }",
+"#cbi-reboot p.reboot-warn { margin:0 0 16px; padding:10px 14px; border-radius:10px; border:1px solid rgba(251,99,64,.25); background:rgba(251,99,64,.08); color:var(--reboot-warn); font-size:13px; line-height:1.5; }",
+"#cbi-reboot .reboot-actions { display:flex; align-items:center; gap:12px; margin:0; }",
+"#cbi-reboot .reboot-btn { min-width:132px; height:36px; padding:0 18px; border-radius:8px; font-size:13px; font-weight:600; display:inline-flex; align-items:center; justify-content:center; }",
 ]
 css_js = " +\n".join("\t\t\t\t" + repr(line + "\n") for line in css_lines)
 new = (
@@ -61,10 +63,7 @@ new = (
     + css_js
     + """;
 
-\t\tvar cardItems = [
-\t\t\tE('h2', { 'class': 'reboot-title' }, _('Reboot')),
-\t\t\tE('p', { 'class': 'reboot-sub' }, _('Reboots the operating system of your device'))
-\t\t];
+\t\tvar cardItems = [];
 \t\tif (warn)
 \t\t\tcardItems.push(warn);
 \t\tcardItems.push(E('div', { 'class': 'reboot-actions' }, [
@@ -76,6 +75,12 @@ new = (
 
 \t\treturn E('div', { 'id': 'cbi-reboot', 'class': 'cbi-map' }, [
 \t\t\tE('style', { 'data-ui-skin': 'reboot' }, [ css ]),
+\t\t\tE('div', { 'class': 'reboot-head' }, [
+\t\t\t\tE('div', { 'class': 'reboot-head-left' }, [ E('h2', { 'class': 'reboot-title' }, _('Reboot')) ]),
+\t\t\t\tE('div', { 'class': 'reboot-head-right' }, [
+\t\t\t\t\tE('div', { 'class': 'cbi-map-descr' }, _('Reboots the operating system of your device'))
+\t\t\t\t])
+\t\t\t]),
 \t\t\tE('div', { 'class': 'cbi-section' }, [
 \t\t\t\tE('div', { 'class': 'reboot-card' }, cardItems)
 \t\t\t])
@@ -85,7 +90,7 @@ new = (
 t2 = t.replace(old, new, 1)
 if t2 == t:
     raise SystemExit("reboot.js replace failed")
-for must in ("#cbi-reboot", "handleReboot", "callReboot", "Perform reboot", "awaitReconnect", "data-ui-skin"):
+for must in ("#cbi-reboot", "reboot-head", "handleReboot", "callReboot", "Perform reboot", "awaitReconnect", "data-ui-skin"):
     if must not in t2:
         raise SystemExit(f"reboot.js missing {must}")
 p.write_text(t2, encoding="utf-8")

@@ -244,3 +244,5 @@ print([i for i in sorted(ids) if f'msgid "{i}"' not in po])
 - **本地预览**：`docs/preview-ui/generate.py` 生成 8 组页面的浅色/深色预览和导航页 `index.html`（生成物不进 git）。
 
 2026-12-10（§六十八）：修复实机截图反馈的系统属性（`system.js`）、路由器密码（`password.js`）、软件包（`package-manager.js`）与重启（`reboot.js`）样式问题，并同步修复 `dhcp.js` / `sshkeys.js` / `dropbear.js` 的同源 Argon CSS 冲突；`docs/preview-ui/generate.py` 增补软件包与重启页的浅/深色预览。
+
+2026-12-10（§六十九）：统一系统模块（`admin/system/*`）全部 14 个页面风格——补齐 `uhttpd.js` / `repokeys.js` / `mounts.js` / `luci-app-argon-config` 换皮，并升级 `startup.js` / `crontab.js` / `flash.js` / `reboot.js` / `ota.htm` 为统一的 `.xxx-head` 白卡头、去灰框药丸标签、单层白卡与兄弟操作区样式；`docs/preview-ui/generate.py` 增补对应浅/深色预览。

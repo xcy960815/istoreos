@@ -46,6 +46,14 @@ forwards_css = extract_css_from_py(".github/scripts/firewall-ui/apply-forwards.p
 dhcp_css = extract_css_from_py(".github/scripts/luci-mod-system-ui/apply-dhcp.py")
 pm_css = extract_css_from_py(".github/scripts/luci-mod-system-ui/apply-package-manager.py")
 reboot_css = extract_css_from_py(".github/scripts/luci-mod-system-ui/apply-reboot.py")
+uhttpd_css = extract_css_from_py(".github/scripts/luci-mod-system-ui/apply-uhttpd.py")
+repokeys_css = extract_css_from_py(".github/scripts/luci-mod-system-ui/apply-repokeys.py")
+mounts_css = extract_css_from_py(".github/scripts/luci-mod-system-ui/apply-mounts.py")
+startup_css = extract_css_from_py(".github/scripts/luci-mod-system-ui/apply-startup.py")
+crontab_css = extract_css_from_py(".github/scripts/luci-mod-system-ui/apply-crontab.py")
+flash_css = extract_css_from_py(".github/scripts/luci-mod-system-ui/apply-flash.py")
+argoncfg_css = extract_css_from_py(".github/scripts/luci-mod-system-ui/apply-argon-config.py")
+ota_css = extract_css_from_htm("package/diy/luci-app-ota/luasrc/view/admin_system/ota.htm")
 
 # 1. 终端预览
 ttyd_html = f"""<!doctype html>
@@ -669,10 +677,12 @@ body[theme="dark"] {{ background:#181819; color:#d7dae0; }}
 </style></head>
 <body>
 <div id="cbi-reboot" class="cbi-map">
+	<div class="reboot-head">
+		<div class="reboot-head-left"><h2 class="reboot-title">重启</h2></div>
+		<div class="reboot-head-right"><div class="cbi-map-descr">重启设备上的系统</div></div>
+	</div>
 	<div class="cbi-section">
 		<div class="reboot-card">
-			<h2 class="reboot-title">重启</h2>
-			<p class="reboot-sub">重启设备上的系统</p>
 			<div class="reboot-actions">
 				<button class="cbi-button cbi-button-action important reboot-btn">执行重启</button>
 			</div>
@@ -682,6 +692,306 @@ body[theme="dark"] {{ background:#181819; color:#d7dae0; }}
 </body></html>"""
 (cur_dir / "preview-reboot.html").write_text(reboot_html, encoding="utf-8")
 (cur_dir / "preview-reboot-dark.html").write_text(reboot_html.replace('<body>', '<body theme="dark">'), encoding="utf-8")
+
+# 8.7 HTTP(S) 访问预览
+uhttpd_html = f"""<!doctype html>
+<html><head><meta charset="utf-8"><title>HTTP(S) 访问 - UI 预览</title>
+<style>
+body {{ background:#f4f6fb; font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif; margin:0; padding:24px; }}
+body[theme="dark"] {{ background:#181819; color:#d7dae0; }}
+.cbi-map {{ max-width:980px; margin:0 auto; }}
+{uhttpd_css}
+</style></head>
+<body>
+<div id="cbi-uhttpd" class="cbi-map">
+	<div class="uhttpd-head">
+		<div class="uhttpd-head-left"><h2>HTTP(S) 访问</h2></div>
+		<div class="uhttpd-head-right"><div class="cbi-map-descr">uHTTPd 提供 HTTP 或 HTTPS 网络访问。</div></div>
+	</div>
+	<div class="cbi-section">
+		<h3>设置</h3>
+		<div class="cbi-section-node">
+			<div class="cbi-value">
+				<label class="cbi-value-title">重定向到 HTTPS</label>
+				<div class="cbi-value-field">
+					<input type="checkbox" class="cbi-input-checkbox" checked>
+					<div class="cbi-value-description">启用 HTTP 请求自动重定向到 HTTPS 端口。</div>
+				</div>
+			</div>
+		</div>
+	</div>
+	<div class="cbi-page-actions">
+		<button class="cbi-button cbi-button-reset">复位</button>
+		<button class="cbi-button cbi-button-save">保存</button>
+		<button class="cbi-button cbi-button-apply">保存并应用</button>
+	</div>
+</div>
+</body></html>"""
+(cur_dir / "preview-uhttpd.html").write_text(uhttpd_html, encoding="utf-8")
+(cur_dir / "preview-uhttpd-dark.html").write_text(uhttpd_html.replace('<body>', '<body theme="dark">'), encoding="utf-8")
+
+# 8.8 软件包仓库公钥预览
+repokeys_html = f"""<!doctype html>
+<html><head><meta charset="utf-8"><title>软件包仓库公钥 - UI 预览</title>
+<style>
+body {{ background:#f4f6fb; font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif; margin:0; padding:24px; }}
+body[theme="dark"] {{ background:#181819; color:#d7dae0; }}
+.cbi-map {{ max-width:980px; margin:0 auto; }}
+{repokeys_css}
+</style></head>
+<body>
+<div id="cbi-repokeys" class="cbi-map">
+	<div class="repokeys-head">
+		<div class="repokeys-head-left"><h2>软件包仓库公钥</h2></div>
+		<div class="repokeys-head-right"><div class="cbi-map-descr">每个密钥以文件形式保存在 <code>/etc/opkg/keys/</code> 中。</div></div>
+	</div>
+	<div class="cbi-section">
+		<table class="cbi-section-table">
+			<tr><th>名称</th><th>密钥</th><th></th></tr>
+			<tr>
+				<td>d310c6f2833e97f7</td>
+				<td><textarea rows="3" readonly>untrusted comment: 24.10 release usign key
+RWTTEwbygz6X99...</textarea></td>
+				<td><button class="cbi-button cbi-button-negative" disabled>删除</button></td>
+			</tr>
+		</table>
+	</div>
+	<div class="cbi-section">
+		<div class="cbi-value" data-name="_newkey">
+			<label class="cbi-value-title"></label>
+			<div class="cbi-value-field">
+				<div class="cbi-section-node">
+					<div class="cbi-section-descr">通过粘贴内容、拖拽文件或输入 URL 添加新的软件仓库公钥。</div>
+					<textarea id="key-input" placeholder="粘贴公钥内容、URL 或拖拽公钥文件到此处..."></textarea>
+					<div class="right"><button class="cbi-button">添加密钥</button></div>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+</body></html>"""
+(cur_dir / "preview-repokeys.html").write_text(repokeys_html, encoding="utf-8")
+(cur_dir / "preview-repokeys-dark.html").write_text(repokeys_html.replace('<body>', '<body theme="dark">'), encoding="utf-8")
+
+# 8.9 挂载点预览
+mounts_html = f"""<!doctype html>
+<html><head><meta charset="utf-8"><title>挂载点 - UI 预览</title>
+<style>
+body {{ background:#f4f6fb; font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif; margin:0; padding:24px; }}
+body[theme="dark"] {{ background:#181819; color:#d7dae0; }}
+.cbi-map {{ max-width:980px; margin:0 auto; }}
+{mounts_css}
+</style></head>
+<body>
+<div id="cbi-mounts" class="cbi-map">
+	<div class="mounts-head">
+		<div class="mounts-head-left"><h2>挂载点</h2></div>
+	</div>
+	<div class="cbi-section">
+		<h3>全局设置</h3>
+		<div class="cbi-section-node">
+			<div class="cbi-value">
+				<label class="cbi-value-title">生成配置</label>
+				<div class="cbi-value-field"><button class="cbi-button cbi-button-reload">生成配置</button></div>
+			</div>
+			<div class="cbi-value" data-name="_mtab">
+				<label class="cbi-value-title"></label>
+				<div class="cbi-value-field">
+					<h3>已挂载的文件系统</h3>
+					<table class="table">
+						<tr class="tr table-titles"><th class="th">文件系统</th><th class="th">挂载点</th><th class="th">可用</th><th class="th">已用</th><th class="th">卸载</th></tr>
+						<tr class="tr"><td class="td">/dev/sda1</td><td class="td">/overlay</td><td class="td">1.23 GiB / 1.90 GiB</td><td class="td">35.0%</td><td class="td">-</td></tr>
+					</table>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+</body></html>"""
+(cur_dir / "preview-mounts.html").write_text(mounts_html, encoding="utf-8")
+(cur_dir / "preview-mounts-dark.html").write_text(mounts_html.replace('<body>', '<body theme="dark">'), encoding="utf-8")
+
+# 8.10 启动项预览
+startup_html = f"""<!doctype html>
+<html><head><meta charset="utf-8"><title>启动项 - UI 预览</title>
+<style>
+body {{ background:#f4f6fb; font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif; margin:0; padding:24px; }}
+body[theme="dark"] {{ background:#181819; color:#d7dae0; }}
+.cbi-map {{ max-width:980px; margin:0 auto; }}
+{startup_css}
+</style></head>
+<body>
+<div id="cbi-startup" class="cbi-map">
+	<div class="startup-head"><div class="startup-head-left"><h2>启动项</h2></div></div>
+	<div class="startup-card">
+		<ul class="cbi-tabmenu">
+			<li class="cbi-tab"><a href="#">初始化脚本</a></li>
+			<li class="cbi-tab-disabled"><a href="#">本地启动脚本</a></li>
+		</ul>
+		<div data-tab="init" data-tab-title="初始化脚本" data-tab-active="true">
+			<p>您可以在此处启用或禁用已安装的初始化脚本。<strong>警告：禁用 network 等关键脚本可能导致无法访问设备！</strong></p>
+			<table class="table">
+				<tr class="tr table-titles"><th class="th">启动优先级</th><th class="th">初始化脚本</th><th class="th"></th></tr>
+				<tr class="tr"><td class="td">50</td><td class="td">dropbear</td><td class="td"><div><button class="btn cbi-button-positive">已启用</button><button class="btn cbi-button-action">启动</button><button class="btn cbi-button-action">重启</button><button class="btn cbi-button-action">停止</button></div></td></tr>
+			</table>
+		</div>
+	</div>
+</div>
+</body></html>"""
+(cur_dir / "preview-startup.html").write_text(startup_html, encoding="utf-8")
+(cur_dir / "preview-startup-dark.html").write_text(startup_html.replace('<body>', '<body theme="dark">'), encoding="utf-8")
+
+# 8.11 计划任务预览
+crontab_html = f"""<!doctype html>
+<html><head><meta charset="utf-8"><title>计划任务 - UI 预览</title>
+<style>
+body {{ background:#f4f6fb; font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif; margin:0; padding:24px; }}
+body[theme="dark"] {{ background:#181819; color:#d7dae0; }}
+.cbi-map {{ max-width:980px; margin:0 auto; }}
+{crontab_css}
+</style></head>
+<body>
+<div id="cbi-crontab" class="cbi-map">
+	<div class="crontab-head">
+		<div class="crontab-head-left"><h2>计划任务</h2></div>
+		<div class="crontab-head-right"><div class="cbi-map-descr">这是系统计划任务配置文件（crontab），可在其中定义定时任务。</div></div>
+	</div>
+	<div class="cbi-section">
+		<p><textarea rows="12">0 4 * * * /usr/sbin/istoreos-health --notify</textarea></p>
+	</div>
+</div>
+<div class="cbi-page-actions">
+	<button class="cbi-button cbi-button-save">保存</button>
+</div>
+</body></html>"""
+(cur_dir / "preview-crontab.html").write_text(crontab_html, encoding="utf-8")
+(cur_dir / "preview-crontab-dark.html").write_text(crontab_html.replace('<body>', '<body theme="dark">'), encoding="utf-8")
+
+# 8.12 备份与更新预览
+flash_html = f"""<!doctype html>
+<html><head><meta charset="utf-8"><title>备份与更新 - UI 预览</title>
+<style>
+body {{ background:#f4f6fb; font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif; margin:0; padding:24px; }}
+body[theme="dark"] {{ background:#181819; color:#d7dae0; }}
+.cbi-map {{ max-width:980px; margin:0 auto; }}
+{flash_css}
+</style></head>
+<body>
+<div id="cbi-flash" class="cbi-map">
+	<div class="flash-head">
+		<div class="flash-head-left"><h2>刷写操作</h2></div>
+	</div>
+	<ul class="cbi-tabmenu">
+		<li class="cbi-tab"><a href="#">动作</a></li>
+		<li class="cbi-tab-disabled"><a href="#">配置</a></li>
+	</ul>
+	<div class="cbi-section" data-tab="actions" data-tab-active="true">
+		<div class="cbi-value" data-widget="CBI.ContainerValue">
+			<div class="cbi-section">
+				<h3>备份 / 恢复</h3>
+				<div class="cbi-section-descr">下载当前配置文件的 tar 归档，或上传备份归档以恢复配置。</div>
+				<div class="cbi-section-node">
+					<div class="cbi-value">
+						<label class="cbi-value-title">下载备份</label>
+						<div class="cbi-value-field"><button class="cbi-button cbi-button-action">生成归档</button></div>
+					</div>
+					<div class="cbi-value">
+						<label class="cbi-value-title">恢复为默认值</label>
+						<div class="cbi-value-field"><button class="cbi-button cbi-button-negative">执行复位</button></div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+</body></html>"""
+(cur_dir / "preview-flash.html").write_text(flash_html, encoding="utf-8")
+(cur_dir / "preview-flash-dark.html").write_text(flash_html.replace('<body>', '<body theme="dark">'), encoding="utf-8")
+
+# 8.13 Argon 主题设置预览
+argoncfg_html = f"""<!doctype html>
+<html><head><meta charset="utf-8"><title>Argon 主题设置 - UI 预览</title>
+<style>
+body {{ background:#f4f6fb; font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif; margin:0; padding:24px; }}
+body[theme="dark"] {{ background:#181819; color:#d7dae0; }}
+.cbi-map {{ max-width:980px; margin:0 auto; }}
+{argoncfg_css}
+</style></head>
+<body data-page="admin-system-argon-config">
+<div class="cbi-map" id="cbi-config" style="max-width:980px;margin:0 auto 16px">
+	<div class="argoncfg-head">
+		<div class="argoncfg-head-left"><h2>Argon 主题设置</h2></div>
+		<div class="argoncfg-head-right"><div class="cbi-map-descr">在这里可以设置 Argon 主题登录页面的模糊度、透明度和背景图片。</div></div>
+	</div>
+	<div class="cbi-section">
+		<div class="cbi-section-node">
+			<div class="cbi-value">
+				<label class="cbi-value-title">主题模式</label>
+				<div class="cbi-value-field"><select class="cbi-input-select"><option>强制浅色</option><option>强制深色</option></select></div>
+			</div>
+			<div class="cbi-value">
+				<label class="cbi-value-title">主色调</label>
+				<div class="cbi-value-field"><input type="text" class="cbi-input-text" value="#5e72e4"></div>
+			</div>
+			<div class="cbi-value">
+				<label class="cbi-value-title"></label>
+				<div class="cbi-value-field"><button class="cbi-button cbi-button-reload">保存更改</button></div>
+			</div>
+		</div>
+	</div>
+</div>
+<div class="cbi-map" id="cbi-upload" style="max-width:980px;margin:0 auto 16px">
+	<h2>上传背景 (可用: 1.23 GB)</h2>
+	<div class="cbi-map-descr">您可以上传 jpg、png、webp 等图片或视频作为登录页背景。</div>
+	<div class="cbi-section">
+		<div class="cbi-value">
+			<label for="ulfile">选择本地文件:</label>
+			<input class="cbi-input-file" type="file" id="ulfile">
+			<input type="submit" class="btn cbi-button cbi-input-apply" value="上传">
+		</div>
+	</div>
+</div>
+</body></html>"""
+(cur_dir / "preview-argon-config.html").write_text(argoncfg_html, encoding="utf-8")
+(cur_dir / "preview-argon-config-dark.html").write_text(argoncfg_html.replace('<body data-page="admin-system-argon-config">', '<body theme="dark" data-page="admin-system-argon-config">'), encoding="utf-8")
+
+# 8.14 在线升级 (OTA) 预览
+ota_html = f"""<!doctype html>
+<html><head><meta charset="utf-8"><title>在线升级 OTA - UI 预览</title>
+<style>
+body {{ background:#f4f6fb; font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif; margin:0; padding:24px; }}
+body[theme="dark"] {{ background:#181819; color:#d7dae0; }}
+.cbi-map {{ max-width:980px; margin:0 auto; }}
+.cbi-button-action {{ background:#5e72e4; border:1px solid #5e72e4; color:#fff; cursor:pointer; }}
+{ota_css}
+#cbi-ota.preview-open .state {{ display:block !important; margin-top:18px; }}
+</style></head>
+<body>
+<div class="cbi-map preview-open" id="cbi-ota">
+	<div class="cbi-section state-ctl state-ctl-unchecked">
+		<div class="ota-head">
+			<div class="ota-head-left">
+				<h2 class="ota-title">在线升级固件</h2>
+				<div class="ota-cur">当前系统: <b>iStoreOS 24.10.8 r68</b></div>
+			</div>
+			<div class="ota-head-right">
+				<p class="ota-sub">从本仓库 GitHub Releases 检查与下载固件，校验 SHA256 后由您手动确认刷写。</p>
+			</div>
+		</div>
+		<div class="ota-card">
+			<div class="state state-unchecked ota-state">
+				<div class="ota-empty">
+					<div class="ota-empty-mark">&#8635;</div>
+					<button type="button" class="cbi-button cbi-button-action ota-btn">检查更新</button>
+					<div class="ota-step">步骤 1/3：检查更新</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+</body></html>"""
+(cur_dir / "preview-ota.html").write_text(ota_html, encoding="utf-8")
+(cur_dir / "preview-ota-dark.html").write_text(ota_html.replace('<body>', '<body theme="dark">'), encoding="utf-8")
 
 # 9. 生成 index.html 导航页
 index_html = """<!doctype html>
@@ -898,11 +1208,91 @@ p.sub {
 		<div class="card">
 			<div>
 				<h2>系统重启 (Reboot)</h2>
-				<p>清理无未保存更改时的字面 null 文本节点，重置 Argon 全局标题底框与描述缩进。</p>
+				<p>标准白卡头 + 独立操作白卡，无未保存更改时不输出字面 null，重置 Argon 全局标题底框。</p>
 			</div>
 			<div class="links">
 				<a class="btn btn-light" href="preview-reboot.html">浅色预览</a>
 				<a class="btn btn-dark" href="preview-reboot-dark.html">深色预览</a>
+			</div>
+		</div>
+		<div class="card">
+			<div>
+				<h2>HTTP(S) 访问</h2>
+				<p>白卡头 + 高特异性压平 admin-system-admin* 外层白卡，卡片化重定向配置与右下角操作栏。</p>
+			</div>
+			<div class="links">
+				<a class="btn btn-light" href="preview-uhttpd.html">浅色预览</a>
+				<a class="btn btn-dark" href="preview-uhttpd-dark.html">深色预览</a>
+			</div>
+		</div>
+		<div class="card">
+			<div>
+				<h2>软件包仓库公钥</h2>
+				<p>白卡头、等宽只读公钥表格与虚线拖拽/粘贴添加区，受保护密钥禁用态清晰可辨。</p>
+			</div>
+			<div class="links">
+				<a class="btn btn-light" href="preview-repokeys.html">浅色预览</a>
+				<a class="btn btn-dark" href="preview-repokeys-dark.html">深色预览</a>
+			</div>
+		</div>
+		<div class="card">
+			<div>
+				<h2>挂载点 (Mount Points)</h2>
+				<p>白卡头、全局设置、全宽已挂载文件系统表与挂载点/SWAP 规则白卡化。</p>
+			</div>
+			<div class="links">
+				<a class="btn btn-light" href="preview-mounts.html">浅色预览</a>
+				<a class="btn btn-dark" href="preview-mounts-dark.html">深色预览</a>
+			</div>
+		</div>
+		<div class="card">
+			<div>
+				<h2>启动项 (Startup)</h2>
+				<p>白卡头 + 单层白卡 + 统一药丸标签，紧凑启用/禁用/控制按钮组与本地启动脚本编辑框。</p>
+			</div>
+			<div class="links">
+				<a class="btn btn-light" href="preview-startup.html">浅色预览</a>
+				<a class="btn btn-dark" href="preview-startup-dark.html">深色预览</a>
+			</div>
+		</div>
+		<div class="card">
+			<div>
+				<h2>计划任务 (Scheduled Tasks)</h2>
+				<p>白卡头 + 等宽 crontab 编辑卡片 + 兄弟保存按钮样式统一。</p>
+			</div>
+			<div class="links">
+				<a class="btn btn-light" href="preview-crontab.html">浅色预览</a>
+				<a class="btn btn-dark" href="preview-crontab-dark.html">深色预览</a>
+			</div>
+		</div>
+		<div class="card">
+			<div>
+				<h2>备份与更新 (Backup / Flash)</h2>
+				<p>白卡头 + 统一药丸标签，动作卡片与配置列表卡片重置 h3 与斑马纹。</p>
+			</div>
+			<div class="links">
+				<a class="btn btn-light" href="preview-flash.html">浅色预览</a>
+				<a class="btn btn-dark" href="preview-flash-dark.html">深色预览</a>
+			</div>
+		</div>
+		<div class="card">
+			<div>
+				<h2>Argon 主题设置</h2>
+				<p>三段 SimpleForm 统一为白卡头 + 设置/背景上传/背景列表白卡，自适应文件上传行。</p>
+			</div>
+			<div class="links">
+				<a class="btn btn-light" href="preview-argon-config.html">浅色预览</a>
+				<a class="btn btn-dark" href="preview-argon-config-dark.html">深色预览</a>
+			</div>
+		</div>
+		<div class="card">
+			<div>
+				<h2>在线升级 (OTA)</h2>
+				<p>升级为标准白卡头 + 当前版本胶囊 + 状态机白卡，与系统模块其余页面骨架完全对齐。</p>
+			</div>
+			<div class="links">
+				<a class="btn btn-light" href="preview-ota.html">浅色预览</a>
+				<a class="btn btn-dark" href="preview-ota-dark.html">深色预览</a>
 			</div>
 		</div>
 	</div>

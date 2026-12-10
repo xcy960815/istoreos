@@ -1842,3 +1842,32 @@ Argon 的 `.cbi-value-title` 使用 `float:left`、`padding-top:.25rem`，并继
 | `.github/scripts/luci-mod-system-ui/apply-dhcp.py`、`apply-sshkeys.py`、`apply-dropbear.py` | 同步修复同源 Argon 外层白卡、`h2`/`h3`、药丸标签灰框与兄弟操作区规则（第 ⑧ 条） |
 | `docs/preview-ui/generate.py` | 补充软件包与重启页的浅/深色预览生成与导航卡片 |
 | `docs/UI-STYLE.md`、`AGENTS.md` | 记录 §六十八 变更、第 ⑧ 条覆盖说明及 4 条 Argon/LuCI 反例坑位 |
+
+## 六十九、系统模块（`admin/system/*`）全部 14 页样式全面统一（2026-12-10，无 seed 变更）
+
+继 §六十八 修复首批 4 页后，逐一盘点 `config-custom.seed`、`luci-mod-system` 与 `luci-app-argon-config` 下的全部 14 个系统模块页面，补齐 4 个未换皮页面并升级 5 个早期旧风格页面，使「系统」下全部页面严格对齐同一套设计语言（标准 `.xxx-head` 白卡头 + 统一药丸标签 + 单层白卡 + 统一 36px/8px 按钮与兄弟操作区 + 双模式深色变量）；**seed 无变化（534）**，不改任何后端 RPC/UCI/文件写入逻辑，也不改动运行中的 `.github/workflows/`。
+
+### 功能视角
+
+| 页面 / 模块 | 变更类型 | 统一后外观与体验 | 原生行为保留 |
+|---|---|---|---|
+| **系统 → 管理权 → HTTP(S) 访问** (`uhttpd.js`) | 新增换皮 | `.uhttpd-head` 白卡头、高特异性压平 `admin-system-admin*` 外层幽灵白卡、设置白卡化与兄弟操作栏 | `redirect_https` UCI 读取与保存原样保留 |
+| **系统 → 管理权 → 软件包仓库公钥** (`repokeys.js`) | 新增换皮 | `.repokeys-head` 白卡头、压平外层白卡、公钥表格与等宽只读文本域、受保护密钥禁用态区分、虚线拖拽/粘贴添加区 | `addKey` / `removeKey` / `saveKeyFile` 与 `safeList` 保护逻辑原样保留 |
+| **系统 → 挂载点** (`mounts.js`) | 新增换皮 | `.mounts-head` 白卡头、全局设置/全宽已挂载文件系统表/挂载点/SWAP 规则白卡化、统一重载/添加/卸载按钮（`menu.d` 菜单策略不变） | `callBlockDevices` / `callMountPoints` / `handleDetect` / `handleMountAll` / `handleUmount` 原样保留 |
+| **系统 → Argon 主题设置** (`luci-app-argon-config`) | 新增换皮 | 通过 `other_dvalue.htm` 注入限定 `body[data-page="admin-system-argon-config"]` 的皮肤与头卡包装，三段 `SimpleForm` 统一为白卡头 + 主题设置/背景上传/背景文件列表三张白卡 | `argon-config.lua` 表单提交、背景上传与删除逻辑原样保留 |
+| **系统 → 启动项** (`startup.js`) | 升级对齐 | 升级为 `.startup-head` 白卡头 + 单层 `.startup-card` + 去灰框药丸标签、紧凑启停按钮组与聚焦态 `rc.local` 文本域 | `callRcList` / `callRcInit` / `handleRcLocalSave` 原样保留 |
+| **系统 → 计划任务** (`crontab.js`) | 升级对齐 | 升级为 `.crontab-head` 白卡头 + 白卡编辑器，补齐 `~ .cbi-page-actions` 右下角蓝底保存按钮 | `/etc/crontabs/root` 读写与 `cron reload` 原样保留 |
+| **系统 → 备份与更新** (`flash.js`) | 升级对齐 | 新增 `.flash-head` 白卡头、灰框方角标签升级为统一药丸标签、重置 `h3` 并压平 `[data-tab-title]` 阴影与斑马纹 | sysupgrade / mtdblock / 备份还原 / 恢复出厂与配置保存原样保留 |
+| **系统 → 重启** (`reboot.js`) | 升级对齐 | 拆分为标准 `.reboot-head` 白卡头 + `.reboot-card` 操作白卡（继续避免向 `E()` 传 `null`） | `system.reboot` / `uci.changes` / 重连等待原样保留 |
+| **系统 → 在线升级** (`ota.htm`) | 升级对齐 | 拆分为 `.ota-head` 白卡头（左标题 + 当前版本胶囊，右说明）+ 状态机白卡，重置 Argon `h2` 样式 | 状态机类名、`id`、`name`、`<%:...%>` msgid 与全部 JS 逻辑原样保留 |
+
+### 涉及文件与构建例外明细
+
+| 文件 | 说明 |
+|---|---|
+| `.github/scripts/luci-mod-system-ui/apply-uhttpd.py`、`apply-repokeys.py`、`apply-mounts.py` | 新增 `luci-mod-system` 剩余 3 页皮肤脚本（第 ⑧ 条构建例外） |
+| `.github/scripts/luci-mod-system-ui/apply-argon-config.py` | 新增 `luci-app-argon-config` (`other_dvalue.htm`) 皮肤脚本（第 ⑧ 条构建例外） |
+| `.github/scripts/luci-mod-system-ui/apply-startup.py`、`apply-crontab.py`、`apply-flash.py`、`apply-reboot.py` | 升级为统一 `.xxx-head` 白卡头、统一药丸标签与兄弟操作区规则（第 ⑧ 条） |
+| `.github/scripts/patch-luci-mod-system-ui.sh` | 追加调用 `apply-uhttpd.py`、`apply-repokeys.py`、`apply-mounts.py` 及 `luci-app-argon-config/apply-argon-config.py`（第 ⑧ 条） |
+| `package/diy/luci-app-ota/luasrc/view/admin_system/ota.htm` | 升级为 `.ota-head` 白卡头 + 版本胶囊 + 重置 Argon `h2` 样式 |
+| `docs/preview-ui/generate.py`、`docs/UI-STYLE.md`、`AGENTS.md` | 补充全部系统页浅/深色预览及 §六十九 文档与第 ⑧ 条说明 |

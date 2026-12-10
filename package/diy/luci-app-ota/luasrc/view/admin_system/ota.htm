@@ -48,35 +48,66 @@
 			--ota-soft: #2b2b2d;
 		}
 	}
+	#cbi-ota .ota-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		flex-wrap: wrap;
+		gap: 12px 20px;
+		background: var(--ota-card);
+		border: 1px solid var(--ota-border);
+		border-radius: 12px;
+		box-shadow: 0 2px 12px rgba(50, 50, 93, .06);
+		padding: 18px 24px;
+		margin: 0 0 16px;
+	}
+	#cbi-ota .ota-head-left { min-width: 0; }
+	#cbi-ota .ota-head-right { max-width: 560px; }
 	#cbi-ota .ota-card {
 		background: var(--ota-card);
 		border: 1px solid var(--ota-border);
 		border-radius: 12px;
 		box-shadow: 0 2px 12px rgba(50, 50, 93, .06);
-		padding: 20px 22px;
+		padding: 22px 26px;
 		margin: 0 0 16px;
 	}
 	#cbi-ota .ota-title {
 		margin: 0;
+		padding: 0;
+		background: transparent;
+		background-color: transparent;
+		box-shadow: none;
+		border-radius: 0;
+		letter-spacing: 0;
 		font-size: 18px;
 		font-weight: 600;
 		line-height: 1.3;
 		color: var(--ota-text);
 	}
 	#cbi-ota .ota-sub {
-		margin: 6px 0 0;
+		margin: 0;
+		padding: 0;
 		font-size: 13px;
-		line-height: 1.6;
+		line-height: 1.5;
 		color: var(--ota-muted);
+		text-align: right;
 	}
+	@media (max-width: 768px) { #cbi-ota .ota-sub { text-align: left; } }
 	#cbi-ota .ota-cur {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
 		margin: 8px 0 0;
+		padding: 3px 10px;
+		border-radius: 999px;
+		background: var(--ota-soft);
+		border: 1px solid var(--ota-border);
 		font-size: 12px;
 		color: var(--ota-muted);
 	}
 	#cbi-ota .ota-cur b { color: var(--ota-text); font-weight: 600; }
 
-	#cbi-ota .ota-state { margin-top: 18px; }
+	#cbi-ota .ota-state { margin-top: 0; }
 	#cbi-ota .ota-empty {
 		display: flex;
 		flex-direction: column;
@@ -106,9 +137,14 @@
 	#cbi-ota .ota-feedback:empty { display: none; }
 	#cbi-ota .ota-btn {
 		min-width: 132px;
-		padding: 8px 18px;
+		height: 36px;
+		padding: 0 18px;
 		border-radius: 8px;
-		font-size: 14px;
+		font-size: 13px;
+		font-weight: 600;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
 	}
 	#cbi-ota .ota-step {
 		margin-top: 10px;
@@ -261,6 +297,12 @@
 	#cbi-ota #upgrade_log h2,
 	#cbi-ota #history_log h2 {
 		margin: 0 0 12px;
+		padding: 0;
+		background: transparent;
+		background-color: transparent;
+		box-shadow: none;
+		border-radius: 0;
+		letter-spacing: 0;
 		font-size: 15px;
 		font-weight: 600;
 		color: var(--ota-text);
@@ -296,12 +338,18 @@
 	</style>
 
 	<div class="cbi-section state-ctl state-ctl-unchecked">
+		<div class="ota-head">
+			<div class="ota-head-left">
+				<h2 class="ota-title"><%:Upgrade firmware On the Air%></h2>
+				<% if curdesc ~= "" then %>
+					<div class="ota-cur"><%:Current system%>: <b><%=curdesc%></b></div>
+				<% end %>
+			</div>
+			<div class="ota-head-right">
+				<p class="ota-sub"><%:Check and upgrade from this fork's GitHub Releases (not official koolcenter). Checksum required; flash only after you confirm.%></p>
+			</div>
+		</div>
 		<div class="ota-card">
-			<h3 class="ota-title"><%:Upgrade firmware On the Air%></h3>
-			<p class="ota-sub"><%:Check and upgrade from this fork's GitHub Releases (not official koolcenter). Checksum required; flash only after you confirm.%></p>
-			<% if curdesc ~= "" then %>
-				<p class="ota-cur"><%:Current system%>: <b><%=curdesc%></b></p>
-			<% end %>
 			<% if image_invalid then %>
 				<div class="cbi-section-error"><%:The image file does not contain a supported format. Maybe try again later.%></div>
 			<% end %>
