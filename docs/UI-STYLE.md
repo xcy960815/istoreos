@@ -215,6 +215,10 @@ print([i for i in sorted(ids) if f'msgid "{i}"' not in po])
 | 把 `<pre>` 里的文本改结构却忘了转义 | HTML 注入 / 排版崩 | 后端 `hesc()`，模板 `<%=%>` |
 | 为了 UI 改 seed 加包 | 固件体积与信任边界被动 | UI 全部在模板/CSS 内实现 |
 | 只测浅色 | 深色模式不可读 | 生成 `-dark.html` 对照 |
+| 忘了重置 Argon 全局 `h2` / `h3` 小卡底影 | 卡片头内部又套一层白底小盒+内边距 | 显式 `padding: 0; background: transparent; box-shadow: none; border-radius: 0; letter-spacing: 0;` |
+| 药丸标签只改 `> li > a`，不清空 `> li` | `> li` 残留 Argon 灰底框与激活蓝底线 | 对 `> li`、`:hover`、`> li.cbi-tab`、`> li[class~="cbi-tab"]` 全部清掉背景/边框/阴影 |
+| 在 `admin-system-admin*` 下只用 `#id.cbi-map` 压平外层卡 | 被 Argon `[data-page^="admin-system-admin"]:not(.node-main-login) .cbi-map:not(#cbi-dropbear)` `(1,3,0)` 压过，卡片间隙透白缝 | 用 `[data-page^="admin-system-admin"] #id#id.cbi-map` 提高特异性压平外层容器，并同步覆盖 `~ .cbi-page-actions` |
+| LuCI `E('div', {}, [..., maybeNull, ...])` 直接塞 `null` | `E()` 会把 `null` 渲染成页面上的字面文本 `null` | 条件元素只在非空时 `push` 进数组（或传 `''` 空串，不传 `null`） |
 
 ## 10. 命名与记账
 
@@ -238,3 +242,5 @@ print([i for i in sorted(ids) if f'msgid "{i}"' not in po])
 - **防火墙端口转发**：增加 `.forwards-head` 白卡头；规则表格卡片化；区域流量流向胶囊（`WAN:port ➔ LAN:ip:port`）；添加新规则主按钮。
 - **DHCP / DNS 与静态地址分配**：增加 `.dhcp-head` 白卡头；药丸标签栏；活跃 DHCP 租约表格与静态地址分配表格卡片化，等宽 IP/MAC 标签与租约剩余时间胶囊。
 - **本地预览**：`docs/preview-ui/generate.py` 生成 8 组页面的浅色/深色预览和导航页 `index.html`（生成物不进 git）。
+
+2026-12-10（§六十八）：修复实机截图反馈的系统属性（`system.js`）、路由器密码（`password.js`）、软件包（`package-manager.js`）与重启（`reboot.js`）样式问题，并同步修复 `dhcp.js` / `sshkeys.js` / `dropbear.js` 的同源 Argon CSS 冲突；`docs/preview-ui/generate.py` 增补软件包与重启页的浅/深色预览。

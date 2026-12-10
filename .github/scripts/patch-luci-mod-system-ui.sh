@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# luci-mod-system (reboot.js / flash.js / crontab.js / startup.js / password.js / system.js / dropbear.js / sshkeys.js) + luci-mod-network (diagnostics.js / dhcp.js) 换皮（§四十七/§五十一/§六十三/§六十四）
+# luci-mod-system (reboot.js / flash.js / crontab.js / startup.js / password.js / system.js / dropbear.js / sshkeys.js) + luci-mod-network (diagnostics.js / dhcp.js) + luci-app-package-manager (package-manager.js) 换皮（§四十七/§五十一/§六十三/§六十四/§六十八）
 set -euo pipefail
 script_dir=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$script_dir/../.." && pwd)
@@ -29,4 +29,12 @@ done
 python3 "$script_dir/luci-mod-system-ui/apply-diagnostics.py" "$net_d/htdocs/luci-static/resources/view/network/diagnostics.js"
 python3 "$script_dir/luci-mod-system-ui/apply-dhcp.py" "$net_d/htdocs/luci-static/resources/view/network/dhcp.js"
 
-echo "luci-mod-system & luci-mod-network UI patch done ($d, $net_d)"
+pm_d=
+for p in package/feeds/luci/luci-app-package-manager feeds/luci/applications/luci-app-package-manager feeds/luci/luci-app-package-manager; do
+  [ -f "$p/htdocs/luci-static/resources/view/package-manager.js" ] && pm_d=$p && break
+done
+[ -n "$pm_d" ] || { echo "::error::找不到 luci-app-package-manager"; exit 1; }
+
+python3 "$script_dir/luci-mod-system-ui/apply-package-manager.py" "$pm_d/htdocs/luci-static/resources/view/package-manager.js"
+
+echo "luci-mod-system, luci-mod-network & luci-app-package-manager UI patch done ($d, $net_d, $pm_d)"

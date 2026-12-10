@@ -44,6 +44,8 @@ sys_css = extract_css_from_py(".github/scripts/luci-mod-system-ui/apply-system.p
 sshkeys_css = extract_css_from_py(".github/scripts/luci-mod-system-ui/apply-sshkeys.py")
 forwards_css = extract_css_from_py(".github/scripts/firewall-ui/apply-forwards.py")
 dhcp_css = extract_css_from_py(".github/scripts/luci-mod-system-ui/apply-dhcp.py")
+pm_css = extract_css_from_py(".github/scripts/luci-mod-system-ui/apply-package-manager.py")
+reboot_css = extract_css_from_py(".github/scripts/luci-mod-system-ui/apply-reboot.py")
 
 # 1. 终端预览
 ttyd_html = f"""<!doctype html>
@@ -549,6 +551,138 @@ body[theme="dark"] {{ background:#181819; color:#d7dae0; }}
 (cur_dir / "preview-dhcp.html").write_text(dhcp_html, encoding="utf-8")
 (cur_dir / "preview-dhcp-dark.html").write_text(dhcp_html.replace('<body>', '<body theme="dark">'), encoding="utf-8")
 
+# 8.5 软件包预览 (系统 ➔ 软件包)
+pm_html = f"""<!doctype html>
+<html><head><meta charset="utf-8"><title>软件包 - UI 预览</title>
+<style>
+body {{ background:#f4f6fb; font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif; margin:0; padding:24px; }}
+body[theme="dark"] {{ background:#181819; color:#d7dae0; }}
+.cbi-map {{ max-width:1080px; margin:0 auto; }}
+.cbi-progressbar {{ position:relative; }}
+.cbi-progressbar::after {{ position:absolute; inset:0; content:attr(title); text-align:center; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }}
+{pm_css}
+</style></head>
+<body>
+<div id="cbi-package-manager" class="cbi-map">
+	<div class="pm-head">
+		<div class="pm-head-left"><h2>软件包</h2></div>
+		<div class="pm-head-right">
+			<div class="cbi-map-descr">
+				<span>使用 opkg 安装附加软件或升级现有软件包。</span><br>
+				<span><strong>警告！</strong> 盲目操作或升级软件包可能会 <a href="#">损坏系统</a>。</span>
+			</div>
+		</div>
+	</div>
+	<div class="pm-toolbar-card">
+		<div class="controls pm-controls">
+			<div class="pm-disk">
+				<label>磁盘空间:</label>
+				<div class="cbi-progressbar" title="35% 已使用 (688.45 MiB 已使用, 总共 1.90 GiB, 剩余 1.23 GiB)"><div style="width:35%">&nbsp;</div></div>
+			</div>
+			<div>
+				<label>过滤器:</label>
+				<span class="control-group">
+					<input type="text" name="filter" placeholder="输入以筛选...">
+					<button class="btn cbi-button">清除</button>
+				</span>
+			</div>
+			<div>
+				<label>下载并安装软件包:</label>
+				<span class="control-group">
+					<input type="text" name="install" placeholder="软件包名称或 URL...">
+					<button class="btn cbi-button cbi-button-action">确认</button>
+				</span>
+			</div>
+			<div>
+				<label>操作:</label>
+				<span class="control-group pm-actions-group">
+					<button class="btn cbi-button-positive">更新列表...</button>
+					<button class="btn cbi-button-action">上传软件包...</button>
+					<button class="btn cbi-button-neutral">配置 OPKG</button>
+				</span>
+			</div>
+			<div class="pm-i18n">
+				<label>显示 LuCI 翻译包:</label>
+				<div>
+					<label><input type="radio" name="filter_i18n" value="lang" checked> 已过滤</label>
+					&nbsp;
+					<label><input type="radio" name="filter_i18n" value="all"> 全部</label>
+					&nbsp;
+					<label><input type="radio" name="filter_i18n" value="none"> 不显示</label>
+				</div>
+			</div>
+		</div>
+	</div>
+	<div class="pm-list-card">
+		<ul class="cbi-tabmenu mode">
+			<li class="available cbi-tab"><a href="#">可用</a></li>
+			<li class="installed cbi-tab-disabled"><a href="#">已安装</a></li>
+			<li class="installed cbi-tab-disabled"><a href="#">更新</a></li>
+		</ul>
+		<div class="controls pm-pager-wrap">
+			<div class="pager center">
+				<button class="btn cbi-button-neutral prev" disabled>«</button>
+				<div class="text">显示 1-2 共 2</div>
+				<button class="btn cbi-button-neutral next" disabled>»</button>
+			</div>
+		</div>
+		<div class="pm-table-wrap">
+			<table id="packages" class="table">
+				<tr class="tr cbi-section-table-titles">
+					<th class="th col-2 left">软件包名称</th>
+					<th class="th col-2 left version">版本</th>
+					<th class="th col-1 center size">大小 (.ipk)</th>
+					<th class="th col-10 left">描述</th>
+					<th class="th right cbi-section-actions">&nbsp;</th>
+				</tr>
+				<tr class="tr">
+					<td class="td">curl</td>
+					<td class="td">8.10.1-r1</td>
+					<td class="td">62.4 KiB</td>
+					<td class="td">A client-side URL transfer utility</td>
+					<td class="td"><div class="btn cbi-button-neutral" disabled>已安装</div></td>
+				</tr>
+				<tr class="tr">
+					<td class="td">htop</td>
+					<td class="td">3.3.0-r2</td>
+					<td class="td">98.1 KiB</td>
+					<td class="td">Interactive process viewer</td>
+					<td class="td"><div class="btn cbi-button-action">安装...</div></td>
+				</tr>
+			</table>
+		</div>
+	</div>
+</div>
+</body></html>"""
+(cur_dir / "preview-package-manager.html").write_text(pm_html, encoding="utf-8")
+(cur_dir / "preview-package-manager-dark.html").write_text(pm_html.replace('<body>', '<body theme="dark">'), encoding="utf-8")
+
+# 8.6 系统重启预览 (系统 ➔ 重启)
+reboot_html = f"""<!doctype html>
+<html><head><meta charset="utf-8"><title>系统重启 - UI 预览</title>
+<style>
+body {{ background:#f4f6fb; font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif; margin:0; padding:24px; }}
+body[theme="dark"] {{ background:#181819; color:#d7dae0; }}
+.cbi-map {{ max-width:980px; margin:0 auto; }}
+.cbi-button-action.important {{ background:#fb6340; border:1px solid #fb6340; color:#fff; cursor:pointer; }}
+{reboot_css}
+</style></head>
+<body>
+<div id="cbi-reboot" class="cbi-map">
+	<div class="cbi-section">
+		<div class="reboot-card">
+			<h2 class="reboot-title">重启</h2>
+			<p class="reboot-sub">重启设备上的系统</p>
+			<div class="reboot-actions">
+				<button class="cbi-button cbi-button-action important reboot-btn">执行重启</button>
+			</div>
+		</div>
+	</div>
+</div>
+</body></html>"""
+(cur_dir / "preview-reboot.html").write_text(reboot_html, encoding="utf-8")
+(cur_dir / "preview-reboot-dark.html").write_text(reboot_html.replace('<body>', '<body theme="dark">'), encoding="utf-8")
+
 # 9. 生成 index.html 导航页
 index_html = """<!doctype html>
 <html lang="zh-CN">
@@ -749,6 +883,26 @@ p.sub {
 			<div class="links">
 				<a class="btn btn-light" href="preview-dhcp.html">浅色预览</a>
 				<a class="btn btn-dark" href="preview-dhcp-dark.html">深色预览</a>
+			</div>
+		</div>
+		<div class="card">
+			<div>
+				<h2>软件包 (Package Manager)</h2>
+				<p>白卡头、三列工具卡片、胶囊磁盘空间条、水平对齐单选框与去灰框药丸标签列表。</p>
+			</div>
+			<div class="links">
+				<a class="btn btn-light" href="preview-package-manager.html">浅色预览</a>
+				<a class="btn btn-dark" href="preview-package-manager-dark.html">深色预览</a>
+			</div>
+		</div>
+		<div class="card">
+			<div>
+				<h2>系统重启 (Reboot)</h2>
+				<p>清理无未保存更改时的字面 null 文本节点，重置 Argon 全局标题底框与描述缩进。</p>
+			</div>
+			<div class="links">
+				<a class="btn btn-light" href="preview-reboot.html">浅色预览</a>
+				<a class="btn btn-dark" href="preview-reboot-dark.html">深色预览</a>
 			</div>
 		</div>
 	</div>

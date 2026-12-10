@@ -1815,3 +1815,30 @@ Argon 的 `.cbi-value-title` 使用 `float:left`、`padding-top:.25rem`，并继
 | 构建例外 | `AGENTS.md` 第 ⑱ 条 |
 
 后续 AI：升 OpenList 版本时只需更新 `.github/scripts/pin-openlist-prebuilt.sh` 的 `OPENLIST_VERSION`、`OPENLIST_HASH` 与 `.github/workflows/build-istoreos.yml` 的 manifest 版本断言；**不要**为了源码编译 OpenList 去升级全树 Go 版本。
+
+## 六十八、系统属性 / 密码修改 / 软件包 / 重启（及同类 Argon CSS 冲突）样式修复（2026-12-10，无 seed 变更）
+
+针对用户实机截图指出的四处视觉回归与遗留页面进行专项修复，并同步修正同目录同类 Argon 主题冲突；**seed 无变化（534）**，不改动任何后端 RPC 或表单提交行为。
+
+### 功能视角
+
+| 页面 / 模块 | 原有问题 | 修复后外观与效果 | 原生行为保留 |
+|---|---|---|---|
+| **系统 → 系统属性** (`system.js`) | ① Argon `.cbi-tabmenu > li` 灰框与蓝底线残留在药丸外；② 内层 `h3`「系统属性」被套上全局标题小卡；③ `[data-tab-title]` 透出双层灰底/阴影；④ `.systime-widget` 内 `input` 被 Argon `min-width: 18rem` 撑宽换行，`• LIVE` 被 `.cbi-value` 行高撑圆；⑤「备注」`textarea` 无皮肤；⑥ 兄弟 `.cbi-page-actions` 未匹配 | 干净单层药丸标签、单层表单白卡、单行对齐数字时钟与 `LIVE` 胶囊、统一圆角文本域与右下角操作按钮 | `callSetLocaltime`、`sysntpd`、`poll.add` 与所有配置读写原样保留 |
+| **系统 → 管理权 / 路由器密码** (`password.js`) | ① Argon `[data-page^="admin-system-admin"]:not(.node-main-login) .cbi-map:not(#cbi-dropbear)`（特异性 `(1,3,0)`）给外层容器套白卡阴影，导致 `.password-head` 与 `.cbi-section` 间透出白色横缝；② 标题 `h2` 带内嵌卡片底影；③ 密码框与显示密码按钮（`.control-group`）错位且成硬灰块；④ 兄弟 `.cbi-page-actions` 的「保存」按钮未命中蓝底样式 | 彻底压平外层幽灵白卡与中间白缝，标题去内嵌影，密码框与眼睛按钮等高无缝拼接，右下角保存按钮蓝底白字对齐 | `luci.setPassword`、密码强度校验与 Enter 提交原样保留 |
+| **系统 → 软件包** (`package-manager.js`) | OpenWrt 24.10 将 `luci-app-opkg` 更名为 `luci-app-package-manager`，Argon 旧选择器全失效：页面裸落灰底、单选框下沉错位（`top: .4rem`）、进度条与按钮生硬、标签灰框、表格无卡片 | 新增 `.pm-head` 白卡头、`.pm-toolbar-card` 三列自适应工具卡（胶囊磁盘条 + 对齐单选框）、`.pm-list-card`（去灰框药丸标签 + 分页 + 卡片化表格与紧凑动作按钮） | `callMountPoints`、`package-manager-call`、分页/筛选/翻译包过滤/OPKG 配置弹窗原样保留 |
+| **系统 → 重启** (`reboot.js`) | ① 无未保存更改时 `warn = null` 直接传入 `E()` 子数组，页面显示字面 `null`；② `h2` 标题被套小卡；③ `p` 继承 Argon `padding-left: 1.5rem` 左缩进不对齐 | 仅在 `warn` 非空时追加警告元素（消灭字面 `null`），标题与说明左对齐干净呈现 | `system.reboot`、`uci.changes` 与重连等待原样保留 |
+| **同类页面同步** (`dhcp.js` / `sshkeys.js` / `dropbear.js`) | 存在同源 Argon 冲突（`dhcp.js` 的 `.cbi-tabmenu > li` 灰框与 `[data-tab-title]` 阴影、`sshkeys.js` 在 `admin-system-admin` 下的外层白卡、`h2` 内嵌底影与兄弟 `.cbi-page-actions`） | 一并压平外层白卡、清除标签灰框/底线、重置 `h2`/`h3` 与补齐兄弟操作区规则 | 各页面原有 UCI/RPC/校验逻辑原样保留 |
+
+### 涉及文件与构建例外明细
+
+| 文件 | 说明 |
+|---|---|
+| `.github/scripts/luci-mod-system-ui/apply-system.py` | 清除 `.cbi-tabmenu > li` 灰框底线、重置 `h2`/`h3`、压平 `[data-tab-title]`、修 `.systime-widget` 宽度/行高、补 `textarea` 与 `~ .cbi-page-actions`（第 ⑧ 条构建例外） |
+| `.github/scripts/luci-mod-system-ui/apply-password.py` | 高特异性压平 `[data-page^="admin-system-admin"] #cbi-password#cbi-password.cbi-map`、重置 `h2`、美化 `.control-group` 密码+显隐按钮、补 `~ .cbi-page-actions`（第 ⑧ 条） |
+| `.github/scripts/luci-mod-system-ui/apply-reboot.py` | 仅当 `warn` 非空时 push 进 `cardItems` 消除字面 `null`、重置 `h2` 与 `p.reboot-sub` 缩进（第 ⑧ 条） |
+| `.github/scripts/luci-mod-system-ui/apply-package-manager.py` | 新增 `luci-app-package-manager` (`package-manager.js`) 卡片化皮肤脚本（第 ⑧ 条） |
+| `.github/scripts/patch-luci-mod-system-ui.sh` | 增补查找 `luci-app-package-manager` 并调用 `apply-package-manager.py`（第 ⑧ 条） |
+| `.github/scripts/luci-mod-system-ui/apply-dhcp.py`、`apply-sshkeys.py`、`apply-dropbear.py` | 同步修复同源 Argon 外层白卡、`h2`/`h3`、药丸标签灰框与兄弟操作区规则（第 ⑧ 条） |
+| `docs/preview-ui/generate.py` | 补充软件包与重启页的浅/深色预览生成与导航卡片 |
+| `docs/UI-STYLE.md`、`AGENTS.md` | 记录 §六十八 变更、第 ⑧ 条覆盖说明及 4 条 Argon/LuCI 反例坑位 |
