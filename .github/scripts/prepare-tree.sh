@@ -62,8 +62,8 @@ apply_ui_skins() {
 
   PATCHED_JS=(
     "$sys"/{system,sshkeys}.js "$pm" "$ol" "$dg" "$st" "$ttyd"
-    package/feeds/third/luci-theme-argon/htdocs/luci-static/resources/menu-argon.js
-    package/feeds/third/luci-theme-argon/htdocs/luci-static/argon/js/modern.js
+    package/diy/luci-theme-argon/htdocs/luci-static/resources/menu-argon.js
+    package/diy/luci-theme-argon/htdocs/luci-static/argon/js/modern.js
     package/diy/luci-app-tailscale/htdocs/luci-static/resources/view/tailscale/setting.js
     package/diy/luci-app-quickstart/htdocs/luci-static/quickstart/index.js
   )
@@ -91,7 +91,6 @@ echo "=== 1/3 Fix broken feed Makefiles ==="
 patch_vlmcsd_feed_makefile
 
 echo "=== 2/3 Apply theme & LuCI UI patches ==="
-bash "$script_dir/patch-argon-theme.sh"
 bash "$script_dir/patch-vlmcsd-status.sh"
 apply_ui_skins
 bash "$script_dir/patch-overview-linkease-entry.sh"

@@ -59,7 +59,7 @@
 
 1. 先明确需求归属模块与最终路由/UI 可见行为，找真实入口文件而不是按文件名猜测。
 2. 修改前检查调用方、依赖闭包（如 `seed`/包依赖）与配置/防火墙/OTA 边界。
-3. 新增函数、脚本或包前，先检索仓库已有实现（`ui_skin.py`、`lib-pin.sh`、`argon-modern/` 等），避免重复造轮子。
+3. 新增函数、脚本或包前，先检索仓库已有实现（`ui_skin.py`、`package/diy/luci-theme-argon/` 等），避免重复造轮子。
 4. 对照 `.agents/core/decision-gates.md` 判断是否需要先向用户确认。
 5. 严格按「代码取舍」与 `standards/code-and-redesign.md` 实施，遇烂地基不叠补丁。
 6. 按 `.agents/core/verification.md` 跑完最小充分静态检查，实机未验证必须如实写明。

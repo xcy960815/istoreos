@@ -5,7 +5,7 @@
 - `config-custom.seed`：分类裁剪意图清单（当前 `=y` 167 项，`make defconfig` 展开 549 包）。功能增删必须在此体现，并同步更新 `docs/SPEC.md` 与 `docs/CUSTOM-TRIMMING.md`。
 - `feeds.conf.default`：外部 feed 源（含第 7 条 `src-git ddnsgo`）。禁止为拉取个别应用把整个 `istoreos-app-hub` 或 `nas-packages` 加进 `feeds.conf.default`。
 - `package/diy/{openlist,tailscale}/Makefile`：外部预编译包（OpenList 4.2.10 musl-amd64 静态预编译、Tailscale 1.104.1 amd64 官方预编译）版本/SHA256 的单一事实源，同名覆盖 feeds 源码包；其余收编包（GoWebDav/FastNet/易有云/QuickStart/Tailscale LuCI 等）同为 `package/diy/` 一等包。
-- `.github/scripts/prepare-tree.sh`：`feeds install` 之后、`make defconfig` 之前的唯一构建树准备入口，串联 `vlmcsd` 修复、UI 补丁、去 Bootstrap 与全量 LuCI JS `node --check`（构建期包固定 Pin 阶段已随收编退场）。
+- `.github/scripts/prepare-tree.sh`：`feeds install` 之后、`make defconfig` 之前的唯一构建树准备入口，串联 `vlmcsd` 修复、剩余 feeds 页面 UI 补丁（Argon 主题已收编为 `package/diy/luci-theme-argon/` 一等源码，不再构建期覆写）、去 Bootstrap 与全量 LuCI JS `node --check`（构建期包固定 Pin 阶段已随收编退场）。
 - `.github/scripts/seed-audit.sh`：校验 `config-custom.seed` 所有项都在 `.config` 中生效，已移除白名单兜底，任何未生效行一律硬失败。
 - `.github/workflows/build-istoreos.yml`：仅手动触发（`workflow_dispatch`）的 4-job（`lint` → `build` → `verify` → `publish`）检查编译发布流；日常 `push` 不自动触发 Actions。
 

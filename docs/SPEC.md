@@ -47,8 +47,9 @@
 |---|---|---|
 | 外部 Feed | `feeds.conf.default` (`src-git ddnsgo`) | 引入 DDNS-Go `v6.12.2`（适配树内 Go 1.23.12） |
 | 树内一等包 | `package/diy/{tailscale,luci-app-tailscale,openlist,gowebdav,luci-app-gowebdav,fastnet,luci-app-fastnet,linkease,luci-app-linkease,linkease-app-entry,linkease-common-bin,luci-lib-linkeaseauth,luci-lib-linkeasefile,quickstart,luci-app-quickstart}` | 原 5 组构建期 pin 固定包（共 15 包）已收编为树内一等包：Tailscale 1.104.1 与 OpenList 4.2.10 官方 amd64 预编译（同名覆盖 feeds 源码包，版本/SHA256 钉死在各自 `Makefile`），其余为源码收编直改（durable/流量采集/fw4/自动 WAN 修复与皮肤均已内置） |
-| 主题与裁剪 | `drop-luci-theme-bootstrap.sh`、`patch-argon-theme.sh` + `argon-modern/`、`patch-overview-linkease-entry.sh` | 拆掉 `luci-light` 对 Bootstrap 的硬依赖；修复 Argon 侧栏搜索并向 `header.htm` 单点注入全局 `modern.css`/`modern.js`（`?v=<sha8>`）；移除概况页重复易有云区块 |
-| LuCI 交互增强 | `prepare-tree.sh` + `ui_skin.py` + `patch-vlmcsd-status.sh` + 7 个交互/状态卡 `apply-*.py` | 仅保留含独有交互/DOM/状态卡的 feeds 页面增强（`system`/`sshkeys`/`package-manager`/`processes`/`ttyd`/`openlist`/`ddns-go`），复用全局 `--ui-*` 令牌；纯换皮由 `argon-modern/` 全局接管，规范见 [`docs/UI-STYLE.md`](UI-STYLE.md) |
+| 树内一等包（主题） | `package/diy/luci-theme-argon` | Argon 主题源码收编（同名覆盖 `feeds/third/luci-theme-argon`），原生内置全局皮肤 `modern.css`/`modern.js`（经 `header.htm` 以 `?v=<sha8>` 引入）与侧栏搜索修复 |
+| 主题与裁剪 | `drop-luci-theme-bootstrap.sh`、`patch-overview-linkease-entry.sh` | 拆掉 `luci-light` 对 Bootstrap 的硬依赖；移除概况页重复易有云区块（Argon 全局皮肤已随 `package/diy/luci-theme-argon/` 一等源码内置，不再构建期注入） |
+| LuCI 交互增强 | `prepare-tree.sh` + `ui_skin.py` + `patch-vlmcsd-status.sh` + 7 个交互/状态卡 `apply-*.py` | 仅保留含独有交互/DOM/状态卡的 feeds 页面增强（`system`/`sshkeys`/`package-manager`/`processes`/`ttyd`/`openlist`/`ddns-go`），复用全局 `--ui-*` 令牌；纯换皮由 `luci-theme-argon` 的 `modern.css`/`modern.js` 全局接管，规范见 [`docs/UI-STYLE.md`](UI-STYLE.md) |
 | 自有包 | `package/diy/luci-app-ota`、`package/diy/istoreos-ops`、`package/diy/luci-app-istoreos-health` + `target/linux/x86/64/base-files/lib/upgrade/ota.sh` | GitHub Releases OTA（OTA 升级脚本）与备份/健康巡检套件 |
 | 构建校验 | `.github/scripts/seed-audit.sh`、`.github/workflows/build-istoreos.yml`、`.github/scripts/prepare-tree.sh` | seed 未生效行一律硬失败；CI 手动触发 `lint` → `build` → `verify` → `publish` 四 job，`prepare-tree.sh` 在 `defconfig` 前调度 vlmcsd 修复、UI 补丁、去 Bootstrap 与 JS 门禁 |
 

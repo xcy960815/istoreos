@@ -19,6 +19,7 @@
 - **GoWebDav**（源码收编）：`gowebdav` + `luci-app-gowebdav`（内置禁用态 + fw4 适配 init + 「服务」菜单 + 卡片皮肤；`luci-app-gowebdav` 已加入 po/msgid 门禁）。
 - **FastNet / 易有云 / linkease 系**（源码收编）：`fastnet` + `luci-app-fastnet` + `linkease-app-entry` + `luci-lib-linkeaseauth` + `linkease` + `luci-app-linkease` + `linkease-common-bin` + `luci-lib-linkeasefile`（剥离 WAN 3200/8897 自动放行并融合状态卡片皮肤）。
 - **QuickStart**（源码收编）：`quickstart` + `luci-app-quickstart`（融合首页裁剪、GoWebDav 直达、家长控制常显、XY 轴、`quickstart-trafficd` 常驻流量采样、`drop-system-mounts.json` 与防缓存版本参数）。
+- **Argon 主题**（源码收编）：`package/diy/luci-theme-argon`（同名覆盖 `feeds/third/luci-theme-argon`，原生内置 `modern.css` / `modern.js` 与侧栏搜索修复）。
 
 ## 2. 模板与国际化约束
 

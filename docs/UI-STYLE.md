@@ -156,9 +156,9 @@ Argon 的 `header.htm` 会在 `<body theme="light|dark|normal">` 上输出模式
 
 ## 7. 真机热验证（秒级调样式）
 
-全局皮肤层 `.github/scripts/argon-modern/{modern.css,modern.js}` 在构建期由 `patch-argon-theme.sh` 安装到固件 `/www/luci-static/argon/{css,js}/` 并在 `header.htm` 以 `?v=<sha8>` 单点引入。原静态假 HTML 预览生成器（`docs/preview-ui/generate.py`）已在 §七十五 退场。
+全局皮肤层已收编为树内一等包：`package/diy/luci-theme-argon/htdocs/luci-static/argon/{css/modern.css,js/modern.js}`，由 `package/diy/luci-theme-argon/luasrc/view/themes/argon/header.htm` 以 `?v=<sha8>` 单点引入（修改后需同步更新 `?v=<sha8>`，由 CI `lint` 门禁兜底）。原静态假 HTML 预览生成器（`docs/preview-ui/generate.py`）已在 §七十五 退场。
 
-经用户明确同意后，调样式可直接把本地 `modern.css` / `modern.js` 临时 `scp` 覆盖到目标机 `/www/luci-static/argon/{css,js}/` 并强制刷新浏览器（或在页面引入时更新 `?v=`），实现秒级真实环境（含浅/深色模式、真实字体与 Argon 级联）验证。
+经用户明确同意后，调样式可直接把本地 `package/diy/luci-theme-argon/` 下的 `modern.css` / `modern.js` 临时 `scp` 覆盖到目标机 `/www/luci-static/argon/{css,js}/` 并强制刷新浏览器（或在页面引入时更新 `?v=`），实现秒级真实环境（含浅/深色模式、真实字体与 Argon 级联）验证。
 
 ## 8. 提交前自检清单
 

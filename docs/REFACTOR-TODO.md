@@ -7,7 +7,7 @@
 
 ## 一、当前总览（更新于 2026-12-12）
 
-- **当前基线**：主分支 `main` @ `b13528c152`（已完成 `TODO-1`～`TODO-6` 与阶段 6 独立维护深度洁癖清理 + `r74` 5/5 全绿发布，并取消 `push` 自动触发的 `lint.yml`、合并前置 `lint` job 进 `build-istoreos.yml`；**阶段 7（方向 A 第一步：15 个外部包收编进 `package/diy/`）已落地，待构建验证**）
+- **当前基线**：主分支 `main` @ `b3209b7aa2`（已完成 `TODO-1`～`TODO-6` 与阶段 6 独立维护深度洁癖清理 + `r74` 5/5 全绿发布，并取消 `push` 自动触发的 `lint.yml`、合并前置 `lint` job 进 `build-istoreos.yml`；**阶段 7（方向 A 第一步：15 个外部包收编进 `package/diy/`）已随 `b3209b7aa2` 落地，待构建验证；阶段 8（方向 B 第一步：Argon 主题收编进 `package/diy/luci-theme-argon/`）已落地，待构建验证**）
 - **最新已发布固件**：**`r74`**（run `48801977962`，提交 `a1dfe87e1e`，SER8 纯编译 56m 49s，5/5 全绿发布；EFI 镜像 **125.4 MiB**）；J4125 生产机当前运行 `r73` 待 OTA 升 `r74`
 - **本轮重构累计收益**：全局 `argon-modern/` 替代 19 个纯换皮脚本与假预览，`pin-app-hub.sh` 合并重复克隆，SER8 16 核自建构建机落地，`config-custom.seed` 由 608 行 / 534 `=y` 收敛至 **224 行 / 167 `=y`**（固件展开 610 → 549 包，净减 61 包）；阶段 7 再收编 15 个外部固定包为 `package/diy/` 一等包并退场 23 个构建期胶水文件
 - **重构纪律**：优先减少重复代码量、去掉多余防御代码、不写不会出现情况的分支；改 UI 不动 `config-custom.seed`；长构建运行期间禁止推送 `.github/workflows/` 改动
@@ -132,6 +132,14 @@
   - `prepare-tree.sh` 取消 Pin 阶段，仅负责 vlmcsd 修复、UI 补丁、去 Bootstrap 与 JS 门禁（`PATCHED_JS` 改指 `package/diy/luci-app-tailscale/.../setting.js` 与 `package/diy/luci-app-quickstart/.../index.js`）；`build-istoreos.yml` 的 `lint` job 同步校验新增 `.htm` 与这 2 个 JS，`verify` job 改为稀疏检出 `package/diy/{openlist,tailscale}/Makefile` 读取期望 `PKG_VERSION` 断言。
 - **验收**：本地静态检查（Shell/Python/YAML/diy 模板与 po/JS 门禁）通过；**云端构建与 J4125 实机待验证**。
 
+### [x] 阶段 8：方向 B——Argon 主题收编进 package/diy/luci-theme-argon/ 原生化（待构建验证）
+- **改动内容**：
+  - 原 `jjm2473/luci-theme-argon` 收编为 `package/diy/luci-theme-argon/` 一等树内包（同名覆盖 `feeds/third/luci-theme-argon`），已删去非运行时的 `.less`/Screenshots/README。
+  - 原 `.github/scripts/argon-modern/{modern.css,modern.js}` 全局皮肤层与 `header.htm` 的 `?v=<sha8>` 引入、5 项侧栏搜索修复全部原生固化在树内包中（保留 `--ui-*` 令牌与 6 类独立页排除边界）。
+  - 退场构建期覆写脚本 `patch-argon-theme.sh` 与 `argon-modern/`；`prepare-tree.sh` 去掉 Argon 注入步骤，`PATCHED_JS` 更新为 `package/diy/luci-theme-argon/.../{menu-argon.js,modern.js}`。
+  - `build-istoreos.yml` `lint` job 改为直接对 `package/diy/luci-theme-argon/` 的 JS 跑 `node --check`，并校验 `header.htm` / `main.htm` 的 `?v=<sha8>` 哈希一致（新增 `?v=` 新鲜度门禁）。
+- **验收**：本地静态检查（Shell/Python/YAML/diy 模板与 po/JS 门禁）通过；**云端构建与 J4125 实机待验证**。
+
 ### [x] TODO-6（P3 · 低优先级细节整理，已结案）
 - [x] **脱离上游并切为 `main` 独立维护**：已移除上游远端与本地 `istoreos-24.10` 分支，主分支重命名为 `main`，同步更新 CI/文档并放开树内源码直接修改约束。
 - [x] **拍板 `apply-mounts.py`**：已在 `TODO-2`（§七十五）随 19 个纯换皮脚本一并退场。
@@ -143,8 +151,8 @@
 
 > 已脱离上游并切换为 `main` 独立维护，后续重做思路与洁癖铁律详见 [`.agents/core/project-overview.md`](../.agents/core/project-overview.md) 与 [`.agents/standards/code-and-redesign.md`](../.agents/standards/code-and-redesign.md)：
 
-- **方向 A · 消灭构建期魔改**（进行中，第一步已落地）：原 5 组外部固定包共 15 包已收编为 `package/diy/` 一等源码并退场 `pin-*.sh`/`pins.env`/`lib-pin.sh` 胶水；剩余仅 `luci-theme-argon`、`ddns-go`、`vlmcsd`、`luci-app-openlist` 等主题与零星 feeds 补丁，视后续推进收编。
-- **方向 B · Argon 主题原生化**：将 `luci-theme-argon` 收编入树，直接融合现代皮肤样式与布局，砍掉覆写重置与运行时 DOM 补丁。
+- **方向 A · 消灭构建期魔改**（进行中，第一步已落地）：原 5 组外部固定包共 15 包已收编为 `package/diy/` 一等源码并退场 `pin-*.sh`/`pins.env`/`lib-pin.sh` 胶水；剩余仅 `ddns-go`、`vlmcsd`、`luci-app-openlist` 等零星 feeds 补丁，视后续推进收编。
+- **方向 B · Argon 主题原生化**（第 1 步已完成）：`luci-theme-argon` 已收编为 `package/diy/luci-theme-argon/` 一等包并退场 `patch-argon-theme.sh`/`argon-modern/` 覆写脚本；后续可评估将 `modern.css` 并入 `cascade.css`/`dark.css` 及去掉运行时 DOM 包装。
 - **方向 C · `package/diy/` 洁癖审计与死包清场**：清理已淘汰死包（如 `ntfs3-mount`、`ntfsprogs`），精简自研包并评估将旧 Lua CBI 页重做为原生 JS 视图。
 - **方向 D · Feeds 锁定与底座瘦身**：裁剪未用 feed 并锁死 commit SHA，评估清理 `target/linux/` 下非 `x86` 目录。
 - **方向 E · 统一门禁与极简构建链路**：源码入树后瘦身 `prepare-tree.sh`，让静态门禁直接校验一等源码。

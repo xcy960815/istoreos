@@ -14,7 +14,7 @@
 | `.agents/modules/` | 选包与构建、自研包、路由服务边界 | 随模块重做或 `config-custom.seed` 变更同步刷新 |
 | `docs/SPEC.md` | 现行产品规格单一事实源（包清单、定制机制总表） | 只反映当前 `main` 有效状态 |
 | `docs/REFACTOR-TODO.md` | 重构 Changelog（含 commit/tag）、待做 TODO 与候选演进池 | 阶段完成立即结账并写明 commit ID |
-| `docs/UI-STYLE.md` | LuCI 设计令牌、组件规范、深色模式细则 | 与 `argon-modern/modern.css` 保持一致 |
+| `docs/UI-STYLE.md` | LuCI 设计令牌、组件规范、深色模式细则 | 与 `package/diy/luci-theme-argon/htdocs/luci-static/argon/css/modern.css` 保持一致 |
 | `docs/CUSTOM-TRIMMING.md` | 历史裁剪与排障归档（§一～§七十六+） | 只追加新节、不篡改历史事实；新任务默认不读 |
 
 ## 变更记账纪律

@@ -89,6 +89,7 @@ jobs:
       - name: Check diy LuCI templates & zh-cn po msgids
         run: |
           python3 - <<'PY'
+          import hashlib
           from pathlib import Path
           import re
 
@@ -111,12 +112,29 @@ jobs:
                           missing.append(f'{htm}: missing msgid "{mid}" in {po_file}')
           if missing:
               raise SystemExit('::error::Missing i18n msgids:\n' + '\n'.join(missing))
+
+          def sha8(p):
+              return hashlib.sha256(Path(p).read_bytes()).hexdigest()[:8]
+
+          header = Path('package/diy/luci-theme-argon/luasrc/view/themes/argon/header.htm').read_text(encoding='utf-8')
+          for name in ('css/modern.css', 'js/modern.js'):
+              asset = f'package/diy/luci-theme-argon/htdocs/luci-static/argon/{name}'
+              if f'{Path(asset).name}?v={sha8(asset)}' not in header:
+                  raise SystemExit(f'::error::header.htm 里 {Path(asset).name}?v= 与 {asset} 的 sha256 前 8 位不一致（手改后忘更新防缓存版本号）')
+
+          main = Path('package/diy/luci-app-quickstart/luasrc/view/quickstart/main.htm').read_text(encoding='utf-8')
+          index = 'package/diy/luci-app-quickstart/htdocs/luci-static/quickstart/index.js'
+          if not re.search(rf'index\.js\?v=[^"]*{sha8(index)}"', main):
+              raise SystemExit(f'::error::main.htm 里 index.js?v= 与 {index} 的 sha256 前 8 位不一致（手改后忘更新防缓存版本号）')
+
           print('diy LuCI templates & po msgids OK')
+          print('?v= cache-busting freshness OK')
           PY
 
       - name: Check in-tree LuCI JS syntax
         run: |
-          for f in .github/scripts/argon-modern/modern.js \
+          for f in package/diy/luci-theme-argon/htdocs/luci-static/resources/menu-argon.js \
+                   package/diy/luci-theme-argon/htdocs/luci-static/argon/js/modern.js \
                    package/diy/luci-app-tailscale/htdocs/luci-static/resources/view/tailscale/setting.js \
                    package/diy/luci-app-quickstart/htdocs/luci-static/quickstart/index.js; do
             node --check "$f"

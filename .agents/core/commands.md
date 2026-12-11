@@ -51,8 +51,9 @@ for vdir, pofile in [
             assert f'msgid "{mid}"' in po, f'{htm}: missing msgid "{mid}"'
 PY
 
-# 4. 全局主题覆盖层与树内定制 LuCI JS 语法检查
-node --check .github/scripts/argon-modern/modern.js
+# 4. 树内主题与定制 LuCI JS 语法检查
+node --check package/diy/luci-theme-argon/htdocs/luci-static/argon/js/modern.js
+node --check package/diy/luci-theme-argon/htdocs/luci-static/resources/menu-argon.js
 node --check package/diy/luci-app-tailscale/htdocs/luci-static/resources/view/tailscale/setting.js
 node --check package/diy/luci-app-quickstart/htdocs/luci-static/quickstart/index.js
 ```
