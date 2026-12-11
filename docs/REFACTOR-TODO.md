@@ -7,8 +7,8 @@
 
 ## 一、当前总览（更新于 2026-12-11）
 
-- **当前基线**：分支 `custom-24.10`（含本轮 §七十四 全部 27/27 UI 脚本收口、`pin-app-hub.sh` 合并与 `generate.py` 重构），里程碑 tag `cleanup-20261211`（指向 `20e02dd24d`）
-- **最新已出包固件**：`r69`（`a77a23cacb`，2026-12-10，含 §六十九 系统 14 页统一换皮）；`20e02dd24d` 起的一系列架构瘦身提交均已通过本地回归与 `Fast lint`（run `48694584896`），**待触发一次全量构建（`r70`）验证出包**
+- **当前基线**：分支 `custom-24.10` @ `e5368f8c52`（含 §七十四 全部 27/27 UI 脚本收口、`pin-app-hub.sh` 合并与 `generate.py` 重构），里程碑 tag `cleanup-20261211`（指向 `20e02dd24d`）
+- **最新已出包固件**：`r69`（`a77a23cacb`，2026-12-10，含 §六十九 系统 14 页统一换皮）；`20e02dd24d..e5368f8c52` 全部架构瘦身提交均已通过本地回归与 `Fast lint`（run `48697112723`，16s 全绿），**待触发一次全量构建（`r70`）验证出包**
 - **本轮重构累计收益**：27/27 UI 换皮脚本全部接入 `.github/scripts/ui_skin.py`，`generate.py` 扩展至 23 组（46 份浅/深色预览）同时净减 490 行，`pin-fastnet.sh` + `pin-linkease.sh` 合并为单次克隆 `pin-app-hub.sh`
 - **重构纪律**：优先减少重复代码量、去掉多余防御代码、不写不会出现情况的分支；改 UI 不动 `config-custom.seed`；长构建运行期间禁止推送 `.github/workflows/` 改动
 
@@ -60,7 +60,7 @@
 - **验收**：从 `jjm2473/luci@istoreos-24.10` 拉取 19 个真实上游 JS 文件 + `other_dvalue.htm`，全部通过首次打皮 + 二次幂等 + `node --check`；36 份本地预览 HTML 全数生成并验证含令牌与深色样式；`Fast lint` run `48694584896` 通过。
 
 ### [x] 阶段 5（第二批）：文档体系整理 + 剩余 7 个 UI 脚本收口 + `pin-app-hub.sh` 合并（§七十四）
-- **Commits**：`922c350046`（台账）、`30f79f66a9`（`AGENTS.md` + `.agents/` 目录体系）、以及本轮收口提交
+- **Commits**：`922c350046`（台账）、`30f79f66a9`（`AGENTS.md` + `.agents/` 目录体系）、`e5368f8c52`（27/27 UI 收口 + `pin-app-hub.sh` + `generate.py` 瘦身）
 - **改动内容**：
   - 建立「`AGENTS.md`（纯索引）+ `.agents/{workflow,guardrails,ui-workflow}.md`（AI 规则）+ `docs/`（项目需求/规格/台账/归档）」清晰双层文档体系。
   - `.github/scripts/ui_skin.py` 增补 `status_pill_css()` 与 `ensure_po_entry()`，修复 `patch_m_render()` 幂等判断精准匹配 `data-ui-skin="<skin>"`（杜绝前缀子串误判）。
@@ -80,7 +80,20 @@
 - **前置条件**：将本轮提交推送至 `origin/custom-24.10` 且 `Fast lint` 通过。
 - **验收标准**：`build` → `verify` → `publish` 全绿；下载 `.manifest` 确认 `istoreos-ops 1.2.0`、OpenList `4.2.10`、Tailscale `1.104.1` 齐全；J4125 择机 OTA 后抽查系统/服务页样式与 `istoreos-health` 新巡检项。
 
-### [ ] TODO-2（P2 · 固件体积与 seed 可读性）：`config-custom.seed` 依赖闭包与 D 档瘦身
+### [ ] TODO-2（P1 · 皮肤架构升级）：重构皮肤机制——用全局主题覆写层替代逐页源码补丁
+- **现状与痛点**：27 个 `apply-*.py` 已统一收口至 `ui_skin.py`，但本质仍是在构建期对 27 个上游 JS/HTM 源码做字符串替换（强耦合上游格式）；未覆盖页面与从 iStore 新装的插件仍为原生旧样式；调样式依赖 `docs/preview-ui/generate.py` 假 HTML 预览或 3～4.5 小时冷编。
+- **目标方案**：
+  1. **挂进 `luci-theme-argon` 单点引入（零 seed 变动，推荐与 `patch-argon-menu-search.sh` 合并）**：
+     - 1 份全局 `modern.css`（在 `header.htm` 紧跟 `cascade.css`/`dark.css` 引入，并带内容 SHA256 `?v=<sha8>` 防缓存）：统一设计令牌、亮/暗深色模式、`.cbi-map` / `.cbi-section` / `.cbi-tabmenu` / `.cbi-value` / `table.cbi-section-table` / `.cbi-page-actions` / `#syslog` 全站卡片化，自动覆盖未打补丁页面与 iStore 新装插件；
+     - 1 份轻量 `modern.js`：用 `MutationObserver` 监听 `#maincontent`，自动将顶层 `h2` + `.cbi-map-descr` 包装为白卡头；
+     - **显式排除非标准页面**：通过 `body:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])` 隔离登录页、QuickStart 首页、OpenClash 与 iStore 商店等独立布局页。
+  2. **退场纯样式补丁脚本与假预览**：删除 ~20 个仅做换皮的 `apply-*.py`（含已隐藏菜单的 `apply-mounts.py`）以及 `docs/preview-ui/generate.py`；同步将 `.github/workflows/lint.yml` 的预览步骤改为 `node --check` 校验 `modern.js`，并更新 `.agents/ui-workflow.md`；后续调样式直接 `scp` 覆盖真机 `/www/luci-static/argon/` 静态文件 + 浏览器刷新秒级验证。
+  3. **仅保留真正含交互/结构增强的极少数脚本**：如 `processes`（实时搜索/计数徽章）、`system`（Live 时钟条）、`sshkeys`（算法徽章与指纹凭据卡）、`package-manager`（工具栏重排）、`ttyd`（端口徽章与终端外壳）、`tailscale` / `openlist` / `ddns-go` / `vlmcsd` 等含状态卡或功能逻辑的定制，且复用全局令牌不再重复内联整套基础 CSS。
+- **前置条件**：先完成 `TODO-1`（`r70` 出包验证），落地时在真机逐页验证亮/暗模式，重点用 `body[data-page]` 或精确作用域做好隔离，避免误伤 QuickStart 首页、OpenClash 等自带独立布局的第三方页面。
+- **预期收益**：全站（含商店插件）自动统一现代卡片风；彻底与绝大多数上游 LuCI JS 源码解耦；预计再净减数千行脚本代码；样式调整从 4.5 小时冷编降为秒级热更新。
+- **风险**：中（全局 CSS 边界需在真机充分回归，防止波及非标准 CBI 页面）。
+
+### [ ] TODO-3（P2 · 固件体积与 seed 可读性）：`config-custom.seed` 依赖闭包与 D 档瘦身
 - **现状**：`config-custom.seed` 共 608 行 / 534 个 `=y`（含 205 个 `kmod-*`、46 个 `lib*`、27 个 `perl*`、9 个 `ruby*`），以及 2 条从 r4 起长期未生效的已知死行（`kmod-thermal`、`kmod-xdp-sockets-diag`）。对应归档 §十二 / §十六。
 - **前置条件（必须先做，不可盲删）**：
   1. 在 J4125 上只读执行：`opkg whatdepends ruby git taskd perl lm-sensors-detect` 与 `df -T /mnt/sata1-4`；
@@ -88,13 +101,13 @@
 - **目标**：将 seed 534 项收敛到 ~150 行清晰意图清单，同步在 `docs/SPEC.md` 与 `docs/CUSTOM-TRIMMING.md` 记账。
 - **风险**：中（软依赖不会被 `defconfig` 拉回，必须实测差集与刷机核对）。
 
-### [ ] TODO-3（P2 · 研发迭代效率）：摆脱 4.5 小时全量冷编周期
+### [ ] TODO-4（P2 · 研发迭代效率）：摆脱 4.5 小时全量冷编周期
 - **现状**：每次改几行 CSS/Lua 仍需走 GitHub 托管 runner 全量冷编 3～4.5 小时。
 - **可选方案**（二选一或并用）：
   - **方案 A（推荐）**：在 9400F Ubuntu 主机部署自建 GitHub Actions runner，复用持久化 `build_dir` / `staging_dir` / `ccache`，将增量构建压至 15～30 分钟；
   - **方案 B**：为纯前端/脚本类改动（`package/diy/*` 或换皮产物）提供单独的轻量 `.ipk` 打包验证流程，避免为调样式重编内核与 GCC 工具链。
 
-### [ ] TODO-4（P3 · 低优先级细节整理，顺手做即可）
+### [ ] TODO-5（P3 · 低优先级细节整理，顺手做即可）
 - [ ] **按需同步上游 `istoreos-24.10`**：截至 2026-12-11 上游领先 2 个 `rockchip` 提交（`f0119e44a6`、`45f8da64fc`），对 x86_64 无影响，可等上游出现 x86 / 内核 / base-files 修复时再一并执行 `ff-only` + `rebase`。
-- [ ] **拍板 `apply-mounts.py`**：挂载点菜单已被 `drop-system-mounts.json` 隐藏，确认是继续保留防 URL 直达还是删掉。
+- [ ] **拍板 `apply-mounts.py`**：挂载点菜单已被 `drop-system-mounts.json` 隐藏，可在推进 `TODO-2` 时随纯换皮脚本一并退场。
 - 说明：`build-istoreos.yml` 中 `publish` job 保留 5 行 `awk` 解析 `sha256sums`（不引入额外 checkout 成本，刻意不强行抽象）。
