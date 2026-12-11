@@ -100,8 +100,20 @@
 - **风险**：中（软依赖不会被 `defconfig` 拉回，必须实测差集与刷机核对）。
 
 ### [x] TODO-4（P2 · 研发迭代效率）：零刻 SER8（8745HS / Ubuntu 24.04）自建 Runner 落地
-- **落地方案**：在零刻 SER8（`192.168.100.243`，16 线程 + `/data` 283G NVMe）建立无 `sudo` 权限专用 `builder` 用户，集中部署至 `/data/istoreos-runner/{runner,dl,ccache}`（`ccache` 限额 10G，systemd `Nice=10` 低优先级常驻）；`build-istoreos.yml` 增加 `workflow_dispatch` `runner` 选择（默认 `ser8`，随时可切 `ubuntu-24.04` 兜底），仅 `build` 跑 SER8，其余检查与 `publish` 保留在 GitHub 云端。
-- **待验证**：推送 workflow 后跑一轮 `r71`（SER8 冷编 + `ccache` 预热）记录实际耗时。
+- **Commit**：`1f6836c5f7`
+- **落地方案**：在零刻 SER8（`192.168.100.243`，16 线程 + `/data` 283G NVMe）建立无 `sudo` 权限专用 `builder` 用户，集中部署至 `/data/istoreos-runner/{runner,work,dl,ccache}`（`ccache` 限额 10G，systemd 服务 `actions.runner.xcy960815-istoreos.ser8.service`，配置 `Nice=10` + `IOSchedulingPriority=6` 低优先级常驻）；`build-istoreos.yml` 增加 `workflow_dispatch` `runner` 选择（默认 `ser8`，随时可切 `ubuntu-24.04` 兜底），仅 `build` 跑 SER8，其余检查与 `publish` 保留在 GitHub 云端。
+- **彻底卸载 SER8 Runner（零残留）**：
+  ```bash
+  # 在 SER8 上执行：
+  cd /data/istoreos-runner/runner && sudo ./svc.sh stop && sudo ./svc.sh uninstall
+  sudo rm -rf /etc/systemd/system/actions.runner.xcy960815-istoreos.ser8.service.d
+  sudo systemctl daemon-reload
+  sudo userdel -r builder
+  sudo rm -rf /data/istoreos-runner
+  # 随后在 GitHub 仓库 Settings → Actions → Runners 中点击 Remove 删除 ser8，
+  # 并将 .github/workflows/build-istoreos.yml 的默认 runner 改回 ubuntu-24.04（或触发时手动选）。
+  ```
+- **待验证**：`r71`（run `48724152811`）正在 SER8 执行首次冷编与 `dl`/`ccache` 预热。
 
 ### [ ] TODO-5（P3 · 低优先级细节整理，顺手做即可）
 - [ ] **按需同步上游 `istoreos-24.10`**：截至 2026-12-11 上游领先 2 个 `rockchip` 提交（`f0119e44a6`、`45f8da64fc`），对 x86_64 无影响，可等上游出现 x86 / 内核 / base-files 修复时再一并执行 `ff-only` + `rebase`。
