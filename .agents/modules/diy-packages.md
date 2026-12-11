@@ -13,4 +13,4 @@
 ## 2. 模板与国际化约束
 
 - `.htm` 模板中所有 `<%` 与 `%>` 必须严格成对；输出变量使用 `<%=expr%>` 自动转义。
-- 所有 `<%:msgid%>` 必须在对应 `po/zh-cn/*.po` 中存在对应 `msgid` 条目（由 `lint.yml` 自动拦截）。
+- 所有 `<%:msgid%>` 必须在对应 `po/zh-cn/*.po` 中存在对应 `msgid` 条目（由本地静态检查及 `build-istoreos.yml` 前置 `lint` job 拦截）。

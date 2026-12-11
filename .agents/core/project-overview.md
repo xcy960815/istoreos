@@ -13,10 +13,10 @@
 
 - `config-custom.seed`：分类裁剪意图清单（`=y` 共 167 项，`make defconfig` 展开 549 包）。
 - `feeds.conf.default`：外部 feed 源清单（含第 7 条 `src-git ddnsgo`）。
-- `package/diy/`：树内自研及定制包（`luci-app-ota`、`istoreos-ops`、`luci-app-istoreos-health`、`dkml`、`grub-conf`，及待清理死包 `ntfs3-mount`、`ntfsprogs`）。
+- `package/diy/`：树内自研及定制包（`luci-app-ota`、`istoreos-ops`、`luci-app-istoreos-health`、`dkml`、`grub-conf`）。
 - `target/linux/x86/64/`：目标架构内核与 base-files（目前仅定制 `base-files/lib/upgrade/ota.sh`）。
 - `.github/scripts/`：构建期包固定（`pin-*.sh` + `pins.env` + `lib-pin.sh`）、Argon 全局皮肤覆写层（`argon-modern/`）、交互增强脚本（`apply-*.py` + `ui_skin.py`）、`prepare-tree.sh`、`seed-audit.sh`。
-- `.github/workflows/`：`build-istoreos.yml`（手动触发 5-job 编译校验发布）与 `lint.yml`（push/PR 秒级静态检查）。
+- `.github/workflows/`：仅保留 `build-istoreos.yml`（手动触发 4-job：`lint` → `build` → `verify` → `publish`），日常 `push` 不触发 Actions。
 - `docs/`：`SPEC.md`（现行规格）、`REFACTOR-TODO.md`（重构台账）、`UI-STYLE.md`（UI 设计规范）、`CUSTOM-TRIMMING.md`（历史归档）。
 
 ## 端到端构建与发布链路

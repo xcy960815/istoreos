@@ -7,7 +7,7 @@
 - `.github/scripts/pins.env`：外部预编译包与固定源码 commit/版本/SHA256 的单一事实源，与 `.github/scripts/lib-pin.sh` 配合使用。
 - `.github/scripts/prepare-tree.sh`：`feeds install` 之后、`make defconfig` 之前的唯一构建树准备入口，串联 `vlmcsd` 修复、`pin-*`、UI 补丁、去 Bootstrap 与全量 LuCI JS `node --check`。
 - `.github/scripts/seed-audit.sh`：校验 `config-custom.seed` 所有项都在 `.config` 中生效，已移除白名单兜底，任何未生效行一律硬失败。
-- `.github/workflows/build-istoreos.yml` & `lint.yml`：5-job 构建校验发布流与 push/PR 秒级静态检查。
+- `.github/workflows/build-istoreos.yml`：仅手动触发（`workflow_dispatch`）的 4-job（`lint` → `build` → `verify` → `publish`）检查编译发布流；日常 `push` 不自动触发 Actions。
 
 ## 2. 技术与构建红线
 

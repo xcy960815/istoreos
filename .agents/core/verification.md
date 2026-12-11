@@ -11,7 +11,7 @@
 | Python 补丁脚本 | `compile()` + AST 不可达语句/空 `if` 检查 | 若修改了 `apply-*.py`，须对真实目标 JS 跑首次 + 二次幂等 + `node --check` |
 | 全局皮肤层（`modern.css`/`modern.js`）与注入脚本 | `node --check` + 对真实 `luci-theme-argon` `header.htm` 首次/二次幂等注入 | 视觉与暗黑模式样式变更，如未上 J4125 实机校验须标注“实机 UI 未验证” |
 | `package/diy/` `.htm` 模板与 i18n | `<%` / `%>` 配对校验 + `<%:msgid%>` 与 `po/zh-cn/*.po` 一致性校验 | 改了 Lua/Shell 运维逻辑需过 `sh -n` 或语法检查 |
-| `.github/workflows/*.yml` | `yaml.safe_load` 解析 + 确认当前无长构建运行 | 真实 CI 效果需推送后由 `Fast lint` / `Build iStoreOS trimmed` 验证 |
+| `.github/workflows/*.yml` | `yaml.safe_load` 解析 + 确认当前无长构建运行 | 真实 CI 效果需推送后由 `Build iStoreOS trimmed` 验证 |
 | `config-custom.seed` / `feeds` / 包收编 | 对照 `docs/SPEC.md` 必留与禁恢复清单；全量展开需借助 SER8/CI `defconfig` + `seed-audit.sh` | 本地未跑 `make defconfig` 时，必须声明“依赖闭包与编译未在本地验证” |
 
 ## 禁止绕过规则
