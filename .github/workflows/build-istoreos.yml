@@ -145,11 +145,15 @@ jobs:
         run: |
           cp config-custom.seed .config
           if [ "${{ inputs.runner }}" != "ubuntu-24.04" ]; then
-            sed -i '/^CONFIG_CCACHE/d; /^# CONFIG_CCACHE /d' .config
+            sed -i '/^CONFIG_DEVEL=/d; /^# CONFIG_DEVEL /d; /^CONFIG_CCACHE/d; /^# CONFIG_CCACHE /d' .config
+            echo 'CONFIG_DEVEL=y' >> .config
             echo 'CONFIG_CCACHE=y' >> .config
             echo 'CONFIG_CCACHE_DIR="/data/istoreos-runner/ccache"' >> .config
           fi
           make defconfig
+          if [ "${{ inputs.runner }}" != "ubuntu-24.04" ]; then
+            grep -qx 'CONFIG_CCACHE=y' .config || { echo "::error::CONFIG_CCACHE 未生效"; exit 1; }
+          fi
           # 版本戳 r<run_number>：写 CONFIG_VERSION_CODE → 进 DISTRIB_DESCRIPTION 末尾（§三十七、§四十五）。
           # DISTRIB_REVISION 是 scripts/getver.sh 的 git describe（r0-<sha>），不要拿它当版本号。
           sed -i '/^CONFIG_VERSION_CODE=/d' .config
