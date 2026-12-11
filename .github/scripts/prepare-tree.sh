@@ -22,15 +22,25 @@ patch_vlmcsd_feed_makefile() {
   [ -f "$m" ] || { echo "::error::$m 不存在，third feed 可能改了包名"; exit 1; }
   local v
   v=$(sed -n 's/^PKG_VERSION:=//p' "$m")
-  [[ "$v" == svn* ]] && return 0
-  sed -e 's|^PKG_SOURCE_URL_FILE:=\$(PKG_VERSION)\.tar\.gz$|PKG_SOURCE_URL_FILE:=svn$(PKG_VERSION).tar.gz|' \
-      -e 's|^PKG_BUILD_DIR:=\$(BUILD_DIR)/\$(PKG_NAME)-\$(PKG_VERSION)$|PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-svn$(PKG_VERSION)|' \
-      "$m" > "$m.tmp" && mv "$m.tmp" "$m"
-  grep -qxF 'PKG_SOURCE_URL_FILE:=svn$(PKG_VERSION).tar.gz' "$m" \
-    && grep -qxF 'PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-svn$(PKG_VERSION)' "$m" || {
-    echo "::error::vlmcsd 补丁校验失败，feed 可能已改写法，需要人工复核"
-    exit 1
-  }
+  if [[ "$v" != svn* ]]; then
+    sed -e 's|^PKG_SOURCE_URL_FILE:=\$(PKG_VERSION)\.tar\.gz$|PKG_SOURCE_URL_FILE:=svn$(PKG_VERSION).tar.gz|' \
+        -e 's|^PKG_BUILD_DIR:=\$(BUILD_DIR)/\$(PKG_NAME)-\$(PKG_VERSION)$|PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-svn$(PKG_VERSION)|' \
+        "$m" > "$m.tmp" && mv "$m.tmp" "$m"
+    grep -qxF 'PKG_SOURCE_URL_FILE:=svn$(PKG_VERSION).tar.gz' "$m" \
+      && grep -qxF 'PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-svn$(PKG_VERSION)' "$m" || {
+      echo "::error::vlmcsd 补丁校验失败，feed 可能已改写法，需要人工复核"
+      exit 1
+    }
+  fi
+  # Wind4/vlmcsd GNUmakefile writes -DVLMCSD_COMPILER=\"$(notdir $(CC))\" unquoted;
+  # multi-word CC="ccache ...-gcc" splits on space and breaks gcc -c -o.
+  if ! grep -qF 'TARGET_CC_NOCACHE' "$m"; then
+    sed 's|^MAKE_FLAGS +=|MAKE_FLAGS += CC="$(TARGET_CC_NOCACHE)"|' "$m" > "$m.tmp" && mv "$m.tmp" "$m"
+    grep -qF 'TARGET_CC_NOCACHE' "$m" || {
+      echo "::error::vlmcsd CCACHE 补丁校验失败，feed 可能已改写法，需要人工复核"
+      exit 1
+    }
+  fi
 }
 
 apply_ui_skins() {
