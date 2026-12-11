@@ -6,8 +6,6 @@ CRON_FILE=/etc/crontabs/root
 LINE='17 4 * * * /usr/sbin/istoreos-health >>/var/log/istoreos-health.log 2>&1'
 CFG=/etc/config/istoreos-health
 
-[ -x /usr/sbin/istoreos-health ] || exit 0
-
 # Secrets (tg_token) live in this UCI file — not world-readable.
 if [ -f "$CFG" ]; then
 	chmod 600 "$CFG" 2>/dev/null || true

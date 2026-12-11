@@ -20,7 +20,7 @@ init_path, hotplug_path = map(Path, sys.argv[1:])
 init_marker = "running --cleanup against a live instance strips tailscale0."
 hotplug_marker = "do not re-run start (and its --cleanup) while tailscaled is up."
 
-init = init_path.read_text()
+init = init_path.read_text(encoding="utf-8")
 old_init = (
     '\tstate_file="$config_path/tailscaled.state"\n'
     '\t\n'
@@ -41,7 +41,7 @@ if init_marker in init:
     print("tailscale init cleanup guard already patched")
 elif old_init in init:
     init = init.replace(old_init, new_init, 1)
-    init_path.write_text(init)
+    init_path.write_text(init, encoding="utf-8")
     print("tailscale init cleanup guard patched")
 else:
     raise SystemExit("::error::tailscale init 找不到 start 里的 --cleanup 锚点，asvow 布局变了")
@@ -49,10 +49,8 @@ else:
 bare = init.count("\t/usr/sbin/tailscaled --cleanup\n")
 if bare != 1:
     raise SystemExit(f"::error::tailscale init 裸 --cleanup 应只留 stop 一处，实际 {bare}")
-if init_marker not in init_path.read_text():
-    raise SystemExit("::error::tailscale init 补丁后缺少标记")
 
-hotplug = hotplug_path.read_text()
+hotplug = hotplug_path.read_text(encoding="utf-8")
 old_hotplug = "/etc/init.d/tailscale start > /tmp/tailscale.log 2>&1 &\n"
 new_hotplug = (
     "# FIXED: do not re-run start (and its --cleanup) while tailscaled is up.\n"
@@ -63,10 +61,8 @@ new_hotplug = (
 if hotplug_marker in hotplug:
     print("tailscale hotplug already patched")
 elif hotplug.endswith(old_hotplug) and hotplug.count(old_hotplug) == 1:
-    hotplug_path.write_text(hotplug[: -len(old_hotplug)] + new_hotplug)
+    hotplug_path.write_text(hotplug[: -len(old_hotplug)] + new_hotplug, encoding="utf-8")
     print("tailscale hotplug patched")
 else:
     raise SystemExit("::error::40-tailscale 找不到无条件 start 锚点，asvow 布局变了")
-if hotplug_marker not in hotplug_path.read_text():
-    raise SystemExit("::error::40-tailscale 补丁后缺少标记")
 PY

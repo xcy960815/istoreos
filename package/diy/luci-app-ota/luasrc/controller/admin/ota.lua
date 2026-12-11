@@ -7,7 +7,7 @@ module("luci.controller.admin.ota",package.seeall)
 require "luci.util"
 
 function index()
-  if luci.sys.call("ota >/dev/null 2>&1") ~= 0 then
+  if not nixio.fs.access("/bin/ota", "x") then
     return
   end
 
@@ -22,7 +22,6 @@ end
 
 local function ota_exec(cmd)
   local nixio = require "nixio"
-  local os   = require "os"
   local fs   = require "nixio.fs"
   local rshift  = nixio.bit.rshift
 
@@ -49,15 +48,43 @@ local function ota_exec(cmd)
   lock:lock("ulock")
   lock:close()
 
-  e = e or ""
+  o, e = o or "", e or ""
   if r == 256 and e == "" then
     e = "os.execute failed, is /var/log full or not existed?"
   end
-  return rshift(r, 8), o or "", e or ""
+  -- os.execute 返回 wait 原始状态：被信号杀死时高 8 位为 0，不能当成成功
+  if r % 256 ~= 0 then
+    return 255, o, (e ~= "" and e .. " " or "") .. "ota killed by signal"
+  end
+  return rshift(r, 8), o, e
 end
 
 local function image_supported(image)
   return (os.execute("sysupgrade -T %q >/dev/null" % image) == 0)
+end
+
+local function fork_exec(command)
+	local pid = nixio.fork()
+	if pid > 0 then
+		return
+	elseif pid == 0 then
+		-- change to root dir
+		nixio.chdir("/")
+
+		-- patch stdin, out, err to /dev/null
+		local null = nixio.open("/dev/null", "w+")
+		if null then
+			nixio.dup(null, nixio.stderr)
+			nixio.dup(null, nixio.stdout)
+			nixio.dup(null, nixio.stdin)
+			if null:fileno() > 2 then
+				null:close()
+			end
+		end
+
+		-- replace with target command
+		nixio.exec("/bin/sh", "-c", command)
+	end
 end
 
 function action_ota()
@@ -98,95 +125,34 @@ end
 
 function action_check()
   local r,o,e = ota_exec("ota check")
-  local ret = {
-    code = 500,
-    msg = "Unknown"
-  }
+  local code, msg = 500, e
   if r == 0 or r == 1 or r == 2 then
-    ret.code = r
-    ret.msg = o
-  else
-    ret.code = 500
-    ret.msg = e
+    code, msg = r, o
   end
   luci.http.prepare_content("application/json")
-  luci.http.write_json(ret)
+  luci.http.write_json({ code = code, msg = msg })
 end
 
 function action_download()
-  local r,o,e = ota_exec("ota download")
-  local ret = {
-    code = 500,
-    msg = "Unknown"
-  }
-  if r == 0 then
-    ret.code = 0
-    ret.msg = ""
-  else
-    ret.code = 500
-    ret.msg = e
-  end
+  local r,_,e = ota_exec("ota download")
   luci.http.prepare_content("application/json")
-  luci.http.write_json(ret)
+  luci.http.write_json({ code = (r == 0) and 0 or 500, msg = (r == 0) and "" or e })
 end
 
 function action_progress()
   local r,o,e = ota_exec("ota progress")
-  local ret = {
-    code = 500,
-    msg = "Unknown"
-  }
+  local code, msg = 500, e
   if r == 0 then
-    ret.code = 0
-    ret.msg = "done"
+    code, msg = 0, "done"
   elseif r == 1 or r == 2 or r == 3 or r == 254 then
-    ret.code = r
-    ret.msg = o
-  else
-    ret.code = 500
-    ret.msg = e
+    code, msg = r, o
   end
   luci.http.prepare_content("application/json")
-  luci.http.write_json(ret)
+  luci.http.write_json({ code = code, msg = msg })
 end
 
 function action_cancel()
-  local r,o,e = ota_exec("ota cancel")
-  local ret = {
-    code = 500,
-    msg = "Unknown"
-  }
-  if r == 0 then
-    ret.code = 0
-    ret.msg = "ok"
-  else
-    ret.code = 500
-    ret.msg = e
-  end
+  local r,_,e = ota_exec("ota cancel")
   luci.http.prepare_content("application/json")
-  luci.http.write_json(ret)
-end
-
-function fork_exec(command)
-	local pid = nixio.fork()
-	if pid > 0 then
-		return
-	elseif pid == 0 then
-		-- change to root dir
-		nixio.chdir("/")
-
-		-- patch stdin, out, err to /dev/null
-		local null = nixio.open("/dev/null", "w+")
-		if null then
-			nixio.dup(null, nixio.stderr)
-			nixio.dup(null, nixio.stdout)
-			nixio.dup(null, nixio.stdin)
-			if null:fileno() > 2 then
-				null:close()
-			end
-		end
-
-		-- replace with target command
-		nixio.exec("/bin/sh", "-c", command)
-	end
+  luci.http.write_json({ code = (r == 0) and 0 or 500, msg = (r == 0) and "ok" or e })
 end

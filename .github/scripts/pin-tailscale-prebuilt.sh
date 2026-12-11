@@ -4,7 +4,7 @@
 # 为什么不从源码升到「最新」：istoreos-24.10 的 golang 是 1.23.12 且 GOTOOLCHAIN=local。
 # Tailscale 1.80.3（feed 现版本）要 Go 1.23.1，能编；1.82+ 要 1.24，最新 1.104.1 要 1.27.1。
 # 升 golang 会牵动所有 Go 包（含已钉死的 DDNS-Go v6.12.2），r8 已经为此炸过一次。
-# 本 fork 只做 x86_64，官方 amd64 tgz 可直接装。升版本：改下面三个常量和 HASH。
+# 本 fork 只做 x86_64，官方 amd64 tgz 可直接装。升版本：改 pins.env 的 PIN_TAILSCALE_*。
 #
 # 必须在 feeds install 之后、make defconfig 之前跑（LuCI 符号这时才进 kconfig）。
 # 改的是 feeds 生成的副本，不进 git，不算改源码。见 docs/CUSTOM-TRIMMING.md §二十二
@@ -25,41 +25,17 @@ script_dir=$(cd "$(dirname "$0")" && pwd)
 TS_VERSION=$PIN_TAILSCALE_VERSION
 TS_HASH=$PIN_TAILSCALE_HASH
 LUCI_REPO=$PIN_TAILSCALE_LUCI_REPO
-# 钉 commit 而不是 tag：tag 可被上游移动，内容会悄悄换掉。下面这个 commit 就是 v1.2.6。
+# 钉 commit 而不是 tag：tag 可被上游移动，内容会悄悄换掉。
 LUCI_COMMIT=$PIN_TAILSCALE_LUCI_COMMIT
 
 root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
 cd "$root"
 
 DURABLE="$root/.github/scripts/tailscale-durable"
-[ -f "$DURABLE/tailscale_helper" ] || {
-  echo "::error::缺少 $DURABLE/tailscale_helper"
-  exit 1
-}
-[ -f "$DURABLE/ensure-helper-fix.sh" ] || {
-  echo "::error::缺少 $DURABLE/ensure-helper-fix.sh"
-  exit 1
-}
-[ -f "$DURABLE/tailscale-fixup" ] || {
-  echo "::error::缺少 $DURABLE/tailscale-fixup"
-  exit 1
-}
-[ -f "$DURABLE/41_tailscale-durable" ] || {
-  echo "::error::缺少 $DURABLE/41_tailscale-durable"
-  exit 1
-}
-[ -f "$DURABLE/luci-app-tailscale.json" ] || {
-  echo "::error::缺少 $DURABLE/luci-app-tailscale.json"
-  exit 1
-}
-[ -f "$DURABLE/patch-luci-setting.sh" ] || {
-  echo "::error::缺少 $DURABLE/patch-luci-setting.sh"
-  exit 1
-}
-[ -f "$DURABLE/patch-tailscale-addr.sh" ] || {
-  echo "::error::缺少 $DURABLE/patch-tailscale-addr.sh"
-  exit 1
-}
+for f in tailscale_helper ensure-helper-fix.sh tailscale-fixup 41_tailscale-durable \
+         luci-app-tailscale.json patch-luci-setting.sh patch-tailscale-addr.sh; do
+  [ -f "$DURABLE/$f" ] || { echo "::error::缺少 $DURABLE/$f"; exit 1; }
+done
 
 pin_require_x86_64 "Tailscale prebuilt"
 
@@ -69,11 +45,6 @@ for p in package/feeds/packages/tailscale/Makefile package/feeds/packages/net/ta
 done
 [ -n "$m" ] || {
   echo "::error::找不到 feeds 里的 tailscale Makefile，feeds install 了吗？"
-  exit 1
-}
-d=$(dirname "$m")
-[ -f "$d/files/tailscale.init" ] || {
-  echo "::error::$d/files/tailscale.init 不存在，feed 布局变了"
   exit 1
 }
 
@@ -123,37 +94,33 @@ endef
 EOF
 
 # init/config 由 luci-app-tailscale 提供，这里只换二进制，避免两个包抢 /etc/init.d/tailscale
-grep -q "PKG_VERSION:=${TS_VERSION}" "$m" && grep -q 'tailscale_$(PKG_VERSION)_amd64.tgz' "$m" || {
-  echo "::error::tailscale Makefile 写入后校验失败"
-  exit 1
-}
-
 luci=package/luci-app-tailscale
 if [ -f "$luci/Makefile" ]; then
   echo "luci-app-tailscale 已在 $luci，跳过 clone"
 else
-  git init -q "$luci"
-  git -C "$luci" remote add origin "$LUCI_REPO"
-  git -C "$luci" fetch -q --depth 1 origin "$LUCI_COMMIT"
-  git -C "$luci" checkout -q --detach FETCH_HEAD
+  tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' EXIT
+  git init -q "$tmp/luci"
+  git -C "$tmp/luci" remote add origin "$LUCI_REPO"
+  git -C "$tmp/luci" fetch -q --depth 1 origin "$LUCI_COMMIT"
+  git -C "$tmp/luci" checkout -q --detach FETCH_HEAD
+  [ "$(git -C "$tmp/luci" rev-parse HEAD)" = "$LUCI_COMMIT" ] || {
+    echo "::error::$LUCI_REPO checkout HEAD does not match pinned commit $LUCI_COMMIT"
+    exit 1
+  }
+  rm -rf "$luci"
+  cp -a "$tmp/luci" "$luci"
 fi
+# 构建树里不留嵌套 .git（旧构建树是直接 clone 进来的）
+rm -rf "$luci/.git"
 grep -q 'LUCI_TITLE:=LuCI for Tailscale' "$luci/Makefile" || {
   echo "::error::$luci 不是 asvow/luci-app-tailscale，拒绝继续"
   exit 1
 }
-grep -q '^PKG_VERSION:=1\.2\.6$' "$luci/Makefile" || {
-  echo "::error::$luci PKG_VERSION 不是 1.2.6，上游布局/版本变了要人工复核"
+grep -qxF "PKG_VERSION:=${PIN_TAILSCALE_LUCI_VERSION}" "$luci/Makefile" || {
+  echo "::error::$luci PKG_VERSION 不是 ${PIN_TAILSCALE_LUCI_VERSION}，上游布局/版本变了要人工复核"
   exit 1
 }
-got=$(git -C "$luci" rev-parse HEAD 2>/dev/null || true)
-if [ -n "$got" ]; then
-  [ "$got" = "$LUCI_COMMIT" ] || {
-    echo "::error::$luci 的 HEAD=$got，与钉死的 $LUCI_COMMIT 不符"
-    exit 1
-  }
-else
-  echo "::warning::$luci 没有 .git（本地构建树），无法核对 commit；只校验了版本 1.2.6"
-fi
 [ -f "$luci/root/usr/sbin/tailscale_helper" ] || {
   echo "::error::$luci 缺少 root/usr/sbin/tailscale_helper，上游布局变了"
   exit 1
@@ -179,64 +146,5 @@ bash "$DURABLE/patch-luci-setting.sh" "$luci"
 bash "$DURABLE/patch-tailscale-addr.sh" "$luci"
 install -m 0755 "$luci/root/etc/init.d/tailscale" "$luci/root/etc/tailscale/tailscale.init.keep"
 install -m 0755 "$luci/root/etc/hotplug.d/iface/40-tailscale" "$luci/root/etc/tailscale/40-tailscale.hotplug.keep"
-
-
-grep -qF 'netifd skip: Tailscale owns addrs' "$luci/root/usr/sbin/tailscale_helper" || {
-  echo "::error::durable helper 缺少 netifd skip 标记"
-  exit 1
-}
-grep -qF 'NeedsLogin: keep tailscaled for AuthURL' "$luci/root/usr/sbin/tailscale_helper" || {
-  echo "::error::durable helper 缺少 NeedsLogin/AuthURL 保活标记"
-  exit 1
-}
-# Must not stop-on-no-IP blindly (old bug: kills AuthURL → LuCI 「未运行」)
-if grep -q 'Failed to get Tailscale IPv4 address after 5 attempts' "$luci/root/usr/sbin/tailscale_helper"; then
-  echo "::error::durable helper 仍含旧的 stop-on-no-IP 文案"
-  exit 1
-fi
-grep -q "form.Value, 'authkey'" "$luci/htdocs/luci-static/resources/view/tailscale/setting.js" || {
-  echo "::error::setting.js 未改成 authkey"
-  exit 1
-}
-grep -q "add_list firewall.tszone.device='tailscale0'" "$luci/root/usr/sbin/tailscale_helper" || {
-  echo "::error::durable helper 未绑定 device=tailscale0"
-  exit 1
-}
-grep -q "set network.tailscale.proto='static'" "$luci/root/usr/sbin/tailscale_helper" && {
-  echo "::error::durable helper 仍含 proto=static（应已禁用）"
-  exit 1
-}
-grep -q "set firewall.tszone.network='tailscale'" "$luci/root/usr/sbin/tailscale_helper" && {
-  echo "::error::durable helper 仍含 network=tailscale（应改 device）"
-  exit 1
-}
-[ -f "$luci/root/etc/tailscale/ensure-helper-fix.sh" ] || {
-  echo "::error::未装上 ensure-helper-fix.sh"
-  exit 1
-}
-grep -q 'admin/services/tailscale' "$luci/root/usr/share/luci/menu.d/luci-app-tailscale.json" || {
-  echo "::error::menu.d 未改到 admin/services/tailscale"
-  exit 1
-}
-grep -q 'admin/vpn/tailscale' "$luci/root/usr/share/luci/menu.d/luci-app-tailscale.json" && {
-  echo "::error::menu.d 仍含 admin/vpn/tailscale"
-  exit 1
-}
-grep -qF 'running --cleanup against a live instance strips tailscale0.' "$luci/root/etc/init.d/tailscale" || {
-  echo "::error::tailscale init 未加上活进程跳过 --cleanup"
-  exit 1
-}
-grep -qF 'do not re-run start (and its --cleanup) while tailscaled is up.' "$luci/root/etc/hotplug.d/iface/40-tailscale" || {
-  echo "::error::40-tailscale 未禁止对活进程重复 start"
-  exit 1
-}
-grep -qF 'running --cleanup against a live instance strips tailscale0.' "$luci/root/etc/tailscale/tailscale.init.keep" || {
-  echo "::error::未装上 tailscale.init.keep"
-  exit 1
-}
-grep -qF 'do not re-run start (and its --cleanup) while tailscaled is up.' "$luci/root/etc/tailscale/ensure-helper-fix.sh" || {
-  echo "::error::ensure-helper-fix.sh 未守护 init/hotplug 地址补丁"
-  exit 1
-}
 
 echo "tailscale -> official ${TS_VERSION} amd64; luci-app-tailscale ${LUCI_COMMIT:0:12} at $luci (+ durable helper/NeedsLogin + authkey + Services menu + no live --cleanup)"

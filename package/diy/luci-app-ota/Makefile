@@ -1,8 +1,7 @@
-
 include $(TOPDIR)/rules.mk
 
 LUCI_TITLE:=LuCI for OTA upgrade (GitHub Releases)
-LUCI_DEPENDS:=+curl +jsonfilter
+LUCI_DEPENDS:=+curl +jsonfilter +luci-compat
 LUCI_PKGARCH:=all
 PKG_VERSION:=2.0.0
 PKG_RELEASE:=8

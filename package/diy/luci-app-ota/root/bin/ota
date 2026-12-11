@@ -57,14 +57,7 @@ current_tag() {
 	desc=$(grep 'DISTRIB_DESCRIPTION=' /etc/openwrt_release 2>/dev/null | sed -E "s/.*'(.+)'.*/\1/")
 	# 只认行尾的 rNN；r0-<sha> 这种带后缀的不算
 	tag=$(printf '%s\n' "$desc" | sed -nE 's/.*[[:space:]](r[0-9]+)$/\1/p')
-	if [ -n "$tag" ]; then
-		echo "$tag"; return 0
-	fi
-	if [ -f /etc/istoreos-trim-release ]; then
-		tr -d ' \n' </etc/istoreos-trim-release
-		return 0
-	fi
-	echo ""
+	echo "$tag"
 }
 
 # 最小 HTML 转义，meta 里的文件名/链接都来自 GitHub API
@@ -83,7 +76,7 @@ tag_num() {
 # BROWSER_URL=https://github.com/.../download/...
 # HTML_URL=https://github.com/.../releases/tag/r33
 fetch_latest_meta() {
-	local json tag asset sum sums_url browser html line name
+	local json tag asset sum sums_url browser html tmp name
 	json=$STATE_DIR/release.json
 	# GitHub API (jsonfilter is in seed)
 	if ! fcurl -o "$json" \
@@ -100,15 +93,20 @@ fetch_latest_meta() {
 	# Prefer CI-uploaded ota.meta if present
 	browser=$(jsonfilter -i "$json" -e "@.assets[@.name='ota.meta'].browser_download_url" 2>/dev/null)
 	if [ -n "$browser" ]; then
-		if fcurl -o "$META" "$browser"; then
-			if grep -qE '^TAG=r[0-9]+$' "$META" \
-				&& grep -qE '^SHA256=[0-9a-fA-F]{64}$' "$META" \
-				&& grep -q '^ASSET=.\+' "$META" \
-				&& grep -q "^BROWSER_URL=https://github\.com/${owner}/${repo}/releases/" "$META"; then
-				echo "HTML_URL=$html" >>"$META"
-				return 0
-			fi
+		# 未校验的内容绝不落到 $META：先下到同一 tmpfs 的临时文件，全部通过后再 mv
+		tmp=$(mktemp "$STATE_DIR/ota.meta.XXXXXX")
+		if fcurl -o "$tmp" "$browser" \
+			&& grep -qE '^TAG=r[0-9]+$' "$tmp" \
+			&& grep -qE '^SHA256=[0-9a-fA-F]{64}$' "$tmp" \
+			&& grep -qE '^ASSET=.+' "$tmp" \
+			&& grep -q "^BROWSER_URL=https://github\.com/${owner}/${repo}/releases/" "$tmp" \
+			&& asset=$(grep '^ASSET=' "$tmp" | cut -d= -f2-) \
+			&& [ "${asset%"$asset_suffix"}" != "$asset" ]; then
+			echo "HTML_URL=$html" >>"$tmp"
+			mv "$tmp" "$META"
+			return 0
 		fi
+		rm -f "$tmp"
 	fi
 
 	# Pick asset by suffix; get sha256sums asset
@@ -141,8 +139,9 @@ fetch_latest_meta() {
 			if (name == f) { print $1; exit }
 		}
 	' "$SHA256SUMS")
-	[ -n "$sum" ] && [ "${#sum}" -ge 64 ] || {
-		echo "SHA256 for $asset not found in sha256sums" >&2
+	printf '%s\n' "$sum" | grep -qE '^[0-9a-fA-F]{64}$' \
+		&& case "$browser" in "https://github.com/${owner}/${repo}/releases/"*) true ;; *) false ;; esac || {
+		echo "No valid SHA256/URL for $asset in release" >&2
 		return 255
 	}
 	cat >"$META" <<EOF
@@ -192,9 +191,6 @@ prepare_check() {
 			latest=1
 		fi
 	fi
-	# Also emit koolcenter-shaped "latest" header lines for LuCI HTML (title uses first <pre> block from check)
-	# Stock UI prepends sed of ota.latest; we put summary in ota.log already.
-	printf '[%s](%s)\n\nSHA256: %s\n' "$(meta_get TAG)" "$(meta_get ASSET)" "$(meta_get SHA256)" >"$STATE_DIR/ota.latest"
 	echo "$latest" >"$STATE_DIR/check.status"
 	return "$latest"
 }
@@ -212,12 +208,6 @@ do_check() {
 	else
 		echo "lock failed!" >&2
 		return 255
-	fi
-	if [ "$ret" -eq 0 -o "$ret" -eq 2 ]; then
-		echo "<pre>"
-		sed -E '1 s/^\[.*\]\((.+)\)\s*$/\1/' "$STATE_DIR/ota.latest" 2>/dev/null
-		echo "</pre>"
-		echo "<br><h2>更新信息:</h2>"
 	fi
 	[ "$ret" -eq 0 -o "$ret" -eq 1 -o "$ret" -eq 2 ] && cat "$STATE_DIR/ota.log"
 	return $ret
@@ -290,7 +280,7 @@ download() {
 	# Soft pre-OTA backup after verified download (istoreos-ops). Never fail the download.
 	if [ -x /usr/sbin/istoreos-bak ]; then
 		/usr/sbin/istoreos-bak backup --reason=ota-download >/tmp/istoreos-bak-ota.out 2>/tmp/istoreos-bak-ota.err \
-			|| echo "istoreos-bak soft-fail (disk full?) — OTA download still OK" >>"$STATE_DIR/ota.log"
+			|| logger -t ota "istoreos-bak soft-fail (disk full?) — OTA download still OK"
 	fi
 	return 0
 }
@@ -360,7 +350,6 @@ usage() {
 
 ota_init || exit 255
 
-# Bare "ota" must exit 0 so LuCI menu appears (controller probes this).
 case $action in
 	"" )
 		usage

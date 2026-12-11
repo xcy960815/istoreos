@@ -4,8 +4,8 @@ msgstr "Content-Type: text/plain; charset=UTF-8\n"
 msgid "Health Check"
 msgstr "健康巡检"
 
-msgid "Daily health inspection (Tailscale / firewall / durable helper / DNS). Optional Telegram notify. Bot token is stored in /etc/config/istoreos-health (mode 600) and is never written to health logs."
-msgstr "每日健康巡检（Tailscale / 防火墙 / 耐久 helper / DNS）。可选 Telegram 通知。Bot token 保存在 /etc/config/istoreos-health（权限 600），不会写入巡检日志。"
+msgid "Daily health inspection (Tailscale / firewall / durable helper / DNS / OpenList / quickstart-trafficd). Optional Telegram notify. Bot token is stored in /etc/config/istoreos-health (mode 600) and is never written to health logs."
+msgstr "每日健康巡检（Tailscale / 防火墙 / 耐久 helper / DNS / OpenList / quickstart-trafficd）。可选 Telegram 通知。Bot token 保存在 /etc/config/istoreos-health（权限 600），不会写入巡检日志。"
 
 msgid "Notification"
 msgstr "通知"

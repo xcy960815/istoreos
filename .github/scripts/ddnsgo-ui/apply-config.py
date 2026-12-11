@@ -3,22 +3,13 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from ui_skin import css_to_js, ensure_po_entry
-
-
-def build_css() -> list[str]:
-    return [
-        ".ddnsgo-pid { margin-left:8px; padding:4px 8px; border-radius:6px; background:var(--ui-soft); font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; color:var(--ui-muted); }",
-        "#control_status { margin:0; min-height:1.5em; display:inline-flex; align-items:center; flex-wrap:wrap; gap:4px; font-size:13px; color:var(--ui-muted); }",
-        ".ddnsgo-note { margin:0 0 12px; font-size:12px; color:var(--ui-muted); text-align:right; font-style:italic; }",
-        ".ddnsgo-note a { color:var(--ui-muted); text-decoration:none; }",
-    ]
+from ui_skin import ensure_po_entry
 
 
 if __name__ == "__main__":
     p = Path(sys.argv[1])
     t = p.read_text(encoding="utf-8")
-    if "'data-ui-skin': 'ddnsgo-config'" in t:
+    if "'ddnsgo-note'" in t:
         print("SKIP  ddns-go config.js: already skinned")
         raise SystemExit(0)
 
@@ -70,8 +61,7 @@ if __name__ == "__main__":
                 ])
             ]);"""
     new_bar = (
-        "            return E('div', { class: 'ui-status-wrap' }, [\n"
-        "                E('style', { 'data-ui-skin': 'ddnsgo-config' }, [ '' +\n" + css_to_js(build_css()) + " ]),\n"
+        "            return E('div', { id: 'cbi-ddnsgo-status', class: 'ui-status-wrap' }, [\n"
         "                E('div', { class: 'cbi-section', id: 'status_bar' }, [\n"
         "                    E('div', { class: 'ui-status-card' }, [ E('div', { class: 'ui-status-row' }, [ E('span', { class: 'ui-status-label' }, _('Service status')), statusView ]) ]),\n"
         "                    E('div', { 'class': 'ddnsgo-note' }, [ E('span', {}, [ _('© github '), E('a', { 'href': 'https://github.com/sirpdboy', 'target': '_blank' }, 'by sirpdboy') ]) ])\n"

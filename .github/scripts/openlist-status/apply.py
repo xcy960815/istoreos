@@ -46,7 +46,7 @@ if __name__ == "__main__":
     new_bar = (
         "return E('div', { id: 'cbi-openlist-status', class: 'ui-status-wrap' }, [\n"
         "\t\t\t\tE('div', { class: 'cbi-section', id: 'status_bar' }, [\n"
-        "\t\t\t\t\tE('div', { class: 'ui-status-card' }, [ E('div', { class: 'ui-status-row' }, [ E('span', { class: 'ui-status-label' }, _('Service status')), E('p', { id: 'service_status', style: 'margin:0;display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px' }, _('Collecting data...')) ]) ])\n"
+        "\t\t\t\t\tE('div', { class: 'ui-status-card' }, [ E('div', { class: 'ui-status-row' }, [ E('span', { class: 'ui-status-label' }, _('Service status')), E('p', { id: 'service_status', class: 'ui-status-value' }, _('Collecting data...')) ]) ])\n"
         "\t\t\t\t])\n\t\t\t]);"
     )
     p.write_text(t[: m.start()] + new_bar + t[m.end() :], encoding="utf-8")

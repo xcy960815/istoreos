@@ -34,7 +34,6 @@ grub_concat_cmdlines() {
 }
 
 start() {
-	local enabled cmdline
 	config_load grub
 	[ -e /etc/grub.cfg.d/01-iommu.cfg ] && grub_iommu_conf
 	CUSTOM_CMDLINE=""

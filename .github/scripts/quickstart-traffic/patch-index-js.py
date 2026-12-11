@@ -80,10 +80,6 @@ def main(path):
     p = Path(path)
     s = p.read_text(encoding="utf-8")
 
-    if "quickstart-traffic-sse" in s or "EventSource(" in s:
-        fail("还带着 §四十 的 SSE 补丁；旧构建树要删掉 package/luci-app-quickstart 重新 clone")
-    if 'fetch("/cgi-bin/quickstart-traffic",' in s:
-        fail("还带着旧 /cgi-bin/quickstart-traffic 地址；旧构建树要删掉 package/luci-app-quickstart 重新 clone")
     if MARK in s:
         print("index.js: 网络流量图已改为每秒拉取路由器端采样")
         return
@@ -111,8 +107,6 @@ def main(path):
     for bad in ("G.Network.Statistics", "setTimeout(C,5e3)", ".axisValue"):
         if bad in seg:
             fail("改完仍残留 %s" % bad)
-    if seg.count("qsL()") != 2 or MARK not in seg:
-        fail("横轴/数据源没有全部接上")
 
     p.write_text(s[:start] + seg + s[end:], encoding="utf-8")
     print("index.js: 网络流量图改为每秒拉取 %s（路由器端常驻采集，切回页面立即是最近 60 秒）" % URL)

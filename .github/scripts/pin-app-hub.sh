@@ -65,15 +65,15 @@ expected_hashes = {
     "linkease-common-bin": "608806ab0b2983c3abb9c55783673d74533fd56783327354faa246192909a78c",
 }
 for name, ver in expected_versions.items():
-    if ver not in (stage / name / "Makefile").read_text().splitlines():
+    if ver not in (stage / name / "Makefile").read_text(encoding="utf-8").splitlines():
         raise SystemExit(f"::error::{name} version differs from reviewed source")
 for name, h in expected_hashes.items():
-    if f"PKG_HASH:={h}" not in (stage / name / "Makefile").read_text():
+    if f"PKG_HASH:={h}" not in (stage / name / "Makefile").read_text(encoding="utf-8"):
         raise SystemExit(f"::error::{name} prebuilt hash differs from reviewed source")
 
 # --- 2) FastNet: strip automatic WAN TCP/3200 rule & bump revisions ---
 fn_uci = stage / "fastnet/files/fastnet.uci-default"
-fn_text = fn_uci.read_text()
+fn_text = fn_uci.read_text(encoding="utf-8")
 wan_rule = (
     "\tdelete firewall.fastnet\n"
     "\tset firewall.fastnet=rule\n"
@@ -89,27 +89,33 @@ if fn_text.count(wan_rule) != 1:
 fn_text = fn_text.replace(wan_rule, "", 1)
 if "firewall." in fn_text:
     raise SystemExit("::error::unexpected firewall changes remain in FastNet defaults")
-fn_uci.write_text(fn_text)
+fn_uci.write_text(fn_text, encoding="utf-8")
 
-if "option listen '127.0.0.1:19290'" not in (stage / "linkease-app-entry/files/linkease-app-entry.config").read_text():
+if "option listen '127.0.0.1:19290'" not in (stage / "linkease-app-entry/files/linkease-app-entry.config").read_text(encoding="utf-8"):
     raise SystemExit("::error::application entry no longer listens on loopback")
 
 # --- 3) Classic LinkEase: strip automatic WAN TCP/8897 rule, check defaults, add zh po ---
 le_fw = stage / "linkease-common-bin/files/linkease-fw.uci-default"
-le_fw_text = le_fw.read_text()
+le_fw_text = le_fw.read_text(encoding="utf-8")
 if 'set firewall.linkease.dest_port="8897"' not in le_fw_text or 'set firewall.linkease.src="wan"' not in le_fw_text:
     raise SystemExit("::error::LinkEase firewall defaults changed")
-le_fw.write_text("#!/bin/sh\n# No automatic WAN rule; preserve existing user firewall configuration.\nexit 0\n")
+le_fw.write_text("#!/bin/sh\n# No automatic WAN rule; preserve existing user firewall configuration.\nexit 0\n", encoding="utf-8")
 
-le_cfg = (stage / "linkease/files/linkease.config").read_text()
+le_cfg = (stage / "linkease/files/linkease.config").read_text(encoding="utf-8")
 if "option enabled '1'" not in le_cfg or "option allowPublic '0'" not in le_cfg:
     raise SystemExit("::error::LinkEase activation/public defaults changed")
 
-msg = "LinkEase Full is enabled. Please disable LinkEase Full before starting LinkEase."
-trans = "LinkEase Full 已启用，请先停用后再启动易有云。"
 for po in (stage / "luci-app-linkease/po").glob("*/linkease.po"):
-    if po.parent.name in ("zh-cn", "zh_Hans") and f'msgid "{msg}"' not in po.read_text():
-        po.write_text(po.read_text() + f'\nmsgid "{msg}"\nmsgstr "{trans}"\n')
+    if po.parent.name not in ("zh-cn", "zh_Hans"):
+        continue
+    text = po.read_text(encoding="utf-8")
+    for msg, trans in (
+        ("LinkEase Full is enabled. Please disable LinkEase Full before starting LinkEase.", "LinkEase Full 已启用，请先停用后再启动易有云。"),
+        ("Global settings", "全局设置"),
+    ):
+        if f'msgid "{msg}"' not in text:
+            text += f'\nmsgid "{msg}"\nmsgstr "{trans}"\n'
+    po.write_text(text, encoding="utf-8")
 
 # --- 4) Bump local package revisions to distinguish from unmodified store builds ---
 for rel, old, new in (
@@ -120,10 +126,10 @@ for rel, old, new in (
     ("luci-app-linkease/Makefile", "PKG_VERSION:=2.1.70-r4\n", "PKG_VERSION:=2.1.70-r5\n"),
 ):
     mp = stage / rel
-    mt = mp.read_text()
+    mt = mp.read_text(encoding="utf-8")
     if mt.count(old) != 1:
         raise SystemExit(f"::error::{rel} revision anchor changed")
-    mp.write_text(mt.replace(old, new, 1))
+    mp.write_text(mt.replace(old, new, 1), encoding="utf-8")
 PY
 
 # Bake reviewed status skins directly into LuCI packages
@@ -150,4 +156,4 @@ for name in "${names[@]}"; do
   rm -rf "package/$name"
   cp -a "$tmp/stage/$name" "package/$name"
 done
-echo "FastNet 0.8.9 + classic LinkEase 1.7.6 pinned from app-hub@${SOURCE_COMMIT:0:12}; no automatic WAN rules"
+echo "FastNet + classic LinkEase pinned from app-hub@${SOURCE_COMMIT:0:12}; no automatic WAN rules"

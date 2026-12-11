@@ -55,12 +55,13 @@ start_service() {
 	config_get_bool use_https config use_https 0
 	config_get cert_cer config cert_cer
 	config_get cert_key config cert_key
+	if [ "$enable" != 1 ]; then sync_firewall; return 0; fi
 	case "$listen_port" in ''|*[!0-9]*) return 1 ;; esac
 	[ "$listen_port" -ge 1 ] && [ "$listen_port" -le 65535 ] || return 1
-	if [ "$enable" != 1 ]; then sync_firewall; return 0; fi
 	[ -n "$root_dir" ] || return 1
 	if [ "$use_https" = 1 ] && { [ ! -f "$cert_cer" ] || [ ! -f "$cert_key" ]; }; then
 		logger -t gowebdav 'HTTPS certificate/key missing; refusing HTTP fallback'
+		enable=0; sync_firewall
 		return 1
 	fi
 	mkdir -p "$root_dir" || return 1

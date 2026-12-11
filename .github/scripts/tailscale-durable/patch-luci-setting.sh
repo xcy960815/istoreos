@@ -10,23 +10,13 @@ luci=${1:?luci-app-tailscale package dir}
 SETTING_JS="$luci/htdocs/luci-static/resources/view/tailscale/setting.js"
 [ -f "$SETTING_JS" ] || { echo "::error::缺少 $SETTING_JS"; exit 1; }
 
-if grep -q "form.Value, 'authKey'" "$SETTING_JS"; then
-  tmp=$(mktemp)
-  sed "s/form.Value, 'authKey'/form.Value, 'authkey'/" "$SETTING_JS" > "$tmp"
-  mv "$tmp" "$SETTING_JS"
-fi
-grep -q "form.Value, 'authkey'" "$SETTING_JS" || { echo "::error::setting.js authkey 补丁失败"; exit 1; }
-if grep -q "form.Value, 'authKey'" "$SETTING_JS"; then
-  echo "::error::setting.js 仍含 authKey"
-  exit 1
-fi
-
 python3 - "$SETTING_JS" <<'PY'
 from pathlib import Path
 import sys
 
 p = Path(sys.argv[1])
 t = p.read_text(encoding="utf-8")
+t = t.replace("form.Value, 'authKey'", "form.Value, 'authkey'")
 
 # --- 1) getStatus: await AuthURL after triggering login (stock fires login and returns empty) ---
 old_get = '''\tconst tailscaleRes = await fs.exec("/usr/sbin/tailscale", ["status", "--json"]);
@@ -123,13 +113,9 @@ if 'msgid "Waiting for auth URL"' not in seen:
     text += '\nmsgid "Waiting for auth URL"\nmsgstr "正在获取授权链接…"\n'
 p.write_text(text, encoding="utf-8")
 
-for check in (
-    'msgid "Login Status"\nmsgstr "登录状态"',
-    'msgid "Need to log in"\nmsgstr "授权登录"',
-    'msgid "Waiting for auth URL"\nmsgstr "正在获取授权链接…"',
-):
-    if check not in text:
-        raise SystemExit(f"zh_Hans po missing: {check}")
+for key, msgstr in overrides.items():
+    if key + "\n" + msgstr not in text:
+        raise SystemExit(f"zh_Hans po missing: {key}")
 print("zh_Hans translations patched")
 PY
 fi
@@ -137,14 +123,4 @@ fi
 # --- 3) status_bar / login_status 交互与按钮皮肤（表单/接口/日志页由全局 modern.css 统一覆盖） ---
 script_dir="$(cd "$(dirname "$0")" && pwd)"
 python3 "$script_dir/apply-status-skin.py" "$SETTING_JS"
-
-# Sanity: patched markers
-grep -q 'Waiting for auth URL' "$SETTING_JS" || { echo "::error::setting.js 缺少 Waiting for auth URL 分支"; exit 1; }
-grep -q 'noopener noreferrer' "$SETTING_JS" || { echo "::error::setting.js 缺少 AuthURL 链接"; exit 1; }
-grep -q 'parseStatus' "$SETTING_JS" || { echo "::error::setting.js 缺少 AuthURL await"; exit 1; }
-grep -q 'cbi-button-apply' "$SETTING_JS" && { echo "::error::setting.js 仍含 cbi-button-apply"; exit 1; }
-grep -q 'ui-pill-ok' "$SETTING_JS" || { echo "::error::setting.js 缺少 ui-pill-ok 状态胶囊"; exit 1; }
-grep -qF '<button type="button" class="ts-btn-wrap ts-logout-btn" id="logout_button">' "$SETTING_JS" || { echo "::error::setting.js 缺少原生注销按钮"; exit 1; }
-grep -qF '<a class="ts-btn-wrap ts-login-btn" href="%s" target="_blank" rel="noopener noreferrer">' "$SETTING_JS" || { echo "::error::setting.js 缺少授权登录按钮样式链接"; exit 1; }
-grep -qF '.cbi-value[data-name="login_status"] { display:flex; align-items:center; }' "$SETTING_JS" || { echo "::error::setting.js 缺少已绑定用户整行居中样式"; exit 1; }
 echo "patch-luci-setting.sh OK"

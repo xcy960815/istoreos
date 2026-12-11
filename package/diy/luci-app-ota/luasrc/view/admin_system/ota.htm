@@ -11,17 +11,6 @@
 -%>
 <div class="cbi-map" id="cbi-ota">
 	<style>
-	#cbi-ota {
-		--ota-accent: #5e72e4;
-		--ota-accent-2: #825ee4;
-		--ota-ok: #2dce89;
-		--ota-warn: #fb6340;
-		--ota-border: #e9ecef;
-		--ota-muted: #8898aa;
-		--ota-text: #32325d;
-		--ota-card: #fff;
-		--ota-soft: #f7f9fc;
-	}
 	/* Argon 的 .cbi-section 自己也是白卡片，别再套一层 */
 	#cbi-ota.cbi-section,
 	#cbi-ota .cbi-section {
@@ -31,43 +20,26 @@
 		box-shadow: none;
 		margin: 0;
 	}
-	/* 跟随 Argon 深色模式（body[theme] 由主题 header 输出；normal 跟随系统） */
-	body[theme="dark"] #cbi-ota {
-		--ota-border: #3a3a3d;
-		--ota-muted: #9aa2ad;
-		--ota-text: #d7dae0;
-		--ota-card: #232324;
-		--ota-soft: #2b2b2d;
-	}
-	@media (prefers-color-scheme: dark) {
-		body[theme="normal"] #cbi-ota {
-			--ota-border: #3a3a3d;
-			--ota-muted: #9aa2ad;
-			--ota-text: #d7dae0;
-			--ota-card: #232324;
-			--ota-soft: #2b2b2d;
-		}
-	}
 	#cbi-ota .ota-head {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		flex-wrap: wrap;
 		gap: 12px 20px;
-		background: var(--ota-card);
-		border: 1px solid var(--ota-border);
+		background: var(--ui-card);
+		border: 1px solid var(--ui-border);
 		border-radius: 12px;
-		box-shadow: 0 2px 12px rgba(50, 50, 93, .06);
+		box-shadow: var(--ui-shadow);
 		padding: 18px 24px;
 		margin: 0 0 16px;
 	}
 	#cbi-ota .ota-head-left { min-width: 0; }
 	#cbi-ota .ota-head-right { max-width: 560px; }
 	#cbi-ota .ota-card {
-		background: var(--ota-card);
-		border: 1px solid var(--ota-border);
+		background: var(--ui-card);
+		border: 1px solid var(--ui-border);
 		border-radius: 12px;
-		box-shadow: 0 2px 12px rgba(50, 50, 93, .06);
+		box-shadow: var(--ui-shadow);
 		padding: 22px 26px;
 		margin: 0 0 16px;
 	}
@@ -82,14 +54,14 @@
 		font-size: 18px;
 		font-weight: 600;
 		line-height: 1.3;
-		color: var(--ota-text);
+		color: var(--ui-text);
 	}
 	#cbi-ota .ota-sub {
 		margin: 0;
 		padding: 0;
 		font-size: 13px;
 		line-height: 1.5;
-		color: var(--ota-muted);
+		color: var(--ui-muted);
 		text-align: right;
 	}
 	@media (max-width: 768px) { #cbi-ota .ota-sub { text-align: left; } }
@@ -100,12 +72,12 @@
 		margin: 8px 0 0;
 		padding: 3px 10px;
 		border-radius: 999px;
-		background: var(--ota-soft);
-		border: 1px solid var(--ota-border);
+		background: var(--ui-soft);
+		border: 1px solid var(--ui-border);
 		font-size: 12px;
-		color: var(--ota-muted);
+		color: var(--ui-muted);
 	}
-	#cbi-ota .ota-cur b { color: var(--ota-text); font-weight: 600; }
+	#cbi-ota .ota-cur b { color: var(--ui-text); font-weight: 600; }
 
 	#cbi-ota .ota-state { margin-top: 0; }
 	#cbi-ota .ota-empty {
@@ -123,8 +95,8 @@
 		height: 44px;
 		margin-bottom: 12px;
 		border-radius: 50%;
-		background: var(--ota-soft);
-		color: var(--ota-accent);
+		background: var(--ui-soft);
+		color: var(--ui-accent);
 		font-size: 22px;
 		line-height: 1;
 	}
@@ -132,7 +104,7 @@
 		min-height: 0;
 		margin-bottom: 10px;
 		font-size: 13px;
-		color: var(--ota-muted);
+		color: var(--ui-muted);
 	}
 	#cbi-ota .ota-feedback:empty { display: none; }
 	#cbi-ota .ota-btn {
@@ -149,7 +121,7 @@
 	#cbi-ota .ota-step {
 		margin-top: 10px;
 		font-size: 12px;
-		color: var(--ota-muted);
+		color: var(--ui-muted);
 	}
 
 	#cbi-ota .ota-row {
@@ -160,7 +132,7 @@
 		flex-wrap: wrap;
 		padding: 14px 16px;
 		border-radius: 10px;
-		background: var(--ota-soft);
+		background: var(--ui-soft);
 	}
 	#cbi-ota .ota-row-top { align-items: flex-start; }
 	#cbi-ota .ota-row-main {
@@ -169,21 +141,21 @@
 		gap: 10px;
 		min-width: 0;
 	}
-	#cbi-ota .ota-row-title { font-weight: 600; color: var(--ota-text); }
+	#cbi-ota .ota-row-title { font-weight: 600; color: var(--ui-text); }
 	#cbi-ota .ota-dot {
 		flex: 0 0 auto;
 		width: 10px;
 		height: 10px;
 		border-radius: 50%;
 	}
-	#cbi-ota .ota-dot-new { background: var(--ota-warn); box-shadow: 0 0 0 4px rgba(251, 99, 64, .12); }
-	#cbi-ota .ota-dot-ok { background: var(--ota-ok); box-shadow: 0 0 0 4px rgba(45, 206, 137, .12); }
+	#cbi-ota .ota-dot-new { background: var(--ui-warn); box-shadow: 0 0 0 4px rgba(251, 99, 64, .12); }
+	#cbi-ota .ota-dot-ok { background: var(--ui-ok); box-shadow: 0 0 0 4px rgba(45, 206, 137, .12); }
 	#cbi-ota .ota-spinner {
 		flex: 0 0 auto;
 		width: 14px;
 		height: 14px;
 		border: 2px solid rgba(94, 114, 228, .25);
-		border-top-color: var(--ota-accent);
+		border-top-color: var(--ui-accent);
 		border-radius: 50%;
 		animation: ota-spin .8s linear infinite;
 	}
@@ -194,12 +166,12 @@
 		border: 0;
 		border-radius: 6px;
 		background: none;
-		color: var(--ota-warn);
+		color: var(--ui-warn);
 		font-size: 13px;
 		cursor: pointer;
 	}
 	#cbi-ota .ota-linkbtn:hover { background: rgba(251, 99, 64, .08); }
-	#cbi-ota .ota-linkbtn:disabled { background: none; color: var(--ota-muted); cursor: not-allowed; }
+	#cbi-ota .ota-linkbtn:disabled { background: none; color: var(--ui-muted); cursor: not-allowed; }
 
 	#cbi-ota .ota-progress { margin-top: 12px; }
 	#cbi-ota progress {
@@ -208,20 +180,20 @@
 		height: 10px;
 		border: 0;
 		border-radius: 999px;
-		background: var(--ota-border);
+		background: var(--ui-border);
 		overflow: hidden;
 		-webkit-appearance: none;
 		appearance: none;
 	}
-	#cbi-ota progress::-webkit-progress-bar { background: var(--ota-border); border-radius: 999px; }
+	#cbi-ota progress::-webkit-progress-bar { background: var(--ui-border); border-radius: 999px; }
 	#cbi-ota progress::-webkit-progress-value {
 		border-radius: 999px;
-		background: linear-gradient(90deg, var(--ota-accent), var(--ota-accent-2));
+		background: linear-gradient(90deg, var(--ui-accent), #825ee4);
 		transition: width .3s ease;
 	}
 	#cbi-ota progress::-moz-progress-bar {
 		border-radius: 999px;
-		background: linear-gradient(90deg, var(--ota-accent), var(--ota-accent-2));
+		background: linear-gradient(90deg, var(--ui-accent), #825ee4);
 	}
 
 	#cbi-ota .ota-ok {
@@ -239,13 +211,13 @@
 		gap: 10px;
 		margin-top: 14px;
 		font-size: 14px;
-		color: var(--ota-text);
+		color: var(--ui-text);
 		cursor: pointer;
 	}
 	#cbi-ota .ota-check input {
 		width: 16px;
 		height: 16px;
-		accent-color: var(--ota-accent);
+		accent-color: var(--ui-accent);
 	}
 	#cbi-ota .ota-actions {
 		display: flex;
@@ -260,12 +232,12 @@
 		margin-bottom: 12px;
 		font-size: 15px;
 		font-weight: 600;
-		color: var(--ota-text);
+		color: var(--ui-text);
 	}
 	#cbi-ota .ota-meta {
 		display: flex;
 		flex-direction: column;
-		border: 1px solid var(--ota-border);
+		border: 1px solid var(--ui-border);
 		border-radius: 10px;
 		overflow: hidden;
 	}
@@ -273,16 +245,16 @@
 		display: flex;
 		gap: 16px;
 		padding: 10px 14px;
-		border-top: 1px solid var(--ota-border);
+		border-top: 1px solid var(--ui-border);
 		font-size: 13px;
 	}
 	#cbi-ota .ota-meta-row:first-child { border-top: 0; }
-	#cbi-ota .ota-meta-k { flex: 0 0 92px; color: var(--ota-muted); }
-	#cbi-ota .ota-meta-v { flex: 1 1 auto; min-width: 0; color: var(--ota-text); word-break: break-all; }
+	#cbi-ota .ota-meta-k { flex: 0 0 92px; color: var(--ui-muted); }
+	#cbi-ota .ota-meta-v { flex: 1 1 auto; min-width: 0; color: var(--ui-text); word-break: break-all; }
 	#cbi-ota .ota-meta-v code {
 		padding: 2px 6px;
 		border-radius: 5px;
-		background: var(--ota-soft);
+		background: var(--ui-soft);
 		font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 		font-size: 12px;
 	}
@@ -290,37 +262,15 @@
 		margin: 12px 0 0;
 		font-size: 12px;
 		line-height: 1.6;
-		color: var(--ota-muted);
+		color: var(--ui-muted);
 	}
-	#cbi-ota .ota-note a { color: var(--ota-accent); }
+	#cbi-ota .ota-note a { color: var(--ui-accent); }
+	#cbi-ota .ota-details:has(> #history_log:empty) { display: none; }
 
-	#cbi-ota #upgrade_log h2,
-	#cbi-ota #history_log h2 {
-		margin: 0 0 12px;
-		padding: 0;
-		background: transparent;
-		background-color: transparent;
-		box-shadow: none;
-		border-radius: 0;
-		letter-spacing: 0;
-		font-size: 15px;
-		font-weight: 600;
-		color: var(--ota-text);
-	}
-
-	/* 旧版 ota.log 还带 <pre>，照样排得好看 */
-	#cbi-ota #upgrade_log pre,
-	#cbi-ota #history_log pre {
-		margin: 0;
-		font: inherit;
-		line-height: 1.8;
-		white-space: pre-wrap;
-		color: var(--ota-text);
-	}
 	#cbi-ota #upgrade_log p,
-	#cbi-ota #history_log p { margin: 10px 0 0; font-size: 12px; color: var(--ota-muted); }
+	#cbi-ota #history_log p { margin: 10px 0 0; font-size: 12px; color: var(--ui-muted); }
 	#cbi-ota #upgrade_log a,
-	#cbi-ota #history_log a { color: var(--ota-accent); }
+	#cbi-ota #history_log a { color: var(--ui-accent); }
 
 	/* 状态切换：沿用原来的 state-ctl */
 	#cbi-ota .state-ctl .state {
@@ -425,7 +375,6 @@
 
 	<script>
 		(function(){
-			var csrfToken = "<%=token%>";
 			var check = document.querySelector('button[name="check"]');
 			var download = document.querySelector('button[name="download"]');
 			var cancel = document.querySelector('button[name="cancel"]');
@@ -440,8 +389,10 @@
 			var xhr_post = function(url, data, cb) {
 				data = data || {};
 				data.token = '<%=token%>';
-				new XHR().post(url, data, function(x, d){
-					cb && cb(x, x.status==200?JSON.parse(x.responseText):{code:500,msg:x.responseText});
+				new XHR().post(url, data, function(x){
+					var d = {};
+					try { d = JSON.parse(x.responseText); } catch (e) { d = { code: 500, msg: x.responseText }; }
+					cb && cb(x, d);
 				});
 			};
 			var state_switch = function(from, to) {
@@ -449,10 +400,10 @@
 				state_ctl.classList.add("state-ctl-" + to);
 			};
 			check.onclick = function(){
-				check.disabled = 'disabled';
+				check.disabled = true;
 				check_result.innerText = "<%:Checking...%>";
 				xhr_post("<%=url('admin/system/ota/check')%>", {}, function(x, d){
-					check.disabled = undefined;
+					check.disabled = false;
 					switch(d.code){
 					case 0:
 					case 2:
@@ -464,7 +415,7 @@
 							alert("<%:Found downloading firmware, will show progress%>");
 							download_progress.innerText = "<%:Downloading%>: ...";
 							download_bar.removeAttribute('value');
-							cancel.disabled = 'disabled';
+							cancel.disabled = true;
 							state_switch("unchecked", "downloading");
 							refresh_download_progress_timer = setTimeout(refresh_download_progress, 500);	
 						}
@@ -488,6 +439,8 @@
 				}
 				XHR.get("<%=url('admin/system/ota/progress')%>", {}, function(x, d){
 					refresh_download_progress_timer = null;
+					if (!d)
+						d = { code: 500, msg: x.responseText };
 					switch(d.code){
 					case 0:
 						download_progress.innerText = "";
@@ -497,7 +450,7 @@
 						var percent = d.msg.match(/(\d+(?:\.\d+)?)%/);
 						if (percent || /^[# -]/.test(d.msg) || /^Downloading /.test(d.msg)) {
 							if (!refresh_download_progress_paused)
-								cancel.disabled = undefined;
+								cancel.disabled = false;
 							if (percent) {
 								download_bar.value = Math.min(100, Number(percent[1]));
 								download_progress.innerText = "<%:Downloading%>: " + percent[1] + "%";
@@ -507,7 +460,7 @@
 							}
 						} else {
 							if (!refresh_download_progress_paused)
-								cancel.disabled = 'disabled';
+								cancel.disabled = true;
 							download_bar.removeAttribute('value');
 							download_progress.innerText = d.msg === 'Verifying SHA256...' ? "<%:Verifying SHA256...%>" :
 								d.msg === 'Decompressing...' ? "<%:Decompressing...%>" : "<%:Preparing download...%>";
@@ -535,14 +488,14 @@
 				});
 			};
 			download.onclick = function(){
-				download.disabled = 'disabled';
+				download.disabled = true;
 				xhr_post("<%=url('admin/system/ota/download')%>", {}, function(x, d){
-					download.disabled = undefined;
+					download.disabled = false;
 					switch(d.code){
 					case 0:
 						download_progress.innerText = "<%:Downloading%>: ...";
 						download_bar.removeAttribute('value');
-						cancel.disabled = 'disabled';
+						cancel.disabled = true;
 						state_switch("checked", "downloading");
 						refresh_download_progress_timer = setTimeout(refresh_download_progress, 500);
 						break;
@@ -552,7 +505,7 @@
 				});
 			};
 			cancel.onclick = function() {
-				cancel.disabled = 'disabled';
+				cancel.disabled = true;
 				refresh_download_progress_paused = true;
 
 				xhr_post("<%=url('admin/system/ota/cancel')%>", {}, function(x, d){

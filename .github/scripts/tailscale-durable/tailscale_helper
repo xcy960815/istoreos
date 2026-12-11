@@ -49,8 +49,10 @@ fi
 # Use flock to acquire an exclusive lock
 LOCK_FILE="/var/lock/tailscale.lock"
 exec 9> "$LOCK_FILE"
-flock -xn 9 || { revert_exit "Failed to acquire lock on $LOCK_FILE"; }
-trap 'rm -f "$LOCK_FILE"; exit' INT TERM EXIT
+flock -xn 9 || {
+	logger -p daemon.warn -t tailscale_helper "$(date '+%Y/%m/%d %H:%M:%S') $LOCK_FILE is held by another tailscale_helper; leaving it alone"
+	exit 0
+}
 
 # Wait for Tailscale IPv4 address.
 # Before login there is no IP; stock helper called revert_exit → stop → LuCI shows 「未运行」
@@ -93,41 +95,20 @@ done
 # Configure Tailscale MagicDNS
 if [ "$ACCEPT_DNS" = "1" ]; then
 	MagicDNSSuffix=$(tailscale status --json | awk -F'"' '/"MagicDNSSuffix"/ {last=$(NF-1)} END {print last}')
-	target_address="/$MagicDNSSuffix/100.100.100.100"
-	index=$(uci show dhcp | grep 'dhcp.@dnsmasq\[[0-9]\+\]=dnsmasq' | grep -o '[0-9]\+')
-	for i in $index; do
-		if ! uci get dhcp.@dnsmasq[$i].address 2>/dev/null | grep -qxF "$target_address"; then
-			uci add_list "dhcp.@dnsmasq[$i].address=$target_address" || revert_exit "Failed to add DNS address."
-		fi
-	done
+	if [ -n "$MagicDNSSuffix" ]; then
+		target_address="/$MagicDNSSuffix/100.100.100.100"
+		index=$(uci show dhcp | grep 'dhcp.@dnsmasq\[[0-9]\+\]=dnsmasq' | grep -o '[0-9]\+')
+		for i in $index; do
+			if ! uci get dhcp.@dnsmasq[$i].address 2>/dev/null | tr ' ' '\n' | grep -qxF "$target_address"; then
+				uci add_list "dhcp.@dnsmasq[$i].address=$target_address" || revert_exit "Failed to add DNS address."
+			fi
+		done
+	fi
 fi
 
 # Configure network interface for Tailscale
 # Stock asvow creates network.tailscale proto=static and fights Tailscale for 100.x.
 # Durable: leave TUN to Tailscale. Marker: netifd skip: Tailscale owns addrs
-ts0=$(ifconfig | grep 'tailscale' | awk '{print $1}')
-if false; then  # netifd skip: Tailscale owns addrs
-	uci set network.tailscale='interface'
-	if [ "$ts0" = *$'\n'* ]; then
-		[ -n "$(uci batch <<-EOF 2>&1
-			set network.ts_lan='device'
-			set network.ts_lan.type='bridge'
-			set network.ts_lan.name='ts-lan'
-			set network.tailscale.proto='none'
-			set network.tailscale.device='ts-lan'
-		EOF
-		)" ] && revert_exit "Failed to configure network interface for Tailscale."
-		for port in "${ts0}"; do
-			uci add_list network.ts_lan.ports=$port || revert_exit "Failed to add port $port."
-		done
-	else
-		[ -n "$(uci batch <<-EOF 2>&1
-			set network.tailscale.proto='none'
-			set network.tailscale.device=$ts0
-		EOF
-		)" ] && revert_exit "Failed to configure network interface for Tailscale."
-	fi
-fi
 
 # Drop leftover netifd iface if a previous stock helper created it
 if uci -q get network.tailscale >/dev/null 2>&1; then
@@ -173,38 +154,46 @@ if [ -n "$ACCESS" ]; then
 fi
 
 # Configure specific firewall forwarding rules between Tailscale, LAN, and WAN
-if [ "${ACCESS//ts_ac_lan/}" != "$ACCESS" ]; then
-	[ -n "$(uci batch <<-EOF 2>&1
-		set firewall.ts_ac_lan=forwarding
-		set firewall.ts_ac_lan.dest='lan'
-		set firewall.ts_ac_lan.src='tailscale'
-	EOF
-	)" ] && revert_exit "Failed to configure ts_ac_lan firewall forwarding rules."
-fi
-if [ "${ACCESS//ts_ac_wan/}" != "$ACCESS" ]; then
-	[ -n "$(uci batch <<-EOF 2>&1
-		set firewall.ts_ac_wan=forwarding
-		set firewall.ts_ac_wan.dest='wan'
-		set firewall.ts_ac_wan.src='tailscale'
-	EOF
-	)" ] && revert_exit "Failed to configure ts_ac_wan firewall forwarding rules."
-fi
-if [ "${ACCESS//lan_ac_ts/}" != "$ACCESS" ]; then
-	[ -n "$(uci batch <<-EOF 2>&1
-		set firewall.lan_ac_ts=forwarding
-		set firewall.lan_ac_ts.dest='tailscale'
-		set firewall.lan_ac_ts.src='lan'
-	EOF
-	)" ] && revert_exit "Failed to configure lan_ac_ts firewall forwarding rules."
-fi
-if [ "${ACCESS//wan_ac_ts/}" != "$ACCESS" ]; then
-	[ -n "$(uci batch <<-EOF 2>&1
-		set firewall.wan_ac_ts=forwarding
-		set firewall.wan_ac_ts.dest='tailscale'
-		set firewall.wan_ac_ts.src='wan'
-	EOF
-	)" ] && revert_exit "Failed to configure wan_ac_ts firewall forwarding rules."
-fi
+case "$ACCESS" in
+	*ts_ac_lan*)
+		[ -n "$(uci batch <<-EOF 2>&1
+			set firewall.ts_ac_lan=forwarding
+			set firewall.ts_ac_lan.dest='lan'
+			set firewall.ts_ac_lan.src='tailscale'
+		EOF
+		)" ] && revert_exit "Failed to configure ts_ac_lan firewall forwarding rules."
+		;;
+esac
+case "$ACCESS" in
+	*ts_ac_wan*)
+		[ -n "$(uci batch <<-EOF 2>&1
+			set firewall.ts_ac_wan=forwarding
+			set firewall.ts_ac_wan.dest='wan'
+			set firewall.ts_ac_wan.src='tailscale'
+		EOF
+		)" ] && revert_exit "Failed to configure ts_ac_wan firewall forwarding rules."
+		;;
+esac
+case "$ACCESS" in
+	*lan_ac_ts*)
+		[ -n "$(uci batch <<-EOF 2>&1
+			set firewall.lan_ac_ts=forwarding
+			set firewall.lan_ac_ts.dest='tailscale'
+			set firewall.lan_ac_ts.src='lan'
+		EOF
+		)" ] && revert_exit "Failed to configure lan_ac_ts firewall forwarding rules."
+		;;
+esac
+case "$ACCESS" in
+	*wan_ac_ts*)
+		[ -n "$(uci batch <<-EOF 2>&1
+			set firewall.wan_ac_ts=forwarding
+			set firewall.wan_ac_ts.dest='tailscale'
+			set firewall.wan_ac_ts.src='wan'
+		EOF
+		)" ] && revert_exit "Failed to configure wan_ac_ts firewall forwarding rules."
+		;;
+esac
 
 # Commit configuration changes and reload service
 [ -n "$(uci changes dhcp)" ] && uci commit dhcp && /etc/init.d/dnsmasq reload

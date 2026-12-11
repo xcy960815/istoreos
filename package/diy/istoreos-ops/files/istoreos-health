@@ -122,7 +122,7 @@ check_durable() {
 		fail "missing $keep (pin-tailscale durable overlay)"
 	fi
 
-	if [ -x "$ensure" ] || [ -f "$ensure" ]; then
+	if [ -x "$ensure" ]; then
 		ok "ensure-helper-fix present"
 	else
 		# may live only as init script calling inline — still check init
@@ -161,7 +161,7 @@ check_dns_poison() {
 	local host=controlplane.tailscale.com
 	local oc_cfg=/etc/config/openclash
 	local fake_filter=/etc/openclash/custom/openclash_custom_fake_filter.list
-	local resolved skip_oc=0
+	local resolved pin skip_oc=0
 
 	if [ ! -f "$oc_cfg" ] && [ ! -d /etc/openclash ]; then
 		line "SKIP OpenClash not installed — DNS poison check limited to dnsmasq/resolvers"
@@ -174,8 +174,6 @@ check_dns_poison() {
 			ok "OpenClash fake_filter bypasses tailscale controlplane (or domain)"
 		else
 			# Check uci fake_ip mode
-			local mode
-			mode=$(uci -q get openclash.config.operation_mode 2>/dev/null)
 			# Also look at enable / dns settings — if fake-ip and no bypass, warn hard
 			if grep -rqi 'fake-ip' /etc/openclash/*.yaml /etc/openclash/config/*.yaml 2>/dev/null \
 				|| uci -q get openclash.config.en_mode 2>/dev/null | grep -qi fake; then
@@ -187,9 +185,8 @@ check_dns_poison() {
 	fi
 
 	# dnsmasq must not pin a bogus address for the host
-	if uci show dhcp 2>/dev/null | grep -qiF "address=/$host/"; then
-		local pin
-		pin=$(uci show dhcp 2>/dev/null | grep -iF "address=/$host/" | head -1)
+	pin=$(uci show dhcp 2>/dev/null | grep -iF "address=/$host/" | head -1)
+	if [ -n "$pin" ]; then
 		fail "dnsmasq pins $host: $pin"
 	else
 		ok "dnsmasq has no address=/$host/ pin"
@@ -214,7 +211,7 @@ check_dns_poison() {
 
 # ---- OpenList: running when enabled in UCI ----
 check_openlist() {
-	if ! command -v openlist >/dev/null 2>&1 && [ ! -x /usr/bin/openlist ]; then
+	if ! command -v openlist >/dev/null 2>&1; then
 		line "SKIP openlist not installed"
 		return
 	fi
@@ -224,7 +221,7 @@ check_openlist() {
 		line "SKIP OpenList disabled in UCI"
 		return
 	fi
-	if pidof openlist >/dev/null 2>&1 || pgrep -f '[o]penlist' >/dev/null 2>&1; then
+	if pidof openlist >/dev/null 2>&1; then
 		ok "OpenList running"
 	else
 		fail "OpenList enabled in UCI but not running"
@@ -247,7 +244,7 @@ check_quickstart_traffic() {
 		return
 	fi
 	local updated now age
-	updated=$(sed -nE 's/.*"updated":([0-9]+).*/\1/p' "$data" | head -1)
+	updated=$(jsonfilter -i "$data" -e '@.result.updated' 2>/dev/null)
 	now=$(date +%s)
 	if [ -z "$updated" ]; then
 		fail "$data missing updated timestamp"
@@ -282,7 +279,5 @@ else
 fi
 
 # Notify (Telegram). Soft-fail; never log secrets (notify script handles that).
-if [ -x /usr/sbin/istoreos-health-notify ]; then
-	/usr/sbin/istoreos-health-notify after-health "$RC" "$REPORT" || true
-fi
+/usr/sbin/istoreos-health-notify after-health "$RC" "$REPORT" || true
 exit "$RC"

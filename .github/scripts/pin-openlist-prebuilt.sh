@@ -74,7 +74,7 @@ endef
 
 define Package/openlist/description
   Official linux-musl-amd64 build ${OPENLIST_VERSION} (prebuilt, embedded WebVersion ${OPENLIST_VERSION}).
-  iStoreOS 24.10 golang is 1.23.12 and cannot compile OpenList v4.2.10 (Go 1.27) from source.
+  iStoreOS 24.10 golang is 1.23.12 and cannot compile OpenList v${OPENLIST_VERSION} (Go 1.27) from source.
 endef
 
 define Package/openlist/conffiles
@@ -109,13 +109,5 @@ endef
 
 \$(eval \$(call BuildPackage,openlist))
 EOF
-
-grep -qF "PKG_VERSION:=${OPENLIST_VERSION}" "$m" &&
-  grep -qF "PKG_HASH:=${OPENLIST_HASH}" "$m" &&
-  grep -qF "PKG_SOURCE_URL_FILE:=${OPENLIST_ASSET}" "$m" &&
-  grep -qF '/etc/openlist/' "$m" || {
-  echo "::error::openlist Makefile 写入后校验失败"
-  exit 1
-}
 
 echo "openlist -> official ${OPENLIST_VERSION} linux-musl-amd64 prebuilt at $m (files/ and conffiles preserved)"

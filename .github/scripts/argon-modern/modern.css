@@ -3,7 +3,7 @@
  * Scope excludes login, QuickStart Vue views, OpenClash, and iStore. */
 
 :root {
-	--ui-accent: #5e72e4; --ui-accent-2: #825ee4; --ui-ok: #2dce89; --ui-warn: #fb6340; --ui-danger: #f5365c;
+	--ui-accent: #5e72e4; --ui-ok: #2dce89; --ui-warn: #fb6340; --ui-danger: #f5365c;
 	--ui-border: #e9ecef; --ui-muted: #8898aa; --ui-text: #32325d; --ui-card: #fff; --ui-soft: #f7f9fc;
 	--ui-shadow: 0 2px 12px rgba(50, 50, 93, .06);
 }
@@ -70,7 +70,7 @@ body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data
 	border: 0; border-bottom: 1px solid var(--ui-border); padding: 0 0 14px; margin: 0 0 18px;
 	list-style: none; overflow-x: auto; background: transparent;
 }
-body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) .cbi-tabmenu > li:is(*, :hover, .cbi-tab, .cbi-tab-disabled, [class~="cbi-tab"]) {
+body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) .cbi-tabmenu > li:is(*, :hover, .cbi-tab, .cbi-tab-disabled) {
 	margin: 0; padding: 0; list-style: none; background: transparent; background-color: transparent; border: 0; border-radius: 0; box-shadow: none;
 }
 body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) .cbi-tabmenu > li > a {
@@ -80,7 +80,7 @@ body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data
 body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) .cbi-tabmenu > li > a:hover {
 	background: var(--ui-card); color: var(--ui-text); border-color: var(--ui-accent);
 }
-body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) .cbi-tabmenu > li:is(.cbi-tab, .active, [class~="cbi-tab"]) > a {
+body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) .cbi-tabmenu > li:is(.cbi-tab, .active) > a {
 	background: var(--ui-accent) !important; border-color: var(--ui-accent) !important; color: #fff !important; box-shadow: 0 2px 8px rgba(94, 114, 228, .25);
 }
 body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) :is([data-tab-title], .cbi-tabcontainer) {
@@ -158,12 +158,15 @@ body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data
 .ui-status-card { background: var(--ui-card); border: 1px solid var(--ui-border); border-radius: 12px; box-shadow: var(--ui-shadow); padding: 16px 20px; margin: 0 0 16px; }
 .ui-status-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .ui-status-label { font-size: 13px; color: var(--ui-muted); }
+.ui-status-value { margin: 0; min-height: 1.5em; display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13px; color: var(--ui-muted); }
 .ui-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 999px; background: var(--ui-soft); font-size: 13px; font-weight: 600; color: var(--ui-text); font-style: normal; }
 .ui-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ui-muted); box-shadow: 0 0 0 4px rgba(136, 152, 170, .12); }
 .ui-pill-ok .ui-dot { background: var(--ui-ok); box-shadow: 0 0 0 4px rgba(45, 206, 137, .12); }
 .ui-pill-off .ui-dot, .ui-pill-wait .ui-dot { background: var(--ui-warn); box-shadow: 0 0 0 4px rgba(251, 99, 64, .12); }
-.ui-linkbtn { display: inline-flex; align-items: center; margin-left: 12px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--ui-accent); background: var(--ui-accent) !important; color: #fff !important; font-size: 13px; font-weight: 600; text-decoration: none; }
+.ui-linkbtn { display: inline-flex; align-items: center; margin-left: 12px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--ui-accent); background: var(--ui-accent) !important; color: #fff !important; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer; }
 .ui-linkbtn:hover { filter: brightness(1.06); color: #fff !important; text-decoration: none; }
+.ui-linkbtn-secondary { border-color: var(--ui-border) !important; background: var(--ui-card) !important; color: var(--ui-text) !important; }
+.ui-linkbtn-secondary:hover { background: var(--ui-border) !important; color: var(--ui-text) !important; filter: none; }
 
 /* 9. Unified log viewers (syslog, dmesg, tailscale/log, openlist/log, ddns-go/log) */
 body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) #view > #content_syslog {
@@ -180,7 +183,7 @@ body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data
 body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) #log_textarea { padding: 0; text-align: left; }
 body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) #log_textarea pre { max-height: 68vh; white-space: pre-wrap; word-break: break-word; overflow: auto; }
 
-/* 10. Minimal page-specific refinements (replacing retired apply-*.py scripts) */
+/* 10. Page-specific enhancements (CSS migrated from retired apply-*.py skins) */
 body[data-page="admin-system-reboot"] .ui-body-card hr { display: none; }
 body[data-page="admin-system-reboot"] .ui-body-card p { padding-left: 0; }
 body[data-page="admin-system-reboot"] .ui-body-card p.alert-message { margin: 0 0 16px; padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(251, 99, 64, .25); background: rgba(251, 99, 64, .08); color: var(--ui-warn); font-size: 13px; }
@@ -233,3 +236,147 @@ body[data-page="admin-services-tailscale-interface"] .ui-body-card .tr .td:first
 body[data-page="admin-services-tailscale-interface"] .ui-body-card .tr .td:last-child { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 
 body[data-page^="admin-network-firewall"] .cbi-section var { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-style: normal; font-weight: 600; color: var(--ui-accent); }
+
+/* ddns-go config */
+#cbi-ddnsgo-status .ddnsgo-pid { margin-left: 8px; padding: 4px 8px; border-radius: 6px; background: var(--ui-soft); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; color: var(--ui-muted); }
+#cbi-ddnsgo-status #control_status { margin: 0; min-height: 1.5em; display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; font-size: 13px; color: var(--ui-muted); }
+#cbi-ddnsgo-status .ddnsgo-note { margin: 0 0 12px; font-size: 12px; color: var(--ui-muted); text-align: right; font-style: italic; }
+#cbi-ddnsgo-status .ddnsgo-note a { color: var(--ui-muted); text-decoration: none; }
+
+/* system clock widget */
+body[data-page="admin-system-system"] .systime-widget { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; background: var(--ui-soft); border: 1px solid var(--ui-border); border-radius: 10px; padding: 10px 14px; width: 100%; max-width: 620px; box-sizing: border-box; }
+body[data-page="admin-system-system"] .systime-display { display: inline-flex; align-items: center; gap: 8px; font-family: monospace; }
+body[data-page="admin-system-system"] .systime-icon { font-size: 16px; line-height: 1; }
+body[data-page="admin-system-system"] input.systime-input { border: 0; background: transparent; font-family: monospace; font-size: 14px; font-weight: 600; color: var(--ui-text); width: 175px; min-width: 0; height: auto; line-height: 1.4; margin: 0; outline: 0; padding: 0; box-shadow: none; cursor: default; }
+body[data-page="admin-system-system"] .systime-live-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; line-height: 1.4; white-space: nowrap; color: var(--ui-ok); background: rgba(45, 206, 137, .12); border: 1px solid rgba(45, 206, 137, .25); padding: 2px 8px; border-radius: 999px; text-transform: uppercase; }
+body[data-page="admin-system-system"] .systime-live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ui-ok); box-shadow: 0 0 0 3px rgba(45, 206, 137, .2); }
+body[data-page="admin-system-system"] .systime-actions { display: flex; align-items: center; gap: 8px; }
+body[data-page="admin-system-system"] .systime-btn { height: 32px; padding: 0 14px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+body[data-page="admin-system-system"] .systime-btn-sync { background: var(--ui-accent) !important; border: 1px solid var(--ui-accent) !important; color: #fff !important; box-shadow: 0 2px 6px rgba(94, 114, 228, .2); }
+body[data-page="admin-system-system"] .systime-btn-sync:hover { filter: brightness(1.08); }
+body[data-page="admin-system-system"] .systime-btn-ntp { background: var(--ui-card) !important; border: 1px solid var(--ui-border) !important; color: var(--ui-text) !important; }
+body[data-page="admin-system-system"] .systime-btn-ntp:hover { background: var(--ui-border) !important; }
+
+/* ssh-keys */
+#cbi-sshkeys .cbi-dynlist { display: flex; flex-direction: column; gap: 12px; }
+#cbi-sshkeys .cbi-dynlist .add-item { display: flex; gap: 10px; align-items: center; padding: 14px 16px; border: 2px dashed var(--ui-border); border-radius: 10px; background: var(--ui-soft); box-sizing: border-box; }
+#cbi-sshkeys .cbi-dynlist .add-item input.cbi-input-text { flex: 1; padding: 9px 14px; border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-card); color: var(--ui-text); font-size: 13px; }
+#cbi-sshkeys .cbi-dynlist .add-item button.cbi-button { height: 36px; padding: 0 18px; border-radius: 8px; font-size: 13px; font-weight: 600; background: var(--ui-accent) !important; border: 1px solid var(--ui-accent) !important; color: #fff !important; box-shadow: 0 2px 6px rgba(94, 114, 228, .2); cursor: pointer; white-space: nowrap; }
+#cbi-sshkeys .cbi-dynlist .add-item button.cbi-button:hover { filter: brightness(1.08); }
+#cbi-sshkeys .sshkey-item { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 18px; border: 1px solid var(--ui-border); border-radius: 10px; background: var(--ui-soft); transition: all .15s ease; cursor: pointer; }
+#cbi-sshkeys .sshkey-item:hover { border-color: var(--ui-accent); background: var(--ui-card); box-shadow: 0 2px 8px rgba(94, 114, 228, .08); }
+#cbi-sshkeys .sshkey-main { flex: 1; min-width: 0; }
+#cbi-sshkeys .sshkey-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 6px; }
+#cbi-sshkeys .sshkey-algo-badge { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; background: rgba(94, 114, 228, .12); color: var(--ui-accent); border: 1px solid rgba(94, 114, 228, .25); }
+#cbi-sshkeys .sshkey-comment { font-size: 14px; color: var(--ui-text); }
+#cbi-sshkeys .sshkey-details { font-size: 12px; color: var(--ui-muted); line-height: 1.4; word-break: break-all; }
+#cbi-sshkeys .sshkey-fprint { font-family: monospace; font-size: 12px; background: var(--ui-card); padding: 2px 6px; border-radius: 4px; border: 1px solid var(--ui-border); color: var(--ui-text); }
+#cbi-sshkeys .sshkey-options { margin-left: 8px; }
+#cbi-sshkeys .sshkey-del-btn { width: 34px; height: 34px; padding: 0; border-radius: 8px; font-size: 14px; background: rgba(245, 54, 92, .08) !important; border: 1px solid rgba(245, 54, 92, .2) !important; color: var(--ui-danger) !important; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+#cbi-sshkeys .sshkey-del-btn:hover { background: rgba(245, 54, 92, .18) !important; }
+
+/* package manager */
+#cbi-package-manager .pm-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 20px; padding: 18px 24px; margin: 0 0 16px; background: var(--ui-card); border: 1px solid var(--ui-border); border-radius: 12px; box-shadow: var(--ui-shadow); }
+#cbi-package-manager .pm-head-left h2 { margin: 0; padding: 0; background: transparent; box-shadow: none; border-radius: 0; letter-spacing: 0; font-size: 18px; font-weight: 600; line-height: 1.3; color: var(--ui-text); }
+#cbi-package-manager .pm-head-right .cbi-map-descr { margin: 0; padding: 0; font-size: 13px; line-height: 1.5; color: var(--ui-muted); max-width: 580px; text-align: right; }
+@media (max-width: 768px) { #cbi-package-manager .pm-head-right .cbi-map-descr { text-align: left; } }
+#cbi-package-manager .pm-head-right .cbi-map-descr a { color: var(--ui-accent); text-decoration: none; }
+#cbi-package-manager .pm-head-right .cbi-map-descr a:hover { text-decoration: underline; }
+#cbi-package-manager .pm-toolbar-card, #cbi-package-manager .pm-list-card { background: var(--ui-card); border: 1px solid var(--ui-border); border-radius: 12px; box-shadow: var(--ui-shadow); padding: 20px 24px; margin: 0 0 16px; box-sizing: border-box; }
+#cbi-package-manager .pm-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0 !important; padding: 0; }
+@media (max-width: 960px) { #cbi-package-manager .pm-controls { grid-template-columns: 1fr; } }
+#cbi-package-manager .pm-controls > div { flex: initial; min-width: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; white-space: normal; }
+#cbi-package-manager .pm-controls > div:first-child, #cbi-package-manager .pm-controls > div.pm-i18n { grid-column: 1 / -1; }
+#cbi-package-manager .pm-controls > div > label { flex-basis: auto; min-width: 0; flex-grow: 0; margin: 0; font-size: 13px; font-weight: 600; color: var(--ui-text); }
+#cbi-package-manager .cbi-progressbar { position: relative; width: 100%; min-width: 0; height: 28px; margin: 0; border-radius: 999px; background: var(--ui-soft); border: 1px solid var(--ui-border); overflow: hidden; box-sizing: border-box; }
+#cbi-package-manager .cbi-progressbar > div { height: 100%; background: linear-gradient(90deg, rgba(94, 114, 228, .24), rgba(130, 94, 228, .3)) !important; border-right: 2px solid var(--ui-accent); transition: width .25s ease; }
+#cbi-package-manager .cbi-progressbar::after { line-height: 26px; font-size: 12px; font-weight: 600; color: var(--ui-text); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size-adjust: none; }
+#cbi-package-manager .pm-controls .control-group { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; width: 100%; }
+#cbi-package-manager .pm-controls .control-group input[type='text'] { flex: 1; min-width: 0; width: auto; height: 36px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-soft); color: var(--ui-text); font-size: 13px; }
+#cbi-package-manager .pm-controls .pm-actions-group { flex-wrap: wrap; }
+#cbi-package-manager .pm-controls .btn { flex: 0 0 auto; flex-basis: auto; flex-grow: 0 !important; margin: 0 !important; height: 36px; padding: 0 14px; border-radius: 8px; font-size: 13px; font-weight: 600; line-height: 1; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-sizing: border-box; }
+#cbi-package-manager .pm-controls .btn.cbi-button:not(.cbi-button-action):not(.cbi-button-positive):not(.cbi-button-neutral) { background: var(--ui-soft) !important; border: 1px solid var(--ui-border) !important; color: var(--ui-text) !important; }
+#cbi-package-manager .pm-controls .btn.cbi-button-action { background: var(--ui-accent) !important; border: 1px solid var(--ui-accent) !important; color: #fff !important; box-shadow: 0 2px 6px rgba(94, 114, 228, .22); }
+#cbi-package-manager .pm-controls .btn.cbi-button-positive { background: var(--ui-ok) !important; border: 1px solid var(--ui-ok) !important; color: #fff !important; box-shadow: 0 2px 6px rgba(45, 206, 137, .22); }
+#cbi-package-manager .pm-controls .btn.cbi-button-neutral { background: var(--ui-soft) !important; border: 1px solid var(--ui-border) !important; color: var(--ui-text) !important; }
+#cbi-package-manager .pm-controls .btn.cbi-button-neutral:hover { border-color: var(--ui-accent) !important; color: var(--ui-accent) !important; }
+#cbi-package-manager .pm-controls > div.pm-i18n { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding-top: 14px; border-top: 1px solid var(--ui-border); }
+#cbi-package-manager .pm-controls > div.pm-i18n > div { display: inline-block; flex-grow: 0; }
+#cbi-package-manager .pm-controls > div.pm-i18n > div > label { display: inline-flex; align-items: center; gap: 6px; margin: 0 6px 0 0; padding: 0; font-size: 13px; font-weight: 500; color: var(--ui-text); cursor: pointer; }
+#cbi-package-manager .pm-controls > div.pm-i18n input[type='radio'] { position: static; top: auto; right: auto; margin: 0; vertical-align: middle; accent-color: var(--ui-accent); cursor: pointer; }
+#cbi-package-manager .pm-pager-wrap { display: flex; justify-content: center; margin: 10px 0 !important; padding: 0; }
+#cbi-package-manager .pm-pager-wrap > .pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; flex: 1 1 100%; padding: 0; white-space: nowrap; }
+#cbi-package-manager .pm-pager-wrap > .pager > .text { flex-grow: 1; text-align: center; font-size: 13px; color: var(--ui-muted); }
+#cbi-package-manager .pm-pager-wrap > .pager > .prev, #cbi-package-manager .pm-pager-wrap > .pager > .next { flex: 0 0 auto; flex-grow: 0; width: 34px; height: 32px; padding: 0; border-radius: 8px; background: var(--ui-soft) !important; border: 1px solid var(--ui-border) !important; color: var(--ui-text) !important; font-size: 14px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+#cbi-package-manager .pm-pager-wrap > .pager > .btn[disabled] { opacity: .45; cursor: not-allowed; }
+#cbi-package-manager .pm-table-wrap { width: 100%; overflow-x: auto; }
+#cbi-package-manager #packages { width: 100%; border-collapse: collapse; margin: 4px 0; border: 0; box-shadow: none; }
+#cbi-package-manager #packages div.btn { display: inline-flex; align-items: center; justify-content: center; height: 30px; line-height: 1; padding: 0 12px; border-radius: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+#cbi-package-manager #packages div.btn.cbi-button-action { background: var(--ui-accent) !important; border: 1px solid var(--ui-accent) !important; color: #fff !important; }
+#cbi-package-manager #packages div.btn.cbi-button-positive { background: rgba(45, 206, 137, .12) !important; border: 1px solid rgba(45, 206, 137, .3) !important; color: var(--ui-ok) !important; }
+#cbi-package-manager #packages div.btn.cbi-button-neutral[disabled] { background: var(--ui-soft) !important; border: 1px solid var(--ui-border) !important; color: var(--ui-muted) !important; cursor: default; }
+#cbi-package-manager #packages ins { background: rgba(94, 114, 228, .16); color: var(--ui-accent); text-decoration: none; padding: 0 2px; border-radius: 3px; }
+
+/* processes */
+#cbi-processes .proc-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 20px; padding: 16px 22px; margin: 0 0 16px; background: var(--ui-card); border: 1px solid var(--ui-border); border-radius: 12px; box-shadow: var(--ui-shadow); }
+#cbi-processes .proc-head-left h2 { margin: 0 0 4px; padding: 0; background: transparent; box-shadow: none; border-radius: 0; letter-spacing: 0; font-size: 18px; font-weight: 600; line-height: 1.3; color: var(--ui-text); }
+#cbi-processes .proc-head-left .cbi-map-descr { margin: 0; padding: 0; font-size: 13px; line-height: 1.5; color: var(--ui-muted); }
+#cbi-processes .proc-head-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#cbi-processes .proc-badge-count { display: inline-block; padding: 4px 10px; border-radius: 999px; background: var(--ui-soft); border: 1px solid var(--ui-border); font-size: 12px; font-weight: 600; color: var(--ui-muted); white-space: nowrap; }
+#cbi-processes .proc-filter-input { box-sizing: border-box; padding: 6px 12px; border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-soft); color: var(--ui-text); font-size: 13px; width: 200px; }
+#cbi-processes .proc-filter-input:focus { border-color: var(--ui-accent); outline: 0; box-shadow: 0 0 0 3px rgba(94, 114, 228, .15); }
+#cbi-processes .proc-card { background: var(--ui-card); border: 1px solid var(--ui-border); border-radius: 12px; box-shadow: var(--ui-shadow); overflow-x: auto; margin: 0 0 16px; }
+#cbi-processes table.table { margin: 0; }
+#cbi-processes .proc-badge-pid { display: inline-block; padding: 2px 6px; border-radius: 4px; background: var(--ui-soft); border: 1px solid var(--ui-border); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; color: var(--ui-text); font-weight: 600; }
+#cbi-processes .proc-user { font-size: 13px; font-weight: 500; color: var(--ui-muted); }
+#cbi-processes .proc-cmd { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; color: var(--ui-text); word-break: break-all; display: block; max-width: 520px; }
+#cbi-processes .proc-pct { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; font-weight: 600; }
+#cbi-processes .proc-pct.proc-high { color: var(--ui-danger) !important; }
+#cbi-processes .proc-btn-group { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: nowrap; }
+#cbi-processes .proc-btn { padding: 4px 10px !important; border-radius: 6px !important; font-size: 12px !important; font-weight: 500 !important; min-width: 0 !important; line-height: 1.4 !important; cursor: pointer; border: 1px solid transparent; }
+#cbi-processes .proc-btn-hup { background: var(--ui-soft) !important; border-color: var(--ui-border) !important; color: var(--ui-text) !important; }
+#cbi-processes .proc-btn-hup:hover { background: var(--ui-border) !important; }
+#cbi-processes .proc-btn-term { background: rgba(251, 99, 64, .1) !important; border-color: rgba(251, 99, 64, .25) !important; color: var(--ui-warn) !important; }
+#cbi-processes .proc-btn-term:hover { background: rgba(251, 99, 64, .2) !important; }
+#cbi-processes .proc-btn-kill { background: rgba(245, 54, 92, .1) !important; border-color: rgba(245, 54, 92, .25) !important; color: var(--ui-danger) !important; }
+#cbi-processes .proc-btn-kill:hover { background: rgba(245, 54, 92, .2) !important; }
+
+/* ttyd terminal */
+#cbi-ttyd .ttyd-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 20px; padding: 16px 22px; margin: 0 0 16px; background: var(--ui-card); border: 1px solid var(--ui-border); border-radius: 12px; box-shadow: var(--ui-shadow); }
+#cbi-ttyd .ttyd-title { margin: 0 0 4px; padding: 0; background: transparent; box-shadow: none; border-radius: 0; letter-spacing: 0; font-size: 18px; font-weight: 600; line-height: 1.3; color: var(--ui-text); }
+#cbi-ttyd .ttyd-head .cbi-map-descr { margin: 0; padding: 0; font-size: 13px; line-height: 1.5; color: var(--ui-muted); }
+#cbi-ttyd .ttyd-port-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; background: var(--ui-soft); border: 1px solid var(--ui-border); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; color: var(--ui-text); font-weight: 600; margin-left: 4px; }
+#cbi-ttyd .ttyd-open-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; background: var(--ui-accent); color: #fff !important; text-decoration: none; box-shadow: 0 2px 6px rgba(94, 114, 228, .25); }
+#cbi-ttyd .ttyd-open-btn:hover { filter: brightness(1.08); text-decoration: none; }
+#cbi-ttyd .ttyd-window { background: #1e1e24; border: 1px solid var(--ui-border); border-radius: 12px; box-shadow: 0 4px 20px rgba(0, 0, 0, .15); overflow: hidden; margin: 0 0 16px; }
+#cbi-ttyd .ttyd-window-bar { display: flex; align-items: center; padding: 10px 14px; background: #2b2b36; border-bottom: 1px solid rgba(255, 255, 255, .08); position: relative; }
+#cbi-ttyd .ttyd-dots { display: flex; align-items: center; gap: 6px; z-index: 1; }
+#cbi-ttyd .ttyd-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+#cbi-ttyd .ttyd-dot-red { background: #ff5f56; } #cbi-ttyd .ttyd-dot-yellow { background: #ffbd2e; } #cbi-ttyd .ttyd-dot-green { background: #27c93f; }
+#cbi-ttyd .ttyd-window-title { position: absolute; left: 0; right: 0; text-align: center; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; color: rgba(255, 255, 255, .6); pointer-events: none; }
+#cbi-ttyd .ttyd-iframe { width: 100%; height: calc(100vh - 240px); min-height: 540px; border: none; display: block; background: #000; resize: vertical; }
+
+/* tailscale setting */
+body[data-page="admin-services-tailscale-setting"] { --ts-logout-text: #c2410c; --ts-logout-border: rgba(251, 99, 64, .32); --ts-logout-bg: rgba(251, 99, 64, .06); --ts-logout-hover: rgba(251, 99, 64, .12); --ts-login-hover: #4b5fd1; }
+body[theme="dark"][data-page="admin-services-tailscale-setting"] { --ts-logout-text: #ff9a7a; --ts-logout-border: rgba(251, 99, 64, .45); --ts-logout-bg: rgba(251, 99, 64, .12); --ts-logout-hover: rgba(251, 99, 64, .20); }
+@media (prefers-color-scheme: dark) {
+	body[theme="normal"][data-page="admin-services-tailscale-setting"] { --ts-logout-text: #ff9a7a; --ts-logout-border: rgba(251, 99, 64, .45); --ts-logout-bg: rgba(251, 99, 64, .12); --ts-logout-hover: rgba(251, 99, 64, .20); }
+}
+body[data-page="admin-services-tailscale-setting"] .cbi-value[data-name="login_status"] { display: flex; align-items: center; }
+body[data-page="admin-services-tailscale-setting"] .cbi-value[data-name="login_status"] > .cbi-value-title { float: none; flex: 0 0 auto; padding-top: 0; }
+body[data-page="admin-services-tailscale-setting"] .cbi-value[data-name="login_status"] > .cbi-value-field { display: block; flex: 1 1 auto; min-width: 0; }
+body[data-page="admin-services-tailscale-setting"] #cbi-tailscale-status #service_status,
+body[data-page="admin-services-tailscale-setting"] #login_status_div { margin: 0; min-height: 1.5em; gap: 12px; }
+body[data-page="admin-services-tailscale-setting"] #login_status_div { flex-wrap: wrap; }
+body[data-page="admin-services-tailscale-setting"] #login_status_div .ts-link { color: var(--ui-accent); font-weight: 600; text-decoration: underline; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+body[data-page="admin-services-tailscale-setting"] #login_status_div .ts-btn-wrap { display: inline-flex; align-items: center; flex: 0 0 auto; margin: 0; -webkit-appearance: none; appearance: none; box-shadow: none; font: inherit; cursor: pointer; vertical-align: middle; }
+body[data-page="admin-services-tailscale-setting"] #login_status_div .ts-logout-btn { justify-content: center; padding: 6px 12px; border: 1px solid var(--ts-logout-border); border-radius: 8px; background: var(--ts-logout-bg); color: var(--ts-logout-text); font-size: 13px; font-weight: 600; line-height: 20px; white-space: nowrap; transition: background-color .15s, border-color .15s; }
+body[data-page="admin-services-tailscale-setting"] #login_status_div .ts-logout-btn:hover { background: var(--ts-logout-hover); border-color: var(--ts-logout-text); }
+body[data-page="admin-services-tailscale-setting"] #login_status_div .ts-logout-btn:focus-visible { outline: 2px solid var(--ts-logout-text); outline-offset: 2px; }
+body[data-page="admin-services-tailscale-setting"] #login_status_div .ts-login-btn { justify-content: center; padding: 6px 12px; border: 1px solid var(--ui-accent); border-radius: 8px; background: var(--ui-accent); color: #fff; font-size: 13px; font-weight: 600; line-height: 20px; text-decoration: none; white-space: nowrap; transition: background-color .15s, border-color .15s; }
+body[data-page="admin-services-tailscale-setting"] #login_status_div .ts-login-btn:hover { background: var(--ts-login-hover); border-color: var(--ts-login-hover); color: #fff; text-decoration: none; }
+body[data-page="admin-services-tailscale-setting"] #login_status_div .ts-login-btn:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+@media (max-width: 600px) {
+	body[data-page="admin-services-tailscale-setting"] .cbi-value[data-name="login_status"] { flex-direction: column; align-items: stretch; gap: 8px; }
+	body[data-page="admin-services-tailscale-setting"] .cbi-value[data-name="login_status"] > .cbi-value-title { width: auto; padding-right: 0; line-height: 1.5rem; text-align: left; }
+}

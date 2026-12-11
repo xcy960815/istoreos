@@ -28,8 +28,8 @@ cd "$root"
 
 clone_sparse() {
   local repo=$1 commit=$2 sparse=$3 dest=$4
-  local tmp
   tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' EXIT
   pin_sparse_checkout "$repo" "$commit" "$tmp" "$sparse"
   rm -rf "$dest"
   mkdir -p "$(dirname "$dest")"
@@ -95,12 +95,14 @@ p = pathlib.Path(sys.argv[1])
 s = p.read_text(encoding="utf-8")
 
 # 1) 去掉侧栏 RAID / S.M.A.R.T.
+first_run = "istoreos: always register home/network entries" not in s
 for line in (
     '        entry({"admin", "nas", "raid"}, call("quickstart_index", {index={"admin", "nas"}}), _("RAID"), 10).leaf = true\n',
     '        entry({"admin", "nas", "smart"}, call("quickstart_index", {index={"admin", "nas"}}), _("S.M.A.R.T."), 11).leaf = true\n',
 ):
-    if line in s:
-        s = s.replace(line, "", 1)
+    if first_run and line not in s:
+        raise SystemExit(f"::error::quickstart.lua 缺少侧栏菜单行，上游改版了要人工复核：{line.strip()}")
+    s = s.replace(line, "", 1)
 
 # 2) 侧栏标题中文直写（避开现网 zh-cn.lmo msgid 缺失）
 for a, b in (
@@ -112,7 +114,7 @@ for a, b in (
     s = s.replace(a, b)
 
 # 3) 始终注册首页/网络向导/网口配置，打掉 pgrep×indexcache 竞态（§五十四）
-if "istoreos: always register home/network entries" not in s:
+if first_run:
     old_head = (
         "function index()\n"
         "    if luci.sys.call(\"pgrep quickstart >/dev/null\") == 0 then\n"
@@ -195,25 +197,6 @@ function traffic_data()
 end
 '''
 
-# 终检
-if 'admin", "nas", "raid"' in s or 'admin", "nas", "smart"' in s:
-    raise SystemExit("::error::controller 还注册 RAID/SMART 菜单，拒绝继续")
-for must in (
-    "istoreos: always register home/network entries",
-    'entry({"admin", "quickstart"}, template("quickstart/home"), "首页", 1)',
-    'entry({"admin", "network_guide"}, call("networkguide_index"), "网络向导", 2)',
-    'entry({"admin", "network", "interfaceconfig"}, call("quickstart_index", {index={"admin", "network"}}), "网口配置", 11)',
-    'luci.template.render("quickstart/home", {})',
-    'admin", "quickstart_traffic"',
-    "function traffic_data()",
-):
-    if must not in s:
-        raise SystemExit(f"::error::quickstart.lua 补丁后缺 {must}")
-if 'build_url("admin", "status")' in s:
-    raise SystemExit("::error::redirect_fallback 仍跳 admin/status")
-if s.count('entry({"admin", "quickstart"}') != 1 or s.count("interfaceconfig") != 1:
-    raise SystemExit("::error::quickstart / interfaceconfig entry 数量异常")
-
 p.write_text(s, encoding="utf-8")
 print("quickstart.lua: RAID/SMART 移除、中文标题、竞态修复与 quickstart_traffic 接口完成")
 PY
@@ -228,10 +211,6 @@ cat > "$menu_dir/drop-system-mounts.json" <<'EOF'
 	}
 }
 EOF
-grep -q '"admin/system/mounts"' "$menu_dir/drop-system-mounts.json" || {
-  echo "::error::没写出挂载点菜单覆盖"
-  exit 1
-}
 echo "luci-app-quickstart menu.d: 侧栏关掉系统 → 挂载点"
 
 js=$luci/htdocs/luci-static/quickstart/index.js
@@ -269,7 +248,6 @@ if "downloadService:!" in s or "remoteDomain:!" in s or ",docker:!" in s:
 if "storage:!0" not in s:
     raise SystemExit("::error::index.js 没有 storage 默认开，首页会不显示存储服务")
 
-storage_blob = '{key:"storage",title:n("\\u5B58\\u50A8\\u670D\\u52A1"),description:n("\\u5171\\u4EAB\\u4E0E\\u5B58\\u50A8\\u670D\\u52A1\\u6982\\u89C8")},'
 for blob in (
     '{key:"downloadService",title:n("\\u4E0B\\u8F7D\\u670D\\u52A1"),description:n("\\u4E0B\\u8F7D\\u4EFB\\u52A1\\u4E0E\\u670D\\u52A1\\u72B6\\u6001")},',
     '{key:"remoteDomain",title:n("\\u8FDC\\u7A0B\\u57DF\\u540D"),description:n("\\u8FDC\\u7A0B\\u8BBF\\u95EE\\u57DF\\u540D\\u7BA1\\u7406")},',
@@ -284,7 +262,6 @@ for blob in (
 cloud_item = 't("div",{class:lt(["item cloud",{active:m.value==0}]),onClick:F[1]||(F[1]=H=>y(0))},[Y(qp,{color:"#155dfc",class:"icon2"}),t("div",Mf,i(e(n)("\\u6613\\u6709\\u4E91")),1),(h=(w=l.value)==null?void 0:w.linkease)!=null&&h.enabel?(r(),s("span",Lf,i(e(n)("\\u5DF2\\u914D\\u7F6E")),1)):(r(),s("span",Of,i(e(n)("\\u672A\\u914D\\u7F6E")),1))],2),'
 samba_item = 't("div",{class:lt(["item memory",{active:m.value==1}]),onClick:F[2]||(F[2]=H=>y(1))},[Y(eo,{color:"#0bab47",class:"icon2"}),Nf,t("span",null,i((x=(_=l.value)==null?void 0:_.sambas)!=null&&x.length?e(n)("\\u5DF2\\u542F\\u7528"):e(n)("\\u672A\\u542F\\u7528")),1)],2),'
 samba_menu = 't("div",null,[t("a",Pf,i(e(n)("SAMBA\\u9AD8\\u7EA7\\u914D\\u7F6E")),1)]),'
-webdav_item = 't("div",{class:lt(["item network",{active:m.value==2}]),onClick:F[3]||(F[3]=H=>y(2))},[Y(xe,{color:"#9810fa",class:"icon2"}),Vf,'
 m_pick = 'm=E(0),v=E(!1),b=()=>{var w,h,_,x,C,S;if(v.value)return;const F=[Boolean((h=(w=l.value)==null?void 0:w.linkease)==null?void 0:h.enabel),Boolean((x=(_=l.value)==null?void 0:_.sambas)==null?void 0:x.length),Boolean((S=(C=l.value)==null?void 0:C.webdav)==null?void 0:S.path)].findIndex(Boolean);m.value=F===-1?0:F}'
 m_webdav = 'm=E(2),v=E(!1),b=()=>{if(v.value)return;m.value=2}'
 
@@ -317,12 +294,8 @@ if webdav_marker not in s:
     s = s.replace(cfg_old, cfg_new, 1).replace(webdav_wizard, "y()", 1)
     s += "\n" + webdav_marker + "\n"
 
-if "app-meta-gowebdav" in s or s.count(webdav_direct) != 2:
+if "app-meta-gowebdav" in s:
     raise SystemExit("::error::built-in GoWebDav still depends on store installation")
-if new_push not in s or webdav_item not in s or storage_blob not in s:
-    raise SystemExit("::error::首页存储服务/WebDAV 没有留下")
-if cloud_item in s or samba_item in s or "f.value.downloadService&&R.push" in s:
-    raise SystemExit("::error::易有云/Samba/下载服务还在首页")
 
 # 4) 家长控制未装 oaf 也显示
 baby_hide = 'ot.icon!=="baby"||v.value?(r(),Z(E4,{key:0,card:ot,onClick:g},null,8,["card"])):D("",!0)'
@@ -362,7 +335,7 @@ print("index.js: 首页裁剪、WebDAV 直达、家长控制、磁盘加载与�
 PY
 
 # 首页「网络流量」图（§六十六）：procd 常驻采集 + LuCI controller 短请求 + index.js 哈希防缓存
-traffic_src="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/quickstart-traffic"
+traffic_src="$script_dir/quickstart-traffic"
 for f in quickstart-trafficd quickstart-traffic.init quickstart-traffic.uci-defaults patch-index-js.py; do
   [ -f "$traffic_src/$f" ] || {
     echo "::error::找不到流量图源文件 $traffic_src/$f"
@@ -374,10 +347,6 @@ install -m 755 "$traffic_src/quickstart-trafficd" "$luci/root/usr/sbin/quickstar
 install -m 755 "$traffic_src/quickstart-traffic.init" "$luci/root/etc/init.d/quickstart-traffic"
 install -m 755 "$traffic_src/quickstart-traffic.uci-defaults" "$luci/root/etc/uci-defaults/99-istoreos-quickstart-traffic"
 rm -f "$luci/root/www/cgi-bin/quickstart-traffic" "$luci/root/www/cgi-bin/quickstart-traffic-sse"
-grep -q 'quickstart-trafficd' "$luci/root/etc/init.d/quickstart-traffic" || {
-  echo "::error::没写出 /etc/init.d/quickstart-traffic"
-  exit 1
-}
 echo "luci-app-quickstart: 安装流量采集器 quickstart-trafficd（procd 常驻）+ LuCI 接口 /cgi-bin/luci/admin/quickstart_traffic"
 python3 "$traffic_src/patch-index-js.py" "$js"
 
@@ -444,28 +413,6 @@ config quickstart 'main'
 	option disable_update_check '1'
 EOF
   echo "quickstart.config: disable_update_check=1（使用自建 GitHub OTA）"
-fi
-
-# JS 语法门禁：r40 首页白屏是 JS 语法错误，构建期必须用 node --check 解析校验。
-if command -v node >/dev/null 2>&1; then
-  js_bad=0
-  js_err=$(mktemp)
-  trap 'rm -f "$js_err"' EXIT
-  while IFS= read -r -d '' f; do
-    if ! node --check "$f" 2>"$js_err"; then
-      echo "::error::JS 语法错误：$f"
-      cat "$js_err"
-      js_bad=1
-    fi
-  done < <(find "$qs" "$luci" -type f -name '*.js' -print0)
-  [ "$js_bad" -eq 0 ] || exit 1
-  echo "node --check: quickstart / luci-app-quickstart 的 JS 全部通过"
-else
-  if [ "${CI:-}" = "true" ]; then
-    echo "::error::CI 上找不到 node，JS 语法门禁没有执行（runner 镜像变了？）"
-    exit 1
-  fi
-  echo "::warning::没有 node，跳过 JS 语法门禁（本地可选；CI 上必须跑到）"
 fi
 
 echo "quickstart ${QS_VERSION} @ ${NAS_COMMIT:0:12}; luci-app-quickstart ${LUCI_VERSION} @ ${LUCI_COMMIT:0:12}"

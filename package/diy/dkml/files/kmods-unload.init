@@ -4,14 +4,14 @@ START=25
 
 check_driver_bond() {
 	local kmod="$1"
-	ls /sys/module/$kmod/drivers/*/ | grep -v '^/sys/module/' | grep -Fq -e : -e .
+	ls /sys/module/$kmod/drivers/*/ 2>/dev/null | grep -v '^/sys/module/' | grep -Fq -e : -e .
 }
 
 rmmod_r() {
 	local kmod="$1"
 	local holder
-	for holder in `ls /sys/module/$kmod/holders/`; do
-		rmmod $holder
+	for holder in `ls /sys/module/$kmod/holders/ 2>/dev/null`; do
+		rmmod_r "$holder"
 	done
 	rmmod $kmod
 }

@@ -7,8 +7,8 @@
 
 ## 一、当前总览（更新于 2026-12-11）
 
-- **当前基线**：主分支 `main` @ `8f61c5d23e`（已完成 `TODO-1`～`TODO-4`：§七十五 全局 Argon 皮肤覆写层、SER8 自建 Runner + `ccache` 修复、§七十六 `config-custom.seed` 依赖闭包与 D 档瘦身），里程碑 tag `cleanup-20261211`（指向 `20e02dd24d`）
-- **最新已发布固件**：**`r70`**（run `48698782806`，提交 `56801807c7`，5/5 全绿发布）；`r71`（SER8 首次冷编 76m，`build`+`verify` 全绿，`publish` 遇 403 跳过）；J4125 生产机当前运行 `r69`
+- **当前基线**：主分支 `main` @ `0cc660cb30`（已完成 `TODO-1`～`TODO-6` 与阶段 6 独立维护深度洁癖清理：脱离上游切 `main`、三层 `.agents/` 重构、`vlmcsd` `ccache` 修复、`r73` 5/5 全绿发布，及本次全库 Bug 修复与千行冗余清理）
+- **最新已发布固件**：**`r73`**（run `48753276789`，提交 `0cc660cb30`，SER8 65m 5/5 全绿发布；EFI 镜像由 `r70` 137.5 MiB 瘦身至 **125.3 MiB**）；J4125 生产机已升 `r73` 并初步验收样式正常
 - **本轮重构累计收益**：全局 `argon-modern/` 替代 19 个纯换皮脚本与假预览，`pin-app-hub.sh` 合并重复克隆，SER8 16 核自建构建机落地，`config-custom.seed` 由 608 行 / 534 `=y` 收敛至 **224 行 / 167 `=y`**（固件展开 610 → 549 包，净减 61 包）
 - **重构纪律**：优先减少重复代码量、去掉多余防御代码、不写不会出现情况的分支；改 UI 不动 `config-custom.seed`；长构建运行期间禁止推送 `.github/workflows/` 改动
 
@@ -114,13 +114,15 @@
   ```
 - **实测结果**：`r71`（run `48724152811`）在 SER8 上未命中 `ccache` 且首次冷下载 1.7G 源码包的情况下，全程 **76 分钟**（纯编译 62 分钟，`build` + `verify` 全绿，比云端快 2～3 倍）；已于 `f7134c13eb` 补齐 `CONFIG_DEVEL=y`，后续构建将首次真正启用 `ccache` 加速。
 
-### [ ] TODO-5（P0 · 下一任 AI 接手第一件事）：触发 `r72` 综合验收（TODO-2 + TODO-3 + ccache + publish 403 核查）
-- **目标**：在 SER8 上触发一次 `Build iStoreOS trimmed`（`r72`），一并验证：
-  1. `TODO-2` 全局 Argon 皮肤层（`modern.css`/`modern.js`）与精简后的 8 个交互脚本在真实构建树中一次绿灯；
-  2. `TODO-3` 瘦身后的 `config-custom.seed`（167 `=y` / 549 展开包，已删 Perl 28 包与冷门文件系统）编译、打盘与 `verify` 全通过；
-  3. `CONFIG_DEVEL=y` + `CONFIG_CCACHE=y` 在 `/data/istoreos-runner/ccache` 真正写入并记录耗时；
-  4. 若 `publish` 仍出现与 `r71` 同类的 `HTTP 403`，排查是否与跨 self-hosted job / workflow 变更有关并修透；
-  5. `r72` 出包后择机 OTA 升级 J4125（`r69 → r72`），实机抽查亮/暗模式全站页面（含商店插件与概况页）、OpenClash（验证 `ruby` 完整）、温控（验证 `lm-sensors` 本体）与 `istoreos-health` 新巡检项。
+### [x] TODO-5（已结案）：`r72` / `r73` 综合验收（TODO-2 + TODO-3 + ccache + publish 核查）
+- **验收结果**：`r72` 暴露出 `CONFIG_CCACHE=y` 下 `vlmcsd` `GNUmakefile` 不兼容多词 `CC` 的问题；`0cc660cb30` 补入 `CC="$(TARGET_CC_NOCACHE)"` 后，**`r73`**（run `48753276789`）在 SER8 上 **64 分 48 秒 5/5 全绿发布**（镜像体积 137.5 MiB → 125.3 MiB）；J4125 已升级 `r73`，全局 Argon 皮肤实机样式验证通过。
+
+### [x] 阶段 6：独立维护首轮全量 Bug 修复与千行冗余清场
+- **改动规模**：58 files（含 5 个死包/过期翻译文件删除），+589 / -2,343（净减 1,754 行，已通过全量静态检查与真实上游沙箱幂等验证）。
+- **核心改动**：
+  - 删除 `package/diy/{ntfs3-mount,ntfsprogs}` 死包及 `po/en/ota.po`、`po/templates/ota.pot`、6 条死 `zh-cn` msgid。
+  - 修复 `linkease_status.htm` `NotFoundError` 运行时崩溃、`tailscale-fixup` `USE_PROCD=0` 空转、`tailscale_helper` 并发错杀/MagicDNS 重复写/bashism、`gowebdav.init` 禁用未清 WAN 防火墙、`ota` 先落地后校验/`asset_suffix`/XSS、`istoreos-health` 丢 `chmod 600`、`istoreos-bak` `/overlay/upper` 绕过、`dkml` bashism 等实锤缺陷。
+  - 将 4 个状态 `.htm`、`actions.htm`、`ota.htm` 与全部 7 个 `apply-*.py` 的 CSS-in-JS 统一收口到 `argon-modern/modern.css`（修复 3 处裸全局选择器泄漏并删除 `css_to_js()`），同步清除 130+ 行写后自检与 `cascade.less` 死补丁。
 
 ### [x] TODO-6（P3 · 低优先级细节整理，已结案）
 - [x] **脱离上游并切为 `main` 独立维护**：已移除上游远端与本地 `istoreos-24.10` 分支，主分支重命名为 `main`，同步更新 CI/文档并放开树内源码直接修改约束。

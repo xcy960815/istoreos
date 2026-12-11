@@ -17,7 +17,7 @@ define Package/istoreos-ops
 endef
 
 define Package/istoreos-ops/description
-  Curated config backup before OTA flash, health checks (Tailscale/fw4/durable/DNS),
+  Curated config backup before OTA flash, health checks (Tailscale/fw4/durable/DNS/OpenList/quickstart-trafficd),
   and optional Telegram notify (Bot API via curl).
 endef
 

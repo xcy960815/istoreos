@@ -27,6 +27,7 @@ grep -q 'luci-theme-bootstrap' "$m" || {
 
 # 只删这一条依赖，别动别的 +luci-* 行
 tmp=$(mktemp)
+trap 'rm -f "$tmp"' EXIT
 sed '/+luci-theme-bootstrap/d' "$m" > "$tmp"
 mv "$tmp" "$m"
 

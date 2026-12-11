@@ -1,6 +1,6 @@
 #!/bin/sh /etc/rc.common
 # QuickStart 首页网络流量采集器（§六十六）：每秒采 WAN 计数，
-# 最近 60 个样本写 /var/run/quickstart-traffic.json，供 /cgi-bin/quickstart-traffic 读取。
+# 最近 60 个样本写 /var/run/quickstart-traffic.json，供 /cgi-bin/luci/admin/quickstart_traffic 读取。
 
 START=95
 USE_PROCD=1

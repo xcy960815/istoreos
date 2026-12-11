@@ -19,12 +19,6 @@ msgstr "下载固件"
 msgid "Cancel download"
 msgstr "取消下载"
 
-msgid "Firmware downloaded"
-msgstr "固件已下载"
-
-msgid "Flash image..."
-msgstr "刷写固件..."
-
 msgid "Flash image"
 msgstr "刷写固件"
 
@@ -46,17 +40,11 @@ msgstr "下载失败"
 msgid "Upgrade firmware On the Air"
 msgstr "在线升级固件"
 
-msgid "Check and upgrade firmware from the Internet"
-msgstr "通过网络检查和更新固件"
-
 msgid "The latest firmware"
 msgstr "最新固件"
 
 msgid "The image file does not contain a supported format. Maybe try again later."
 msgstr "镜像文件格式不支持或损坏。也许稍候再试试"
-
-msgid "History Log"
-msgstr "历史更新日志"
 
 msgid "Found downloading firmware, will show progress"
 msgstr "发现下载中的固件，将显示当前进度"
@@ -75,9 +63,6 @@ msgstr "第 2/3 步：下载固件"
 
 msgid "Step 3/3: Flash image"
 msgstr "第 3/3 步：刷写固件"
-
-msgid "Download progress"
-msgstr "下载进度"
 
 msgid "Verifying SHA256..."
 msgstr "正在校验 SHA256..."
@@ -157,5 +142,3 @@ msgstr "正在等待设备…"
 msgid "System"
 msgstr "系统"
 
-msgid "Loading"
-msgstr "加载中"

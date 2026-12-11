@@ -154,96 +154,42 @@ patch("htdocs/luci-static/argon/css/dark.css",
 "#search_result .float-list .search-tips{color:#cccccc !important}",
 "dark.css: .search-tips follows dark color")
 
-patch("htdocs/luci-static/argon/less/cascade.less",
-"""#menu_search {
-    margin: 0 auto;
-    padding: 0 0.5rem;
-    width: 90%;
-    border-radius: 1lh;
-}""",
-"""#menu_search {
-    margin: 0 auto;
-    padding: 0 0.5rem;
-    width: 90%;
-    border-radius: 0.75rem;
-}""",
-"less: input radius 1lh -> .75rem")
-
-patch("htdocs/luci-static/argon/less/cascade.less",
-"""    .float-list {
-        overflow-x: hidden;
-        overflow-y: scroll;
-        padding-left: 0;
-        padding-right: 0;
-        a, span {""",
-"""    .float-list {
-        width: 90%;
-        max-height: 16em;
-        overflow-x: hidden;
-        overflow-y: auto;
-        border-radius: 0.75rem;
-        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
-        padding-left: 0;
-        padding-right: 0;
-        a, span {""",
-"less: panel sized by content, radius+shadow, auto scrollbar")
-
-patch("htdocs/luci-static/argon/less/cascade.less",
-"""            direction: rtl;
-        }
-    }
-}
-
-
-/* IE hacks */""",
-"""            direction: rtl;
-        }
-        .search-tips {
-            padding: 0.5em 1em;
-            text-align: center;
-            direction: ltr;
-            user-select: none;
-            opacity: 0.6;
-            cursor: default;
-        }
-    }
-}
-
-
-/* IE hacks */""",
-"less: .search-tips rule")
-
 # --- 2. Global modern.css & modern.js injection into header.htm ---
 hdr = base / "luasrc/view/themes/argon/header.htm"
 ht = hdr.read_text(encoding="utf-8")
 css_tag = f'<link rel="stylesheet" href="<%=media%>/css/modern.css?v={sha8(assets / "modern.css")}">'
 js_tag = f'<script defer src="<%=media%>/js/modern.js?v={sha8(assets / "modern.js")}"></script>'
 
+css_ok = js_ok = False
+
 if re.search(r'<link rel="stylesheet" href="<%=media%>/css/modern\.css\?v=[0-9a-f]+">', ht):
     ht_new = re.sub(r'<link rel="stylesheet" href="<%=media%>/css/modern\.css\?v=[0-9a-f]+">', css_tag, ht, count=1)
     print("SKIP  htm: modern.css tag refreshed" if ht_new == ht else "OK    htm: modern.css hash updated")
-    ht = ht_new
+    ht, css_ok = ht_new, True
 else:
     anchor = '    </style>\n\t<link rel="shortcut icon" href="<%=media%>/favicon.ico">'
     if anchor not in ht:
         FAILURES.append("htm: modern.css anchor")
     else:
         ht = ht.replace(anchor, f'    </style>\n    {css_tag}\n\t<link rel="shortcut icon" href="<%=media%>/favicon.ico">', 1)
+        css_ok = True
         print("OK    htm: modern.css injected")
 
 if re.search(r'<script defer src="<%=media%>/js/modern\.js\?v=[0-9a-f]+"></script>', ht):
     ht_new = re.sub(r'<script defer src="<%=media%>/js/modern\.js\?v=[0-9a-f]+"></script>', js_tag, ht, count=1)
     print("SKIP  htm: modern.js tag refreshed" if ht_new == ht else "OK    htm: modern.js hash updated")
-    ht = ht_new
+    ht, js_ok = ht_new, True
 else:
     anchor = '\t<script src="<%=media%>/js/jquery.min.js?v=3.5.1"></script>\n</head>'
     if anchor not in ht:
         FAILURES.append("htm: modern.js anchor")
     else:
         ht = ht.replace(anchor, f'\t<script src="<%=media%>/js/jquery.min.js?v=3.5.1"></script>\n\t{js_tag}\n</head>', 1)
+        js_ok = True
         print("OK    htm: modern.js injected")
 
-hdr.write_text(ht, encoding="utf-8")
+if css_ok and js_ok:
+    hdr.write_text(ht, encoding="utf-8")
 
 if FAILURES:
     print(f"::error::{len(FAILURES)} 处锚点没对上（{', '.join(FAILURES)}），third feed 的主题可能改了写法，人工复核", file=sys.stderr)

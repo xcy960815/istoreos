@@ -75,13 +75,11 @@ check_patched_js() {
     echo "::warning::没有 node，跳过全量 JS 语法门禁"
     return 0
   fi
-  local err bad=0 f
-  err=$(mktemp)
-  trap 'rm -f "$err"' RETURN
+  local out bad=0 f
   for f in "${PATCHED_JS[@]}"; do
-    if ! node --check "$f" 2>"$err"; then
+    if ! out=$(node --check "$f" 2>&1); then
       echo "::error::JS 语法错误：$f"
-      cat "$err"
+      echo "$out"
       bad=1
     fi
   done

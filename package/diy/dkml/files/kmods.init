@@ -28,7 +28,7 @@ boot() {
 		echo "$action.group $info" >>/dev/kmsg
 		while read p1 ignore; do
 			kmod=$(echo "$p1" | grep -o '^[^#]*')
-			if [[ -n "$kmod" ]]; then
+			if [ -n "$kmod" ]; then
 				echo "$action $kmod" >>/dev/kmsg
 				$action $kmod
 			fi

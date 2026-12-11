@@ -35,20 +35,11 @@ ensure_root() {
 		warn "cannot create $BAK_ROOT"
 		return 1
 	}
-	# Prefer overlay if /etc is read-only somehow
-	if ! touch "$BAK_ROOT/.write-test" 2>/dev/null; then
-		BAK_ROOT=/overlay/upper/etc/istoreos-bak
-		mkdir -p "$BAK_ROOT" 2>/dev/null || {
-			warn "backup dir not writable"
-			return 1
-		}
-		touch "$BAK_ROOT/.write-test" 2>/dev/null || {
-			warn "backup dir not writable: $BAK_ROOT"
-			return 1
-		}
-	fi
+	touch "$BAK_ROOT/.write-test" 2>/dev/null || {
+		warn "backup dir not writable: $BAK_ROOT"
+		return 1
+	}
 	rm -f "$BAK_ROOT/.write-test"
-	return 0
 }
 
 disk_free_kb() {
@@ -64,7 +55,6 @@ collect_paths() {
 	done
 	# shellcheck disable=SC2086
 	for p in $EXTRA_PATHS; do
-		[ -z "$p" ] && continue
 		[ -e "$p" ] || continue
 		echo "${p#/}"
 	done
@@ -165,7 +155,6 @@ resolve_archive() {
 do_restore() {
 	local arc=$1 dest
 	[ -n "$arc" ] || { usage; return 2; }
-	ensure_root || true
 	dest=$(resolve_archive "$arc") || {
 		warn "archive not found: $arc"
 		return 1
@@ -186,7 +175,6 @@ do_restore() {
 }
 
 do_list() {
-	ensure_root || true
 	ls -1t "$BAK_ROOT"/pre-ota-*.tar.gz 2>/dev/null || {
 		echo "(none under $BAK_ROOT)"
 		return 0
