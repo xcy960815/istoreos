@@ -32,55 +32,9 @@ cd istoreos
 ./scripts/feeds update -a
 ./scripts/feeds install -a
 
-# 3b. 修 third feed 里 vlmcsd 的两处笔误（上游 tag 叫 svn1113 而 feed 写成 1113，构建目录名也少了 svn 前缀）。
-#     不修的话编到 vlmcsd 必挂："No targets specified and no makefile found"，机制见 §十三
-#     若 feed 已改写法（如 PKG_VERSION 自带 svn），这两条不会匹配，确认无 svnsvn 即可
-m=package/feeds/third/vlmcsd/Makefile
-sed -e 's|^PKG_SOURCE_URL_FILE:=\$(PKG_VERSION)\.tar\.gz$|PKG_SOURCE_URL_FILE:=svn$(PKG_VERSION).tar.gz|' \
-    -e 's|^PKG_BUILD_DIR:=\$(BUILD_DIR)/\$(PKG_NAME)-\$(PKG_VERSION)$|PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-svn$(PKG_VERSION)|' \
-    "$m" > "$m.tmp" && mv "$m.tmp" "$m" && grep -E '^PKG_(VERSION|SOURCE_URL_FILE|BUILD_DIR):=' "$m"
-
-# 3c. Tailscale 换成官方 amd64 预编译 + 烘焙 LuCI + 耐久 helper/防火墙（必须在 defconfig 之前）
-#     不跑的话固件仍是 feed 里的 1.80.3、没有 Tailscale 页面，且会缺 netifd/fw4 耐久补丁。
-#     见 docs/CUSTOM-TRIMMING.md §二十二（含「耐久防火墙 / netifd 补丁」）
-bash .github/scripts/pin-tailscale-prebuilt.sh
-
-# 3c1. OpenList 换成官方 linux-musl-amd64 预编译 v4.2.10（feed 里的 4.1.10 太旧，v4.2.10 需 Go 1.27，见 §六十七）
-bash .github/scripts/pin-openlist-prebuilt.sh
-
-# 3c2. 默认 FastNet / GoWebDav（只导入各自必要包，固定源码，包含页面皮肤；§六十一）
-#      FastNet 不自动开放 WAN；GoWebDav 默认关闭，账号/目录配置后启用。
-bash .github/scripts/pin-fastnet.sh
-bash .github/scripts/pin-gowebdav.sh
-# 3c3. 经典易有云文件管理器（不含 LinkEaseFull NAS，不自动开放 WAN 8897；§六十二）
-bash .github/scripts/pin-linkease.sh
-
-# 3d. QuickStart 首页（只 clone 两个包，不拉 app-hub）。不跑的话 seed 里 luci-app-quickstart 是死行，登录仍是 Argon 概览。见 §二十三
-bash .github/scripts/pin-quickstart.sh
-
-# 3e. luci-light 默认依赖 Bootstrap 主题。不改的话 seed 删了也会被 defconfig 加回。见 §二十四
-bash .github/scripts/drop-luci-theme-bootstrap.sh
-
-# 3f. Argon 侧栏「搜索菜单」样式修复（空输入不弹大空框、面板自适应+圆角阴影）。见 §四十三
-bash .github/scripts/patch-argon-menu-search.sh
-
-# 3g. vlmcsd 状态条换皮（third feed 副本；保留 id/XHR）。见 §四十六
-bash .github/scripts/patch-vlmcsd-status.sh
-
-# 3h. WoL / 重启 / 备份更新外壳 / OpenList 状态条 / DDNS-Go / 系统与内核日志换皮（feed 副本；只换皮）。见 §四十七、§五十一
-#     Tailscale 登录/状态 + 设置表单/接口/日志换皮已含在 pin-tailscale → patch-luci-setting.sh 内。
-#     patch-openlist-status 同时投递 GoWebDav / 易有云 / FastNet 商店页面皮肤（§六十）。
-#     FastNet / GoWebDav / 经典易有云默认版由上面的 pin 直接烘焙皮肤；投递层保留商店旧版兼容。
-bash .github/scripts/patch-wol-ui.sh
-bash .github/scripts/patch-luci-mod-system-ui.sh
-bash .github/scripts/patch-openlist-status.sh
-bash .github/scripts/patch-ddnsgo-ui.sh
-bash .github/scripts/patch-status-logs-ui.sh
-bash .github/scripts/patch-ttyd-ui.sh
-bash .github/scripts/patch-firewall-ui.sh
-
-# 3i. 仅移除「状态 → 概况」页的易有云重复区块；独立页面、服务和其他入口保留（§五十）
-bash .github/scripts/patch-overview-linkease-entry.sh
+# 3b. 一键准备构建树（与 CI 共用同一入口，永远零漂移）：
+#     修 third feed vlmcsd Makefile 笔误 + 6 个 pin-*.sh + 10 个 UI/主题补丁 + 去除 Bootstrap 依赖 + 全量 JS 语法门禁
+bash .github/scripts/prepare-tree.sh
 
 # 4. 应用裁剪配置
 cp config-custom.seed .config

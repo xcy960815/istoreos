@@ -1,0 +1,110 @@
+name: Fast lint
+
+on:
+  push:
+    branches: [custom-24.10]
+    paths:
+      - '.github/**'
+      - 'package/diy/**'
+      - 'docs/preview-ui/**'
+      - 'config-custom.seed'
+      - 'feeds.conf.default'
+      - 'BUILD-CUSTOM.md'
+  pull_request:
+    branches: [custom-24.10]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Shell / Python / i18n / Preview 检查
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - name: Check shell scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          checked=0
+          while IFS= read -r -d '' file; do
+            IFS= read -r shebang < "$file" || true
+            case "$shebang" in
+              '#!'*bash*) syntax=bash ;;
+              '#!/bin/sh'*) syntax=sh ;;
+              *) continue ;;
+            esac
+            "$syntax" -n "$file"
+            checked=$((checked + 1))
+          done < <(git ls-files -z -- .github/scripts package/diy)
+          sh -n .github/scripts/pins.env
+          [ "$checked" -gt 0 ] || { echo "::error::没有找到 Shell 脚本"; exit 1; }
+          echo "Shell syntax OK: $checked scripts (+ pins.env)"
+
+      - name: Check Python scripts, AST & workflow YAML
+        run: |
+          python3 - <<'PY'
+          import ast
+          from pathlib import Path
+          import yaml
+
+          py_files = sorted(list(Path('.github/scripts').rglob('*.py')) + [Path('docs/preview-ui/generate.py')])
+          if not py_files:
+              raise SystemExit('::error::没有找到 Python 脚本')
+          issues = []
+          for f in py_files:
+              raw = f.read_bytes()
+              compile(raw, str(f), 'exec')
+              tree = ast.parse(raw.decode('utf-8'), filename=str(f))
+              for node in ast.walk(tree):
+                  if isinstance(node, (ast.FunctionDef, ast.If, ast.For, ast.While, ast.With)):
+                      body = getattr(node, 'body', [])
+                      for i, stmt in enumerate(body[:-1]):
+                          if isinstance(stmt, (ast.Return, ast.Raise)):
+                              issues.append(f'UNREACHABLE {f}:{body[i+1].lineno}')
+                  if isinstance(node, ast.If) and len(node.body) == 1 and isinstance(node.body[0], ast.Pass):
+                      issues.append(f'EMPTY_IF {f}:{node.lineno}')
+          if issues:
+              raise SystemExit('::error::Python AST issues:\n' + '\n'.join(issues))
+          print(f'Python syntax & AST OK: {len(py_files)} files')
+
+          for wf in sorted(Path('.github/workflows').glob('*.yml')):
+              yaml.safe_load(wf.read_text(encoding='utf-8'))
+              print(f'YAML OK: {wf}')
+          PY
+
+      - name: Check diy LuCI templates & zh-cn po msgids
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          pairs = [
+              ('package/diy/luci-app-ota/luasrc/view/admin_system', 'package/diy/luci-app-ota/po/zh-cn/ota.po'),
+              ('package/diy/luci-app-istoreos-health/luasrc/view/istoreos-health', 'package/diy/luci-app-istoreos-health/po/zh-cn/istoreos-health.po'),
+          ]
+          missing = []
+          for view_dir, po_file in pairs:
+              po = Path(po_file).read_text(encoding='utf-8')
+              for htm in sorted(Path(view_dir).glob('*.htm')):
+                  s = htm.read_text(encoding='utf-8')
+                  if s.count('<%') != s.count('%>'):
+                      raise SystemExit(f'::error::{htm}: unbalanced <% / %> tags')
+                  for mid in sorted(set(re.findall(r'<%:([^%]*)%>', s))):
+                      if f'msgid "{mid}"' not in po:
+                          missing.append(f'{htm}: missing msgid "{mid}" in {po_file}')
+          if missing:
+              raise SystemExit('::error::Missing i18n msgids:\n' + '\n'.join(missing))
+          print('diy LuCI templates & po msgids OK')
+          PY
+
+      - name: Verify preview generator runs cleanly
+        run: |
+          python3 docs/preview-ui/generate.py
+          [ -s docs/preview-ui/index.html ] || { echo "::error::preview index.html 未生成"; exit 1; }
+          echo "preview-ui generator OK"

@@ -64,7 +64,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
 
-          files = sorted(Path('.github/scripts').rglob('*.py'))
+          files = sorted(list(Path('.github/scripts').rglob('*.py')) + [Path('docs/preview-ui/generate.py')])
           if not files:
               raise SystemExit('::error::没有找到 Python 补丁脚本')
           for file in files:
@@ -121,45 +121,8 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
-      - name: Pin Tailscale official amd64 + LuCI
-        run: bash .github/scripts/pin-tailscale-prebuilt.sh
-
-      - name: Pin OpenList official amd64 prebuilt
-        run: bash .github/scripts/pin-openlist-prebuilt.sh
-
-      - name: Pin FastNet runtime + LuCI without automatic WAN access
-        run: bash .github/scripts/pin-fastnet.sh
-
-      - name: Pin standalone GoWebDav + LuCI with fw4 integration
-        run: bash .github/scripts/pin-gowebdav.sh
-
-      - name: Pin classic LinkEase file manager without automatic WAN access
-        run: bash .github/scripts/pin-linkease.sh
-
-      - name: Pin QuickStart homepage without NAS cards
-        run: bash .github/scripts/pin-quickstart.sh
-
-      - name: Patch argon menu-search style
-        run: bash .github/scripts/patch-argon-menu-search.sh
-
-      - name: Patch vlmcsd status strip style
-        run: bash .github/scripts/patch-vlmcsd-status.sh
-
-      - name: Patch wol / reboot / flash / openlist / ddns-go / status logs / ttyd / firewall UI shells
-        run: |
-          bash .github/scripts/patch-wol-ui.sh
-          bash .github/scripts/patch-luci-mod-system-ui.sh
-          bash .github/scripts/patch-openlist-status.sh
-          bash .github/scripts/patch-ddnsgo-ui.sh
-          bash .github/scripts/patch-status-logs-ui.sh
-          bash .github/scripts/patch-ttyd-ui.sh
-          bash .github/scripts/patch-firewall-ui.sh
-
-      - name: Remove duplicate LinkEase overview entry
-        run: bash .github/scripts/patch-overview-linkease-entry.sh
-
-      - name: Drop luci-theme-bootstrap (Argon only)
-        run: bash .github/scripts/drop-luci-theme-bootstrap.sh
+      - name: Prepare build tree (vlmcsd fix, pins, UI patches, JS syntax gate)
+        run: bash .github/scripts/prepare-tree.sh
 
       - name: Apply custom config
         run: |
@@ -186,34 +149,6 @@ jobs:
             lost_hidden.txt
           retention-days: 14
           compression-level: 0
-
-      - name: Patch the broken vlmcsd feed Makefile
-        run: |
-          # jjm2473/openwrt-third 的 vlmcsd 有两处致命笔误（run 37470180070 里唯一失败的就是它）：
-          #   ① PKG_SOURCE_URL_FILE:=1113.tar.gz → GitHub+3 镜像全 404，上游 tag 其实叫 svn1113
-          #   ② PKG_BUILD_DIR 少了 svn 前缀 → 构建进空目录或"No targets specified"
-          # 锚定整行再替换：避免 feed 作者改写法后二次加前缀拼出 svnsvn1113（third 跟踪 main）；
-          # 替换后校验两行是否恰为修好的形式，不符则 error 退出让人工复核。
-          set -euo pipefail
-          m=package/feeds/third/vlmcsd/Makefile
-          [ -f "$m" ] || { echo "::error::$m 不存在，third feed 可能改了包名"; exit 1; }
-          v=$(sed -n 's/^PKG_VERSION:=//p' "$m")
-          if [[ "$v" == svn* ]]; then
-            echo "::warning::vlmcsd PKG_VERSION 已以 svn 开头，跳过补丁 (third feed 可能已改用其他修法)"
-            grep -E '^(PKG_VERSION|PKG_SOURCE_URL_FILE|PKG_BUILD_DIR):=' "$m"
-            exit 0
-          fi
-          # 借临时文件改写而不是 sed -i：`sed -i -e ...` 只有 GNU sed 认，写成可移植的形式两边都能跑
-          sed -e 's|^PKG_SOURCE_URL_FILE:=\$(PKG_VERSION)\.tar\.gz$|PKG_SOURCE_URL_FILE:=svn$(PKG_VERSION).tar.gz|' \
-              -e 's|^PKG_BUILD_DIR:=\$(BUILD_DIR)/\$(PKG_NAME)-\$(PKG_VERSION)$|PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-svn$(PKG_VERSION)|' \
-              "$m" > "$m.tmp" && mv "$m.tmp" "$m"
-          grep -E '^(PKG_SOURCE_URL_FILE|PKG_BUILD_DIR):=' "$m"
-          if ! grep -qxF 'PKG_SOURCE_URL_FILE:=svn$(PKG_VERSION).tar.gz' "$m" || \
-             ! grep -qxF 'PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-svn$(PKG_VERSION)' "$m"; then
-            echo "::error::vlmcsd 补丁校验失败，feed 可能已改写法，需要人工复核"
-            grep -E '^(PKG_SOURCE_URL_FILE|PKG_BUILD_DIR):=' "$m"
-            exit 1
-          fi
 
       - name: Download sources
         run: |
@@ -333,6 +268,12 @@ jobs:
     permissions:
       contents: read
     steps:
+      - name: Checkout pins.env
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+
       - name: Download image artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -372,6 +313,8 @@ jobs:
         run: |
           set -euo pipefail
           shopt -s nullglob
+          # shellcheck source=.github/scripts/pins.env
+          . .github/scripts/pins.env
           missing=0
           for m in bin/targets/x86/64/*.manifest; do
             echo "manifest: $m"
@@ -397,8 +340,12 @@ jobs:
                 missing=1
               fi
             done
-            if ! grep -qE '^openlist - 4\.2\.10-' "$m"; then
-              echo "::error::manifest 中 openlist 不是预期的 4.2.10（pin-openlist-prebuilt.sh 未生效）"
+            if ! grep -qF "openlist - ${PIN_OPENLIST_VERSION}-" "$m"; then
+              echo "::error::manifest 中 openlist 不是预期的 ${PIN_OPENLIST_VERSION}（pin-openlist-prebuilt.sh 未生效）"
+              missing=1
+            fi
+            if ! grep -qF "tailscale - ${PIN_TAILSCALE_VERSION}-" "$m"; then
+              echo "::error::manifest 中 tailscale 不是预期的 ${PIN_TAILSCALE_VERSION}（pin-tailscale-prebuilt.sh 未生效）"
               missing=1
             fi
             grep -E '^(tailscale|openlist|ddns-go|fastnet|linkease-app-entry|luci-app-ota|istoreos-ops|luci-app-quickstart) ' "$m" || true

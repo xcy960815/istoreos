@@ -1912,3 +1912,20 @@ Argon 的 `.cbi-value-title` 使用 `float:left`、`padding-top:.25rem`，并继
 - `docs/SPEC.md`、`AGENTS.md`、`docs/CUSTOM-TRIMMING.md`
 - `.github/scripts/pins.env`、`.github/scripts/lib-pin.sh`、`.github/scripts/pin-{fastnet,gowebdav,linkease,openlist-prebuilt,tailscale-prebuilt,quickstart}.sh`
 - `.github/scripts/patch-openlist-status.sh`、`.github/scripts/tailscale-durable/ensure-helper-fix.sh`、删除 `.github/scripts/openlist-status/apply-fastnet-skin.sh`
+
+## 七十二、统一构建入口、全量 JS 门禁与秒级 Fast Lint（2026-12-11，无 seed 变更）
+
+在 `r68` / `r69` 构建完成后推进 CI/构建基础设施收敛，**seed 无变化（534）**。
+
+### 功能视角
+
+| 改造项 | 变更内容 | 收益 |
+|---|---|---|
+| **统一 `prepare-tree.sh`** | 将 vlmcsd Makefile 修复、6 个 `pin-*.sh`、10 个 `patch-*.sh`、`drop-luci-theme-bootstrap.sh` 与 29 个魔改 LuCI JS 文件的 `node --check` 收敛进唯一入口 `.github/scripts/prepare-tree.sh`，`build-istoreos.yml` 与 `BUILD-CUSTOM.md` 共用 | 彻底消除本地文档与 CI 的脚本漂移；所有被补丁改过的 JS 在编固件前即拦下语法错误 |
+| **秒级 `lint.yml`** | 新增 `.github/workflows/lint.yml`（`push`/`pull_request` 自动触发，最小权限 `contents: read`），执行全量 Shell 语法、Python 编译与 AST 死代码、YAML 合法性、`package/diy` 模板标签与 zh-cn po msgid 核对以及 `docs/preview-ui/generate.py` 可运行性验证 | 日常提交秒级暴露语法/i18n/预览回归，无需等到 4.5 小时构建 |
+| **`verify` 版本单一源** | `build-istoreos.yml` 的 `verify` job 稀疏检出 `.github/scripts/pins.env`，动态断言 `openlist` 与 `tailscale` 预编译版本号 | 升级预编译版本只改 `pins.env` 一处，消除版本断言漏改 |
+
+### 涉及文件明细
+
+- 新增：`.github/scripts/prepare-tree.sh`、`.github/workflows/lint.yml`
+- 更新：`.github/workflows/build-istoreos.yml`、`BUILD-CUSTOM.md`、`docs/CUSTOM-TRIMMING.md`
