@@ -3,40 +3,33 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from ui_skin import css_to_js, flatten_map_css, head_card_css, tokens_css
+from ui_skin import css_to_js
 
 
 def build_css() -> list[str]:
     s = "#cbi-processes"
     return [
-        *tokens_css(s, "proc"),
-        *flatten_map_css(s),
-        *head_card_css(s, "proc-head", "proc", descr=f"{s} .proc-head-left .cbi-map-descr", pad="16px 22px"),
-        f"{s} .proc-head-left h2 {{ margin:0 0 4px; }}",
-        f"{s} .proc-head-left .cbi-map-descr {{ text-align:left; }}",
+        f"{s} .proc-head {{ display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px 20px; padding:16px 22px; margin:0 0 16px; background:var(--ui-card); border:1px solid var(--ui-border); border-radius:12px; box-shadow:var(--ui-shadow); }}",
+        f"{s} .proc-head-left h2 {{ margin:0 0 4px; padding:0; background:transparent; box-shadow:none; border-radius:0; letter-spacing:0; font-size:18px; font-weight:600; line-height:1.3; color:var(--ui-text); }}",
+        f"{s} .proc-head-left .cbi-map-descr {{ margin:0; padding:0; font-size:13px; line-height:1.5; color:var(--ui-muted); }}",
         f"{s} .proc-head-right {{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }}",
-        f"{s} .proc-badge-count {{ display:inline-block; padding:4px 10px; border-radius:999px; background:var(--proc-soft); border:1px solid var(--proc-border); font-size:12px; font-weight:600; color:var(--proc-muted); white-space:nowrap; }}",
-        f"{s} .proc-filter-input {{ box-sizing:border-box; padding:6px 12px; border:1px solid var(--proc-border); border-radius:8px; background:var(--proc-soft); color:var(--proc-text); font-size:13px; width:200px; }}",
-        f"{s} .proc-filter-input:focus {{ border-color:var(--proc-accent); outline:0; box-shadow:0 0 0 3px rgba(94,114,228,.15); }}",
-        f"{s} .proc-card {{ background:var(--proc-card); border:1px solid var(--proc-border); border-radius:12px; box-shadow:0 2px 12px rgba(50,50,93,.06); overflow:hidden; margin:0 0 16px; }}",
-        f"{s} table.table {{ width:100%; border-collapse:collapse; margin:0; }}",
-        f"{s} table.table .table-titles th {{ background:var(--proc-soft); color:var(--proc-muted); font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.5px; padding:12px 16px; border-bottom:1px solid var(--proc-border); text-align:left; }}",
-        f"{s} table.table tr.tr:not(.table-titles) {{ border-bottom:1px solid var(--proc-border); }}",
-        f"{s} table.table tr.tr:not(.table-titles):hover {{ background-color:var(--proc-soft); }}",
-        f"{s} table.table tr.tr:not(.table-titles):last-child {{ border-bottom:0; }}",
-        f"{s} table.table td.td {{ padding:10px 16px; font-size:13px; color:var(--proc-text); vertical-align:middle; }}",
-        f"{s} .proc-badge-pid {{ display:inline-block; padding:2px 6px; border-radius:4px; background:var(--proc-soft); border:1px solid var(--proc-border); font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; color:var(--proc-text); font-weight:600; }}",
-        f"{s} .proc-user {{ font-size:13px; font-weight:500; color:var(--proc-muted); }}",
-        f"{s} .proc-cmd {{ font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; color:var(--proc-text); word-break:break-all; display:block; max-width:520px; }}",
+        f"{s} .proc-badge-count {{ display:inline-block; padding:4px 10px; border-radius:999px; background:var(--ui-soft); border:1px solid var(--ui-border); font-size:12px; font-weight:600; color:var(--ui-muted); white-space:nowrap; }}",
+        f"{s} .proc-filter-input {{ box-sizing:border-box; padding:6px 12px; border:1px solid var(--ui-border); border-radius:8px; background:var(--ui-soft); color:var(--ui-text); font-size:13px; width:200px; }}",
+        f"{s} .proc-filter-input:focus {{ border-color:var(--ui-accent); outline:0; box-shadow:0 0 0 3px rgba(94,114,228,.15); }}",
+        f"{s} .proc-card {{ background:var(--ui-card); border:1px solid var(--ui-border); border-radius:12px; box-shadow:var(--ui-shadow); overflow:hidden; margin:0 0 16px; }}",
+        f"{s} table.table {{ margin:0; }}",
+        f"{s} .proc-badge-pid {{ display:inline-block; padding:2px 6px; border-radius:4px; background:var(--ui-soft); border:1px solid var(--ui-border); font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; color:var(--ui-text); font-weight:600; }}",
+        f"{s} .proc-user {{ font-size:13px; font-weight:500; color:var(--ui-muted); }}",
+        f"{s} .proc-cmd {{ font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; color:var(--ui-text); word-break:break-all; display:block; max-width:520px; }}",
         f"{s} .proc-pct {{ font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:13px; font-weight:600; }}",
-        f"{s} .proc-pct.proc-high {{ color:var(--proc-danger) !important; }}",
+        f"{s} .proc-pct.proc-high {{ color:var(--ui-danger) !important; }}",
         f"{s} .proc-btn-group {{ display:flex; align-items:center; justify-content:flex-end; gap:6px; flex-wrap:nowrap; }}",
         f"{s} .proc-btn {{ padding:4px 10px !important; border-radius:6px !important; font-size:12px !important; font-weight:500 !important; min-width:0 !important; line-height:1.4 !important; cursor:pointer; border:1px solid transparent; }}",
-        f"{s} .proc-btn-hup {{ background:var(--proc-soft) !important; border-color:var(--proc-border) !important; color:var(--proc-text) !important; }}",
-        f"{s} .proc-btn-hup:hover {{ background:var(--proc-border) !important; }}",
-        f"{s} .proc-btn-term {{ background:rgba(251,99,64,.1) !important; border-color:rgba(251,99,64,.25) !important; color:var(--proc-warn) !important; }}",
+        f"{s} .proc-btn-hup {{ background:var(--ui-soft) !important; border-color:var(--ui-border) !important; color:var(--ui-text) !important; }}",
+        f"{s} .proc-btn-hup:hover {{ background:var(--ui-border) !important; }}",
+        f"{s} .proc-btn-term {{ background:rgba(251,99,64,.1) !important; border-color:rgba(251,99,64,.25) !important; color:var(--ui-warn) !important; }}",
         f"{s} .proc-btn-term:hover {{ background:rgba(251,99,64,.2) !important; }}",
-        f"{s} .proc-btn-kill {{ background:rgba(245,54,92,.1) !important; border-color:rgba(245,54,92,.25) !important; color:var(--proc-danger) !important; }}",
+        f"{s} .proc-btn-kill {{ background:rgba(245,54,92,.1) !important; border-color:rgba(245,54,92,.25) !important; color:var(--ui-danger) !important; }}",
         f"{s} .proc-btn-kill:hover {{ background:rgba(245,54,92,.2) !important; }}",
     ]
 

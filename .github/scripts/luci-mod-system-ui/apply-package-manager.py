@@ -3,69 +3,59 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from ui_skin import css_to_js, flatten_map_css, head_card_css, pill_tabs_css, tokens_css
+from ui_skin import css_to_js
 
 
 def build_css() -> list[str]:
     s = "#cbi-package-manager"
     return [
-        *tokens_css(s, "pm"),
-        f"{s} {{ --pm-accent-2:#825ee4; }}",
-        *flatten_map_css(s),
-        *head_card_css(s, "pm-head", "pm", max_w="580px"),
-        f"{s} .pm-head-right .cbi-map-descr a {{ color:var(--pm-accent); text-decoration:none; }}",
+        f"{s} .pm-head {{ display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px 20px; padding:18px 24px; margin:0 0 16px; background:var(--ui-card); border:1px solid var(--ui-border); border-radius:12px; box-shadow:var(--ui-shadow); }}",
+        f"{s} .pm-head-left h2 {{ margin:0; padding:0; background:transparent; box-shadow:none; border-radius:0; letter-spacing:0; font-size:18px; font-weight:600; line-height:1.3; color:var(--ui-text); }}",
+        f"{s} .pm-head-right .cbi-map-descr {{ margin:0; padding:0; font-size:13px; line-height:1.5; color:var(--ui-muted); max-width:580px; text-align:right; }}",
+        f"@media (max-width: 768px) {{ {s} .pm-head-right .cbi-map-descr {{ text-align:left; }} }}",
+        f"{s} .pm-head-right .cbi-map-descr a {{ color:var(--ui-accent); text-decoration:none; }}",
         f"{s} .pm-head-right .cbi-map-descr a:hover {{ text-decoration:underline; }}",
-        f"{s} .pm-toolbar-card, {s} .pm-list-card {{ background:var(--pm-card); border:1px solid var(--pm-border); border-radius:12px; box-shadow:0 2px 12px rgba(50,50,93,.06); padding:20px 24px; margin:0 0 16px; box-sizing:border-box; }}",
+        f"{s} .pm-toolbar-card, {s} .pm-list-card {{ background:var(--ui-card); border:1px solid var(--ui-border); border-radius:12px; box-shadow:var(--ui-shadow); padding:20px 24px; margin:0 0 16px; box-sizing:border-box; }}",
         f"{s} .pm-controls {{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:16px; margin:0 !important; padding:0; }}",
         f"@media (max-width: 960px) {{ {s} .pm-controls {{ grid-template-columns:1fr; }} }}",
         f"{s} .pm-controls > div {{ flex:initial; min-width:0; padding:0; margin:0; display:flex; flex-direction:column; gap:8px; white-space:normal; }}",
         f"{s} .pm-controls > div:first-child, {s} .pm-controls > div.pm-i18n {{ grid-column:1 / -1; }}",
-        f"{s} .pm-controls > div > label {{ flex-basis:auto; min-width:0; flex-grow:0; margin:0; font-size:13px; font-weight:600; color:var(--pm-text); }}",
-        f"{s} .cbi-progressbar {{ position:relative; width:100%; min-width:0; height:28px; margin:0; border-radius:999px; background:var(--pm-soft); border:1px solid var(--pm-border); overflow:hidden; box-sizing:border-box; }}",
-        f"{s} .cbi-progressbar > div {{ height:100%; background:linear-gradient(90deg, rgba(94,114,228,.24), rgba(130,94,228,.3)) !important; border-right:2px solid var(--pm-accent); transition:width .25s ease; }}",
-        f"{s} .cbi-progressbar::after {{ line-height:26px; font-size:12px; font-weight:600; color:var(--pm-text); font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size-adjust:none; }}",
+        f"{s} .pm-controls > div > label {{ flex-basis:auto; min-width:0; flex-grow:0; margin:0; font-size:13px; font-weight:600; color:var(--ui-text); }}",
+        f"{s} .cbi-progressbar {{ position:relative; width:100%; min-width:0; height:28px; margin:0; border-radius:999px; background:var(--ui-soft); border:1px solid var(--ui-border); overflow:hidden; box-sizing:border-box; }}",
+        f"{s} .cbi-progressbar > div {{ height:100%; background:linear-gradient(90deg, rgba(94,114,228,.24), rgba(130,94,228,.3)) !important; border-right:2px solid var(--ui-accent); transition:width .25s ease; }}",
+        f"{s} .cbi-progressbar::after {{ line-height:26px; font-size:12px; font-weight:600; color:var(--ui-text); font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size-adjust:none; }}",
         f"{s} .pm-controls .control-group {{ display:flex; align-items:center; gap:8px; flex-wrap:nowrap; width:100%; }}",
-        f"{s} .pm-controls .control-group input[type='text'] {{ flex:1; min-width:0; width:auto; height:36px; box-sizing:border-box; padding:0 12px; border:1px solid var(--pm-border); border-radius:8px; background:var(--pm-soft); color:var(--pm-text); font-size:13px; }}",
-        f"{s} .pm-controls .control-group input[type='text']:focus {{ border-color:var(--pm-accent); outline:0; box-shadow:0 0 0 3px rgba(94,114,228,.15); }}",
+        f"{s} .pm-controls .control-group input[type='text'] {{ flex:1; min-width:0; width:auto; height:36px; box-sizing:border-box; padding:0 12px; border:1px solid var(--ui-border); border-radius:8px; background:var(--ui-soft); color:var(--ui-text); font-size:13px; }}",
         f"{s} .pm-controls .pm-actions-group {{ flex-wrap:wrap; }}",
         f"{s} .pm-controls .btn {{ flex:0 0 auto; flex-basis:auto; flex-grow:0 !important; margin:0 !important; height:36px; padding:0 14px; border-radius:8px; font-size:13px; font-weight:600; line-height:1; white-space:nowrap; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; box-sizing:border-box; }}",
-        f"{s} .pm-controls .btn.cbi-button:not(.cbi-button-action):not(.cbi-button-positive):not(.cbi-button-neutral) {{ background:var(--pm-soft) !important; border:1px solid var(--pm-border) !important; color:var(--pm-text) !important; }}",
-        f"{s} .pm-controls .btn.cbi-button:not(.cbi-button-action):not(.cbi-button-positive):not(.cbi-button-neutral):hover {{ background:var(--pm-border) !important; }}",
-        f"{s} .pm-controls .btn.cbi-button-action {{ background:var(--pm-accent) !important; border:1px solid var(--pm-accent) !important; color:#fff !important; box-shadow:0 2px 6px rgba(94,114,228,.22); }}",
-        f"{s} .pm-controls .btn.cbi-button-positive {{ background:var(--pm-ok) !important; border:1px solid var(--pm-ok) !important; color:#fff !important; box-shadow:0 2px 6px rgba(45,206,137,.22); }}",
-        f"{s} .pm-controls .btn.cbi-button-neutral {{ background:var(--pm-soft) !important; border:1px solid var(--pm-border) !important; color:var(--pm-text) !important; }}",
-        f"{s} .pm-controls .btn.cbi-button-neutral:hover {{ border-color:var(--pm-accent) !important; color:var(--pm-accent) !important; }}",
-        f"{s} .pm-controls .btn.cbi-button-action:hover, {s} .pm-controls .btn.cbi-button-positive:hover {{ filter:brightness(1.06); }}",
-        f"{s} .pm-controls > div.pm-i18n {{ flex-direction:row; flex-wrap:wrap; align-items:center; gap:10px 18px; padding-top:14px; border-top:1px solid var(--pm-border); }}",
+        f"{s} .pm-controls .btn.cbi-button:not(.cbi-button-action):not(.cbi-button-positive):not(.cbi-button-neutral) {{ background:var(--ui-soft) !important; border:1px solid var(--ui-border) !important; color:var(--ui-text) !important; }}",
+        f"{s} .pm-controls .btn.cbi-button-action {{ background:var(--ui-accent) !important; border:1px solid var(--ui-accent) !important; color:#fff !important; box-shadow:0 2px 6px rgba(94,114,228,.22); }}",
+        f"{s} .pm-controls .btn.cbi-button-positive {{ background:var(--ui-ok) !important; border:1px solid var(--ui-ok) !important; color:#fff !important; box-shadow:0 2px 6px rgba(45,206,137,.22); }}",
+        f"{s} .pm-controls .btn.cbi-button-neutral {{ background:var(--ui-soft) !important; border:1px solid var(--ui-border) !important; color:var(--ui-text) !important; }}",
+        f"{s} .pm-controls .btn.cbi-button-neutral:hover {{ border-color:var(--ui-accent) !important; color:var(--ui-accent) !important; }}",
+        f"{s} .pm-controls > div.pm-i18n {{ flex-direction:row; flex-wrap:wrap; align-items:center; gap:10px 18px; padding-top:14px; border-top:1px solid var(--ui-border); }}",
         f"{s} .pm-controls > div.pm-i18n > div {{ display:inline-block; flex-grow:0; }}",
-        f"{s} .pm-controls > div.pm-i18n > div > label {{ display:inline-flex; align-items:center; gap:6px; margin:0 6px 0 0; padding:0; font-size:13px; font-weight:500; color:var(--pm-text); cursor:pointer; }}",
-        f"{s} .pm-controls > div.pm-i18n input[type='radio'] {{ position:static; top:auto; right:auto; margin:0; vertical-align:middle; accent-color:var(--pm-accent); cursor:pointer; }}",
-        *pill_tabs_css(s, "pm", mb="14px"),
+        f"{s} .pm-controls > div.pm-i18n > div > label {{ display:inline-flex; align-items:center; gap:6px; margin:0 6px 0 0; padding:0; font-size:13px; font-weight:500; color:var(--ui-text); cursor:pointer; }}",
+        f"{s} .pm-controls > div.pm-i18n input[type='radio'] {{ position:static; top:auto; right:auto; margin:0; vertical-align:middle; accent-color:var(--ui-accent); cursor:pointer; }}",
         f"{s} .pm-pager-wrap {{ display:flex; justify-content:center; margin:10px 0 !important; padding:0; }}",
         f"{s} .pm-pager-wrap > .pager {{ display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; flex:1 1 100%; padding:0; white-space:nowrap; }}",
-        f"{s} .pm-pager-wrap > .pager > .text {{ flex-grow:1; text-align:center; font-size:13px; color:var(--pm-muted); }}",
-        f"{s} .pm-pager-wrap > .pager > .prev, {s} .pm-pager-wrap > .pager > .next {{ flex:0 0 auto; flex-grow:0; width:34px; height:32px; padding:0; border-radius:8px; background:var(--pm-soft) !important; border:1px solid var(--pm-border) !important; color:var(--pm-text) !important; font-size:14px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; }}",
-        f"{s} .pm-pager-wrap > .pager > .prev:hover:not([disabled]), {s} .pm-pager-wrap > .pager > .next:hover:not([disabled]) {{ border-color:var(--pm-accent) !important; color:var(--pm-accent) !important; }}",
+        f"{s} .pm-pager-wrap > .pager > .text {{ flex-grow:1; text-align:center; font-size:13px; color:var(--ui-muted); }}",
+        f"{s} .pm-pager-wrap > .pager > .prev, {s} .pm-pager-wrap > .pager > .next {{ flex:0 0 auto; flex-grow:0; width:34px; height:32px; padding:0; border-radius:8px; background:var(--ui-soft) !important; border:1px solid var(--ui-border) !important; color:var(--ui-text) !important; font-size:14px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; }}",
         f"{s} .pm-pager-wrap > .pager > .btn[disabled] {{ opacity:.45; cursor:not-allowed; }}",
         f"{s} .pm-table-wrap {{ width:100%; overflow-x:auto; }}",
         f"{s} #packages {{ width:100%; border-collapse:collapse; margin:4px 0; border:0; box-shadow:none; }}",
-        f"{s} #packages .tr.cbi-section-table-titles th, {s} #packages th {{ background:var(--pm-soft); color:var(--pm-muted); font-size:12px; font-weight:600; padding:10px 14px; border-bottom:1px solid var(--pm-border); text-align:left; white-space:nowrap; }}",
-        f"{s} #packages .tr:not(.cbi-section-table-titles) td, {s} #packages .tr:not(.cbi-section-table-titles) .td {{ padding:10px 14px; font-size:13px; color:var(--pm-text); border-bottom:1px solid var(--pm-border); vertical-align:middle; }}",
-        f"{s} #packages .tr:not(.cbi-section-table-titles):hover td, {s} #packages .tr:not(.cbi-section-table-titles):hover .td {{ background:var(--pm-soft); }}",
-        f"{s} #packages .tr:last-child td, {s} #packages .tr:last-child .td {{ border-bottom:0; }}",
         f"{s} #packages div.btn {{ display:inline-flex; align-items:center; justify-content:center; height:30px; line-height:1; padding:0 12px; border-radius:6px; font-size:12px; font-weight:600; white-space:nowrap; cursor:pointer; }}",
-        f"{s} #packages div.btn.cbi-button-action {{ background:var(--pm-accent) !important; border:1px solid var(--pm-accent) !important; color:#fff !important; }}",
-        f"{s} #packages div.btn.cbi-button-positive {{ background:rgba(45,206,137,.12) !important; border:1px solid rgba(45,206,137,.3) !important; color:var(--pm-ok) !important; }}",
-        f"{s} #packages div.btn.cbi-button-negative {{ background:rgba(245,54,92,.1) !important; border:1px solid rgba(245,54,92,.25) !important; color:var(--pm-danger) !important; }}",
-        f"{s} #packages div.btn.cbi-button-neutral[disabled] {{ background:var(--pm-soft) !important; border:1px solid var(--pm-border) !important; color:var(--pm-muted) !important; cursor:default; }}",
-        f"{s} #packages ins {{ background:rgba(94,114,228,.16); color:var(--pm-accent); text-decoration:none; padding:0 2px; border-radius:3px; }}",
+        f"{s} #packages div.btn.cbi-button-action {{ background:var(--ui-accent) !important; border:1px solid var(--ui-accent) !important; color:#fff !important; }}",
+        f"{s} #packages div.btn.cbi-button-positive {{ background:rgba(45,206,137,.12) !important; border:1px solid rgba(45,206,137,.3) !important; color:var(--ui-ok) !important; }}",
+        f"{s} #packages div.btn.cbi-button-neutral[disabled] {{ background:var(--ui-soft) !important; border:1px solid var(--ui-border) !important; color:var(--ui-muted) !important; cursor:default; }}",
+        f"{s} #packages ins {{ background:rgba(94,114,228,.16); color:var(--ui-accent); text-decoration:none; padding:0 2px; border-radius:3px; }}",
     ]
 
 
 if __name__ == "__main__":
     p = Path(sys.argv[1])
     t = p.read_text(encoding="utf-8")
-    if "data-ui-skin" in t and "#cbi-package-manager" in t:
+    if "'data-ui-skin': 'package-manager'" in t:
         print("SKIP  package-manager.js: already skinned")
         raise SystemExit(0)
 
@@ -195,7 +185,7 @@ if __name__ == "__main__":
         raise SystemExit("package-manager.js: anchor not found")
 
     new = (
-        "\t\tvar skinCss = '' +\n" + css_to_js(build_css(), "\t\t\t\t") + ";\n"
+        "\t\tvar skinCss = '' +\n" + css_to_js(build_css()) + ";\n"
         + """\t\tvar makePager = function() {
 \t\t\treturn E('div', { 'class': 'controls pm-pager-wrap', 'style': 'display:none' }, [
 \t\t\t\tE('div', { 'class': 'pager center' }, [

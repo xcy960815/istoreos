@@ -154,33 +154,11 @@ Argon 的 `header.htm` 会在 `<body theme="light|dark|normal">` 上输出模式
 | 新增 msgid | 同一次提交里补 `po/zh-cn/*.po`，并核对模板里每个 `<%:...%>` 都能在 po 中找到（见 §8 第 6 条） |
 | 后端脚本输出给页面 | 允许中文（如 `.ota-meta` 的「当前版本」），但值必须过 `hesc()` |
 
-## 7. 本地预览（不改真机也能看样式）
+## 7. 真机热验证（秒级调样式）
 
-思路：**从 `.htm` 里抽出真实的 `<style>`，配上样例 DOM**，生成自包含 HTML，用 in-app 浏览器截图比对。这样预览用的 CSS 和上线用的完全同源，不会出现「预览好看、真机崩」。
+全局皮肤层 `.github/scripts/argon-modern/{modern.css,modern.js}` 在构建期由 `patch-argon-theme.sh` 安装到固件 `/www/luci-static/argon/{css,js}/` 并在 `header.htm` 以 `?v=<sha8>` 单点引入。原静态假 HTML 预览生成器（`docs/preview-ui/generate.py`）已在 §七十五 退场。
 
-步骤：
-
-1. 用正则取出 `ota.htm` 中 `<style>...</style>` 的内容；
-2. 手写样例 DOM（未检查/有新版/下载中/已下载 + 详情卡 + 历史卡），把 LuCI 指令（`<%:...%>`）替换成中文；
-3. 加一条预览专用规则把所有状态展开：`#cbi-ota.preview-open .state { display:block !important; }`；
-4. 再生成一份深色版：`html.replace('<body>', '<body theme="dark">')`；
-5. `python3 -m http.server` 起本地服务（`file://` 在浏览器工具里会被拒），打开截图；
-6. 用 `browser.preview` 把文件展示给用户确认。
-
-生成器是 [`docs/preview-ui/generate.py`](preview-ui/generate.py)：从补丁脚本中提取真实 CSS，产出各页面的浅色/深色预览和导航页 `index.html`。运行 `python3 docs/preview-ui/generate.py` 即可，**生成的 HTML 不进 git**（`docs/preview-ui/.gitignore`）。
-
-```python
-import re
-src = open("package/diy/luci-app-ota/luasrc/view/admin_system/ota.htm").read()
-css = re.search(r"<style>(.*?)</style>", src, re.S).group(1)
-html = f"""<!doctype html><meta charset="utf-8"><title>预览</title>
-<style>body{{background:#f4f6fb}} .cbi-map{{max-width:980px;margin:0 auto;padding:24px}}
-{css}
-#cbi-ota.preview-open .state{{display:block !important}}</style>
-<div class="cbi-map preview-open" id="cbi-ota"> ...样例 DOM... </div>"""
-```
-
-**预览不等于真机验证**：字体、Argon 的 `.cbi-section` 内边距、浏览器缩放、深色模式都要在真机页面再看一眼。
+经用户明确同意后，调样式可直接把本地 `modern.css` / `modern.js` 临时 `scp` 覆盖到目标机 `/www/luci-static/argon/{css,js}/` 并强制刷新浏览器（或在页面引入时更新 `?v=`），实现秒级真实环境（含浅/深色模式、真实字体与 Argon 级联）验证。
 
 ## 8. 提交前自检清单
 

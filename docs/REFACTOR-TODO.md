@@ -78,18 +78,15 @@
 ### [x] TODO-1（P0 · 验证闭环）：跑一次完整云端固件构建（`r70`），验证全链路出包
 - **验收结果**：2026-12-11 run `48698782806`（提交 `56801807c7`）5/5 job（Shell/Python 检查 → `build` → `verify` → `publish`）一次全绿并发布 `r70` Release，证明统一构建入口、27/27 `ui_skin.py` 换皮、29 个 JS `node --check` 与 `pins.env` 版本断言闭环无误。
 
-### [ ] TODO-2（P1 · 皮肤架构升级）：重构皮肤机制——用全局主题覆写层替代逐页源码补丁
-- **现状与痛点**：27 个 `apply-*.py` 已统一收口至 `ui_skin.py`，但本质仍是在构建期对 27 个上游 JS/HTM 源码做字符串替换（强耦合上游格式）；未覆盖页面与从 iStore 新装的插件仍为原生旧样式；调样式依赖 `docs/preview-ui/generate.py` 假 HTML 预览或 3～4.5 小时冷编。
-- **目标方案**：
-  1. **挂进 `luci-theme-argon` 单点引入（零 seed 变动，推荐与 `patch-argon-menu-search.sh` 合并）**：
-     - 1 份全局 `modern.css`（在 `header.htm` 紧跟 `cascade.css`/`dark.css` 引入，并带内容 SHA256 `?v=<sha8>` 防缓存）：统一设计令牌、亮/暗深色模式、`.cbi-map` / `.cbi-section` / `.cbi-tabmenu` / `.cbi-value` / `table.cbi-section-table` / `.cbi-page-actions` / `#syslog` 全站卡片化，自动覆盖未打补丁页面与 iStore 新装插件；
-     - 1 份轻量 `modern.js`：用 `MutationObserver` 监听 `#maincontent`，自动将顶层 `h2` + `.cbi-map-descr` 包装为白卡头；
-     - **显式排除非标准页面**：通过 `body:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])` 隔离登录页、QuickStart 首页、OpenClash 与 iStore 商店等独立布局页。
-  2. **退场纯样式补丁脚本与假预览**：删除 ~20 个仅做换皮的 `apply-*.py`（含已隐藏菜单的 `apply-mounts.py`）以及 `docs/preview-ui/generate.py`；同步将 `.github/workflows/lint.yml` 的预览步骤改为 `node --check` 校验 `modern.js`，并更新 `.agents/ui-workflow.md`；后续调样式直接 `scp` 覆盖真机 `/www/luci-static/argon/` 静态文件 + 浏览器刷新秒级验证。
-  3. **仅保留真正含交互/结构增强的极少数脚本**：如 `processes`（实时搜索/计数徽章）、`system`（Live 时钟条）、`sshkeys`（算法徽章与指纹凭据卡）、`package-manager`（工具栏重排）、`ttyd`（端口徽章与终端外壳）、`tailscale` / `openlist` / `ddns-go` / `vlmcsd` 等含状态卡或功能逻辑的定制，且复用全局令牌不再重复内联整套基础 CSS。
-- **前置条件**：先完成 `TODO-1`（`r70` 出包验证），落地时在真机逐页验证亮/暗模式，重点用 `body[data-page]` 或精确作用域做好隔离，避免误伤 QuickStart 首页、OpenClash 等自带独立布局的第三方页面。
-- **预期收益**：全站（含商店插件）自动统一现代卡片风；彻底与绝大多数上游 LuCI JS 源码解耦；预计再净减数千行脚本代码；样式调整从 4.5 小时冷编降为秒级热更新。
-- **风险**：中（全局 CSS 边界需在真机充分回归，防止波及非标准 CBI 页面）。
+### [x] TODO-2（P1 · 皮肤架构升级）：重构皮肤机制——用全局主题覆写层替代逐页源码补丁（§七十五）
+- **落地内容**：
+  1. **挂进 `luci-theme-argon` 单点引入（零 seed 变动）**：合并原 `patch-argon-menu-search.sh` 为 `.github/scripts/patch-argon-theme.sh`，新增 `.github/scripts/argon-modern/{modern.css,modern.js}` 并在 `header.htm` 紧跟 `cascade.css`/`dark.css` 引入（带内容 SHA256 `?v=<sha8>`）；
+     - 统一 `:root` 全局设计令牌 `--ui-*`（浅色 + `body[theme="dark"]` + `prefers-color-scheme: dark`）、`body:where(:not(...))` 低特异性保护定制 `.htm` 页、外层 `.cbi-map` 压平（含 `admin-system-admin*`）、`.ui-head` 白卡头、`.cbi-section` 白卡、药丸 `.cbi-tabmenu`、表单行、表格、`.cbi-page-actions`、全局日志页与共享状态卡基础类；
+     - `modern.js` 仅在 `#view` 上监听 `{ childList: true }`（不开 `subtree`），检测到 `.ui-head` 或定制 `[class*="-head"]` 立即早退，仅包装顶层唯一 `h2`，并为 `reboot`/`crontab`/`startup`/`tailscale/interface` 等无 `.cbi-section` 页面自动包白卡容器；
+     - **显式排除 6 类独立布局页**：`.node-main-login`、`admin-quickstart*`、`admin-network_guide*`、`admin-network-interfaceconfig*`、`admin-services-openclash*`、`admin-store*`（概况页 `admin-status-overview` 默认参与卡片化）。
+  2. **退场 19 个纯换皮补丁脚本与假预览**：删除 `uhttpd`、`dropbear`、`mounts`、`repokeys`、`password`、`dhcp`、`flash`、`reboot`、`crontab`、`startup`、`diagnostics`、`argon-config`、`forwards`、`syslog`、`dmesg`、`wol`、`openlist/apply-log`、`ddnsgo/apply-log`、`tailscale/apply-views-skin` 与 `docs/preview-ui/`；`ui_skin.py` 由 173 行精简至 20 行；`lint.yml` 改为 `node --check` 校验 `modern.js`。
+  3. **保留并瘦身 8 个含独有交互/DOM/状态卡增强脚本**：`processes`、`system`、`sshkeys`、`package-manager`、`ttyd`、`openlist/apply`、`ddnsgo/apply-config`、`tailscale/apply-status-skin` 全部复用全局 `--ui-*` 令牌与 `.ui-status-card`/`.ui-pill`/`.ui-linkbtn`；同时移除 `linkease_status.htm` 中裸全局 `.cbi-page-actions !important`。
+- **验收**：基于真实上游 `jjm2473/luci-theme-argon@138463ca` 与全部 8 个上游 JS 跑通「首次补丁 + 二次幂等 + `node --check` + po 校验」，并通过全套 Shell / Python AST / Workflow YAML / diy i18n 静态检查。
 
 ### [ ] TODO-3（P2 · 固件体积与 seed 可读性）：`config-custom.seed` 依赖闭包与 D 档瘦身
 - **现状**：`config-custom.seed` 共 608 行 / 534 个 `=y`（含 205 个 `kmod-*`、46 个 `lib*`、27 个 `perl*`、9 个 `ruby*`），以及 2 条从 r4 起长期未生效的已知死行（`kmod-thermal`、`kmod-xdp-sockets-diag`）。对应归档 §十二 / §十六。
@@ -117,5 +114,5 @@
 
 ### [ ] TODO-5（P3 · 低优先级细节整理，顺手做即可）
 - [ ] **按需同步上游 `istoreos-24.10`**：截至 2026-12-11 上游领先 2 个 `rockchip` 提交（`f0119e44a6`、`45f8da64fc`），对 x86_64 无影响，可等上游出现 x86 / 内核 / base-files 修复时再一并执行 `ff-only` + `rebase`。
-- [ ] **拍板 `apply-mounts.py`**：挂载点菜单已被 `drop-system-mounts.json` 隐藏，可在推进 `TODO-2` 时随纯换皮脚本一并退场。
+- [x] **拍板 `apply-mounts.py`**：已在 `TODO-2`（§七十五）随 19 个纯换皮脚本一并退场。
 - 说明：`build-istoreos.yml` 中 `publish` job 保留 5 行 `awk` 解析 `sha256sums`（不引入额外 checkout 成本，刻意不强行抽象）。

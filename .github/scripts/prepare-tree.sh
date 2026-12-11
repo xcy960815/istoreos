@@ -34,42 +34,27 @@ patch_vlmcsd_feed_makefile() {
 }
 
 apply_ui_skins() {
-  local sys net pm ac ol dg st ttyd fw wol
-  sys=$(dirname "$(find_file package/feeds/luci/luci-mod-system/htdocs/luci-static/resources/view/system/reboot.js feeds/luci/luci-mod-system/htdocs/luci-static/resources/view/system/reboot.js)")
-  net=$(dirname "$(find_file package/feeds/luci/luci-mod-network/htdocs/luci-static/resources/view/network/diagnostics.js feeds/luci/luci-mod-network/htdocs/luci-static/resources/view/network/diagnostics.js)")
+  local sys pm ol dg st ttyd
+  sys=$(dirname "$(find_file package/feeds/luci/luci-mod-system/htdocs/luci-static/resources/view/system/system.js feeds/luci/luci-mod-system/htdocs/luci-static/resources/view/system/system.js)")
   pm=$(find_file package/feeds/luci/luci-app-package-manager/htdocs/luci-static/resources/view/package-manager.js feeds/luci/applications/luci-app-package-manager/htdocs/luci-static/resources/view/package-manager.js)
-  ac=$(find_file package/feeds/third/luci-app-argon-config/luasrc/view/argon-config/other_dvalue.htm feeds/third/luci-app-argon-config/luasrc/view/argon-config/other_dvalue.htm)
-  ol=$(dirname "$(find_file package/feeds/luci/luci-app-openlist/htdocs/luci-static/resources/view/openlist/config.js feeds/luci/luci-app-openlist/htdocs/luci-static/resources/view/openlist/config.js)")
-  dg=$(dirname "$(find_file package/feeds/ddnsgo/luci-app-ddns-go/htdocs/luci-static/resources/view/ddns-go/config.js feeds/ddnsgo/luci-app-ddns-go/htdocs/luci-static/resources/view/ddns-go/config.js)")
-  st=$(dirname "$(find_file package/feeds/luci/luci-mod-status/htdocs/luci-static/resources/view/status/syslog.js feeds/luci/modules/luci-mod-status/htdocs/luci-static/resources/view/status/syslog.js)")
+  ol=$(find_file package/feeds/luci/luci-app-openlist/htdocs/luci-static/resources/view/openlist/config.js feeds/luci/luci-app-openlist/htdocs/luci-static/resources/view/openlist/config.js)
+  dg=$(find_file package/feeds/ddnsgo/luci-app-ddns-go/htdocs/luci-static/resources/view/ddns-go/config.js feeds/ddnsgo/luci-app-ddns-go/htdocs/luci-static/resources/view/ddns-go/config.js)
+  st=$(find_file package/feeds/luci/luci-mod-status/htdocs/luci-static/resources/view/status/processes.js feeds/luci/modules/luci-mod-status/htdocs/luci-static/resources/view/status/processes.js)
   ttyd=$(find_file package/feeds/luci/luci-app-ttyd/htdocs/luci-static/resources/view/ttyd/term.js feeds/luci/applications/luci-app-ttyd/htdocs/luci-static/resources/view/ttyd/term.js)
-  fw=$(find_file package/feeds/luci/luci-app-firewall/htdocs/luci-static/resources/view/firewall/forwards.js feeds/luci/luci-app-firewall/htdocs/luci-static/resources/view/firewall/forwards.js)
-  wol=$(find_file package/feeds/luci/luci-app-wol/htdocs/luci-static/resources/view/wol.js feeds/luci/luci-app-wol/htdocs/luci-static/resources/view/wol.js)
 
-  for name in reboot flash crontab startup password system dropbear sshkeys uhttpd repokeys mounts; do
-    python3 "$script_dir/luci-mod-system-ui/apply-${name}.py" "$sys/${name}.js"
-  done
-  python3 "$script_dir/luci-mod-system-ui/apply-diagnostics.py" "$net/diagnostics.js"
-  python3 "$script_dir/luci-mod-system-ui/apply-dhcp.py" "$net/dhcp.js"
+  python3 "$script_dir/luci-mod-system-ui/apply-system.py" "$sys/system.js"
+  python3 "$script_dir/luci-mod-system-ui/apply-sshkeys.py" "$sys/sshkeys.js"
   python3 "$script_dir/luci-mod-system-ui/apply-package-manager.py" "$pm"
-  python3 "$script_dir/luci-mod-system-ui/apply-argon-config.py" "$ac"
-  python3 "$script_dir/openlist-status/apply.py" "$ol/config.js"
-  python3 "$script_dir/openlist-status/apply-log.py" "$ol/log.js"
-  python3 "$script_dir/ddnsgo-ui/apply-config.py" "$dg/config.js"
-  python3 "$script_dir/ddnsgo-ui/apply-log.py" "$dg/log.js"
-  for name in syslog dmesg processes; do
-    python3 "$script_dir/status-logs-ui/apply-${name}.py" "$st/${name}.js"
-  done
+  python3 "$script_dir/openlist-status/apply.py" "$ol"
+  python3 "$script_dir/ddnsgo-ui/apply-config.py" "$dg"
+  python3 "$script_dir/status-logs-ui/apply-processes.py" "$st"
   python3 "$script_dir/ttyd-ui/apply-ttyd.py" "$ttyd"
-  python3 "$script_dir/firewall-ui/apply-forwards.py" "$fw"
-  python3 "$script_dir/wol-ui/apply.py" "$wol"
 
   PATCHED_JS=(
-    "$sys"/{reboot,flash,crontab,startup,password,system,dropbear,sshkeys,uhttpd,repokeys,mounts}.js
-    "$net"/{diagnostics,dhcp}.js "$pm" "$ol"/{config,log}.js "$dg"/{config,log}.js
-    "$st"/{syslog,dmesg,processes}.js "$ttyd" "$fw" "$wol"
+    "$sys"/{system,sshkeys}.js "$pm" "$ol" "$dg" "$st" "$ttyd"
     package/feeds/third/luci-theme-argon/htdocs/luci-static/resources/menu-argon.js
-    package/luci-app-tailscale/htdocs/luci-static/resources/view/tailscale/{setting,interface,log}.js
+    package/feeds/third/luci-theme-argon/htdocs/luci-static/argon/js/modern.js
+    package/luci-app-tailscale/htdocs/luci-static/resources/view/tailscale/setting.js
     package/luci-app-quickstart/htdocs/luci-static/quickstart/index.js
   )
 }
@@ -103,7 +88,7 @@ for s in pin-tailscale-prebuilt pin-openlist-prebuilt pin-app-hub pin-gowebdav p
 done
 
 echo "=== 3/4 Apply theme & LuCI UI patches ==="
-bash "$script_dir/patch-argon-menu-search.sh"
+bash "$script_dir/patch-argon-theme.sh"
 bash "$script_dir/patch-vlmcsd-status.sh"
 apply_ui_skins
 bash "$script_dir/patch-overview-linkease-entry.sh"

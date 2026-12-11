@@ -10,7 +10,7 @@
 |---|---|---|
 | [`.agents/workflow.md`](.agents/workflow.md) | 开工查上游、上游同步、分支/推送/PR 纪律、变更记账规则 | 每次会话开工 |
 | [`.agents/guardrails.md`](.agents/guardrails.md) | 架构边界、构建例外边界、长期红线、生产机约束与代码瘦身原则 | 改动任何代码或配置前 |
-| [`.agents/ui-workflow.md`](.agents/ui-workflow.md) | LuCI 换皮流程、`ui_skin.py` 复用规范、高频反例与提交前自检 | 修改 LuCI 样式或模板前 |
+| [`.agents/ui-workflow.md`](.agents/ui-workflow.md) | 全局主题覆写层规范（`modern.css`/`modern.js`）、排除边界与提交前自检 | 修改 LuCI 样式或模板前 |
 
 ## 项目需求与文档（`docs/`）
 

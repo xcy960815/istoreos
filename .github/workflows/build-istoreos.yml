@@ -72,7 +72,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
 
-          files = sorted(list(Path('.github/scripts').rglob('*.py')) + [Path('docs/preview-ui/generate.py')])
+          files = sorted(Path('.github/scripts').rglob('*.py'))
           if not files:
               raise SystemExit('::error::没有找到 Python 补丁脚本')
           for file in files:

@@ -1965,3 +1965,21 @@ Argon 的 `.cbi-value-title` 使用 `float:left`、`padding-top:.25rem`，并继
 - 新增：`.github/scripts/pin-app-hub.sh`
 - 删除：`.github/scripts/pin-fastnet.sh`、`.github/scripts/pin-linkease.sh`
 - 更新：`.github/scripts/ui_skin.py`、`.github/scripts/prepare-tree.sh`、`.github/scripts/luci-mod-system-ui/apply-package-manager.py`、`.github/scripts/status-logs-ui/apply-processes.py`、`.github/scripts/ddnsgo-ui/apply-{config,log}.py`、`.github/scripts/openlist-status/apply.py`、`.github/scripts/tailscale-durable/apply-{status,views}-skin.py`、`docs/preview-ui/generate.py`、`docs/SPEC.md`、`docs/REFACTOR-TODO.md`、`docs/CUSTOM-TRIMMING.md`
+
+## 七十五、皮肤架构升级：全局 Argon 主题覆写层替代逐页源码换皮（`TODO-2`，2026-12-11，无 seed 变更）
+
+完成 `TODO-2` 皮肤架构升级，以挂在 `luci-theme-argon` `header.htm` 的单点全局覆写层（`modern.css` + `modern.js`）替代 19 个纯样式逐页补丁脚本和离线假 HTML 预览生成器，**`config-custom.seed` 无变化（534）**，不改动任何后端 RPC/UCI/状态机逻辑或元素 `id`/`name`。
+
+### 功能视角
+
+| 改造项 | 变更内容 | 收益与边界 |
+|---|---|---|
+| **单点全局皮肤覆写层（`argon-modern/`）** | 合并原 `patch-argon-menu-search.sh` 为 `patch-argon-theme.sh`，在 Argon `header.htm` 紧跟 `cascade.css`/`dark.css` 引入 `modern.css?v=<sha8>` 与 `modern.js?v=<sha8>`；提供全局 `:root` 浅/深色令牌 `--ui-*`、外层 `.cbi-map` 压平、`.ui-head` 白卡头、`.cbi-section` 卡片、药丸 `.cbi-tabmenu`、表单行、表格、`.cbi-page-actions`、通用日志页（`#content_syslog`/`#syslog`/`#log_textarea`）及共享状态卡样式 | 全站标准 LuCI 页与后续从 iStore 新装的插件自动统一现代卡片风；基础规则采用 `body:where(:not(...))` 低特异性避免误伤 diy/状态 `.htm` 页；显式排除登录页、QuickStart 三个 Vue 页（`admin-quickstart*` / `admin-network_guide*` / `admin-network-interfaceconfig*`）、OpenClash 与 iStore 商店；`modern.js` 仅监听 `#view` 的 `childList` 且只包顶层唯一 `h2`（已有 `.ui-head`/`*-head` 立即早退），并为 `reboot`/`crontab`/`startup`/`tailscale/interface` 等无 `.cbi-section` 页自动包白卡容器 |
+| **退场 19 个纯换皮补丁与假预览** | 删除 19 个无独有交互的 `apply-*.py`（含 `uhttpd`、`dropbear`、`mounts`、`repokeys`、`password`、`dhcp`、`flash`、`reboot`、`crontab`、`startup`、`diagnostics`、`argon-config`、`forwards`、`syslog`、`dmesg`、`wol`、`openlist/apply-log`、`ddnsgo/apply-log`、`tailscale/apply-views-skin`）及 `docs/preview-ui/`；`ui_skin.py` 精简为 20 行通用工具 | 大幅净减脚本代码并解除对绝大多数上游 JS 格式的强耦合；后续调样式可通过真机 `/www/luci-static/argon/` 秒级热验证 |
+| **保留并瘦身 8 个交互/状态卡脚本** | 仅保留 `processes`、`system`、`sshkeys`、`package-manager`、`ttyd`、`openlist/apply`、`ddnsgo/apply-config`、`tailscale/apply-status-skin`，全部改用全局 `--ui-*` 令牌与 `.ui-status-card`/`.ui-pill`/`.ui-linkbtn`；清理 `linkease_status.htm` 中裸全局 `.cbi-page-actions !important` | 保留全部真实交互增强（实时搜索、Live 时钟、SSH 凭据卡、工具栏 Grid、终端外壳、服务状态胶囊与 Tailscale 登录态按钮），消除重复 CSS 与 `setInterval` 搬运脚手架 |
+
+### 涉及文件明细
+
+- 新增：`.github/scripts/argon-modern/modern.css`、`.github/scripts/argon-modern/modern.js`、`.github/scripts/patch-argon-theme.sh`
+- 删除：`.github/scripts/patch-argon-menu-search.sh`、19 个纯换皮 `apply-*.py`（含 `firewall-ui/` 与 `wol-ui/` 空目录）、`docs/preview-ui/`
+- 瘦身/更新：`.github/scripts/ui_skin.py`、`.github/scripts/prepare-tree.sh`、`.github/scripts/tailscale-durable/patch-luci-setting.sh`、`.github/scripts/openlist-status/linkease_status.htm`、8 个保留 `apply-*.py`、`.github/workflows/{lint,build-istoreos}.yml`、`AGENTS.md`、`.agents/ui-workflow.md`、`docs/{SPEC,UI-STYLE,REFACTOR-TODO,CUSTOM-TRIMMING}.md`

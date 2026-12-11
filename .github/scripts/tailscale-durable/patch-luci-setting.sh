@@ -3,7 +3,7 @@
 # 1) authKey → authkey (init/config option name)
 # 2) getStatus: await AuthURL after triggering login; align #login_status_div widget
 # 3) zh_Hans translations (Login Status / Need to log in / Waiting for auth URL)
-# 4) status_bar / login_status / form / interface / log UI skins
+# 4) status_bar / login_status interactive skin (global theme overlay handles forms/views)
 set -euo pipefail
 
 luci=${1:?luci-app-tailscale package dir}
@@ -134,27 +134,17 @@ print("zh_Hans translations patched")
 PY
 fi
 
-# --- 3) status_bar / login_status + 整页设置表单 / 接口信息 / 日志页只换皮（§四十七 / §五十一 / §五十七～§五十九） ---
+# --- 3) status_bar / login_status 交互与按钮皮肤（表单/接口/日志页由全局 modern.css 统一覆盖） ---
 script_dir="$(cd "$(dirname "$0")" && pwd)"
 python3 "$script_dir/apply-status-skin.py" "$SETTING_JS"
-IFACE_JS="$luci/htdocs/luci-static/resources/view/tailscale/interface.js"
-LOG_JS="$luci/htdocs/luci-static/resources/view/tailscale/log.js"
-[ -f "$IFACE_JS" ] || { echo "::error::缺少 $IFACE_JS"; exit 1; }
-[ -f "$LOG_JS" ] || { echo "::error::缺少 $LOG_JS"; exit 1; }
-python3 "$script_dir/apply-views-skin.py" "$IFACE_JS" "$LOG_JS"
 
 # Sanity: patched markers
 grep -q 'Waiting for auth URL' "$SETTING_JS" || { echo "::error::setting.js 缺少 Waiting for auth URL 分支"; exit 1; }
 grep -q 'noopener noreferrer' "$SETTING_JS" || { echo "::error::setting.js 缺少 AuthURL 链接"; exit 1; }
 grep -q 'parseStatus' "$SETTING_JS" || { echo "::error::setting.js 缺少 AuthURL await"; exit 1; }
 grep -q 'cbi-button-apply' "$SETTING_JS" && { echo "::error::setting.js 仍含 cbi-button-apply"; exit 1; }
-grep -q 'ts-pill' "$SETTING_JS" || { echo "::error::setting.js 缺少 ts-pill 状态皮"; exit 1; }
-grep -q 'ts-btn-wrap' "$SETTING_JS" || { echo "::error::setting.js 缺少 ts-btn-wrap（授权入口/注销按钮）"; exit 1; }
+grep -q 'ui-pill-ok' "$SETTING_JS" || { echo "::error::setting.js 缺少 ui-pill-ok 状态胶囊"; exit 1; }
 grep -qF '<button type="button" class="ts-btn-wrap ts-logout-btn" id="logout_button">' "$SETTING_JS" || { echo "::error::setting.js 缺少原生注销按钮"; exit 1; }
 grep -qF '<a class="ts-btn-wrap ts-login-btn" href="%s" target="_blank" rel="noopener noreferrer">' "$SETTING_JS" || { echo "::error::setting.js 缺少授权登录按钮样式链接"; exit 1; }
-grep -q 'cbi-tailscale-status' "$SETTING_JS" || { echo "::error::setting.js 缺少 cbi-tailscale-status"; exit 1; }
-grep -q 'cbi-tailscale-setting' "$SETTING_JS" || { echo "::error::setting.js 缺少 cbi-tailscale-setting 表单皮"; exit 1; }
 grep -qF '.cbi-value[data-name="login_status"] { display:flex; align-items:center; }' "$SETTING_JS" || { echo "::error::setting.js 缺少已绑定用户整行居中样式"; exit 1; }
-grep -q 'cbi-tailscale-iface' "$IFACE_JS" || { echo "::error::interface.js 缺少 cbi-tailscale-iface"; exit 1; }
-grep -q 'cbi-tailscale-log' "$LOG_JS" || { echo "::error::log.js 缺少 cbi-tailscale-log"; exit 1; }
 echo "patch-luci-setting.sh OK"

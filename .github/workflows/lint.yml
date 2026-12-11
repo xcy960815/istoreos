@@ -6,7 +6,6 @@ on:
     paths:
       - '.github/**'
       - 'package/diy/**'
-      - 'docs/preview-ui/**'
       - 'config-custom.seed'
       - 'feeds.conf.default'
       - 'BUILD-CUSTOM.md'
@@ -18,7 +17,7 @@ permissions:
 
 jobs:
   lint:
-    name: Shell / Python / i18n / Preview 检查
+    name: Shell / Python / JS / i18n 检查
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -53,7 +52,7 @@ jobs:
           from pathlib import Path
           import yaml
 
-          py_files = sorted(list(Path('.github/scripts').rglob('*.py')) + [Path('docs/preview-ui/generate.py')])
+          py_files = sorted(Path('.github/scripts').rglob('*.py'))
           if not py_files:
               raise SystemExit('::error::没有找到 Python 脚本')
           issues = []
@@ -103,8 +102,7 @@ jobs:
           print('diy LuCI templates & po msgids OK')
           PY
 
-      - name: Verify preview generator runs cleanly
+      - name: Check global theme overlay JS syntax
         run: |
-          python3 docs/preview-ui/generate.py
-          [ -s docs/preview-ui/index.html ] || { echo "::error::preview index.html 未生成"; exit 1; }
-          echo "preview-ui generator OK"
+          node --check .github/scripts/argon-modern/modern.js
+          echo "modern.js syntax OK"
