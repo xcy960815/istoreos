@@ -7,9 +7,9 @@
 
 ## 一、当前总览（更新于 2026-12-11）
 
-- **当前基线**：分支 `custom-24.10` @ `56801807c7`（含 §七十四 全部 27/27 UI 脚本收口、`pin-app-hub.sh` 合并与 `generate.py` 重构），里程碑 tag `cleanup-20261211`（指向 `20e02dd24d`）
-- **最新已出包固件**：**`r70`**（run `48698782806`，提交 `56801807c7`，5/5 全绿发布）；J4125 生产机当前运行 `r69`
-- **本轮重构累计收益**：27/27 UI 换皮脚本全部接入 `.github/scripts/ui_skin.py`，`generate.py` 扩展至 23 组（46 份浅/深色预览）同时净减 490 行，`pin-fastnet.sh` + `pin-linkease.sh` 合并为单次克隆 `pin-app-hub.sh`
+- **当前基线**：分支 `custom-24.10`（已完成 `TODO-1`～`TODO-4`：§七十五 全局 Argon 皮肤覆写层、SER8 自建 Runner、§七十六 `config-custom.seed` 依赖闭包与 D 档瘦身），里程碑 tag `cleanup-20261211`（指向 `20e02dd24d`）
+- **最新已发布固件**：**`r70`**（run `48698782806`，提交 `56801807c7`，5/5 全绿发布）；`r71`（SER8 首次冷编）构建与校验已全绿；J4125 生产机当前运行 `r69`
+- **本轮重构累计收益**：全局 `argon-modern/` 替代 19 个纯换皮脚本与假预览，`pin-app-hub.sh` 合并重复克隆，`config-custom.seed` 由 608 行 / 534 `=y` 收敛至 224 行 / 167 `=y`（固件展开 610 → 549 包，净减 61 包）
 - **重构纪律**：优先减少重复代码量、去掉多余防御代码、不写不会出现情况的分支；改 UI 不动 `config-custom.seed`；长构建运行期间禁止推送 `.github/workflows/` 改动
 
 ---
@@ -88,13 +88,14 @@
   3. **保留并瘦身 8 个含独有交互/DOM/状态卡增强脚本**：`processes`、`system`、`sshkeys`、`package-manager`、`ttyd`、`openlist/apply`、`ddnsgo/apply-config`、`tailscale/apply-status-skin` 全部复用全局 `--ui-*` 令牌与 `.ui-status-card`/`.ui-pill`/`.ui-linkbtn`；同时移除 `linkease_status.htm` 中裸全局 `.cbi-page-actions !important`。
 - **验收**：基于真实上游 `jjm2473/luci-theme-argon@138463ca` 与全部 8 个上游 JS 跑通「首次补丁 + 二次幂等 + `node --check` + po 校验」，并通过全套 Shell / Python AST / Workflow YAML / diy i18n 静态检查。
 
-### [ ] TODO-3（P2 · 固件体积与 seed 可读性）：`config-custom.seed` 依赖闭包与 D 档瘦身
-- **现状**：`config-custom.seed` 共 608 行 / 534 个 `=y`（含 205 个 `kmod-*`、46 个 `lib*`、27 个 `perl*`、9 个 `ruby*`），以及 2 条从 r4 起长期未生效的已知死行（`kmod-thermal`、`kmod-xdp-sockets-diag`）。对应归档 §十二 / §十六。
-- **前置条件（必须先做，不可盲删）**：
-  1. 在 J4125 上只读执行：`opkg whatdepends ruby git taskd perl lm-sensors-detect` 与 `df -T /mnt/sata1-4`；
-  2. 在 Linux 构建环境逐组剥离依赖闭包 → 跑 `make defconfig` → 与基线展开的 `.config` 做差集对比，**差集为 0 的组才删除**。
-- **目标**：将 seed 534 项收敛到 ~150 行清晰意图清单，同步在 `docs/SPEC.md` 与 `docs/CUSTOM-TRIMMING.md` 记账。
-- **风险**：中（软依赖不会被 `defconfig` 拉回，必须实测差集与刷机核对）。
+### [x] TODO-3（P2 · 固件体积与 seed 可读性）：`config-custom.seed` 依赖闭包与 D 档瘦身（§七十六）
+- **Commits**：阶段 A `cd28bd97f5`（纯无损依赖闭包瘦身 + 清理 2 条死行 + 精简 `seed-audit.sh`）；阶段 B（本提交，D 档真瘦身 + 完整文档记账）
+- **落地内容**：
+  1. **阶段 A（纯无损闭包收敛，零包增删）**：在 SER8 独立临时目录基于真实 `r71` 构建树跑分层二分 + `scripts/config/conf --defconfig` 严格差集验证，将 `config-custom.seed` 从 **608 行 / 534 `=y`** 收敛为按 7 大类分块的意图清单 **239 行 / 183 `=y`**；移除长期未生效的 `kmod-thermal` / `kmod-xdp-sockets-diag` 并删掉 `.github/scripts/seed-audit.sh` 的 `known` 白名单逻辑（此后任何未生效项一律硬失败）。验证展开集合与 `r71` 基线 **610 包 + 957 非包配置差集严格为 0**，`seed-audit.sh` 0 丢失通过。
+  2. **阶段 B（J4125 只读取证 + D 档实证瘦身）**：
+     - J4125（`r69`）`opkg whatdepends` 实证：`luci-app-openclash` 依赖 `ruby`、`luci-app-store` 硬依赖 `luci-lib-taskd` → **保留 `ruby`/`ruby-yaml` 与 `taskd`/`luci-lib-taskd`**；`perl`/`lm-sensors-detect`、`git`/`git-http`、`sqlite3-cli` 均为零外部依赖；`df -hT` 证实全机仅挂载 `squashfs`/`ext4`/`vfat`。
+     - 从 seed 移除 `lm-sensors-detect`、`git-http`、`sqlite3-cli`（显式补入 `libsqlite3=y` 保留共享库）、第一梯队 9 个冷门文件系统（`hfs`/`hfsplus`/`jfs`/`reiserfs`/`minix`/`cramfs`/`isofs`/`udf`/`msdos`，其中 `ISO9660` 为 x86_64 内核内建不影响 LiveCD）及第二梯队 `btrfs-progs`/`kmod-fs-f2fs`/`kmod-fs-xfs`/`ntfs3-mount`/`ntfsprogs`（`mkf2fs` 由 `target/linux/x86/Makefile` 自动拉起，不手写进 seed）。
+     - `config-custom.seed` 进一步收敛为 **224 行 / 167 `=y`**，展开固件包由 **610 → 549（净减 61 包，含整套 Perl 28 包与 btrfs/ntfs3/xfs 级联模块）**；全部 42 个核心必留包（含 `lm-sensors` 本体、`libsensors`、`libsqlite3`、9×`ruby*`、`smartd`/`smartmontools`/`mdadm`、五大文件系统与内置应用）及 `seed-audit.sh` 全绿通过。
 
 ### [x] TODO-4（P2 · 研发迭代效率）：零刻 SER8（8745HS / Ubuntu 24.04）自建 Runner 落地
 - **Commit**：`1f6836c5f7`

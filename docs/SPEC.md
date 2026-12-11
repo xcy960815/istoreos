@@ -10,7 +10,7 @@
 - **目标硬件**：J4125 四口 2.5G（i226-V，`kmod-igc`）软路由，LAN IP `192.168.100.1`，家庭网段 `192.168.100.0/24`
 - **职责定位**：无无线纯网关 + Tailscale 远程入口（Exit Node）+ 公网 DDNS-Go + VLAN 分段 + 轻量文件/工具服务（OpenList / GoWebDav / FastNet / 经典易有云）
 - **分工边界**：Docker、重型文件存储/NAS、二级域名反代归 **9400F Ubuntu 服务器（`192.168.100.10`）**，J4125 仅做 80/443 DNAT
-- **镜像规格**：`x86_64` EFI + BIOS 双引导，仅输出 `squashfs`（kernel 32MB / root 512MB）与 Ventoy LiveCD ISO（非安装器）；seed `=y` 共 **534** 项
+- **镜像规格**：`x86_64` EFI + BIOS 双引导，仅输出 `squashfs`（kernel 32MB / root 512MB）与 Ventoy LiveCD ISO（非安装器）；`config-custom.seed` 为分类意图清单（`=y` 共 **167** 项，`make defconfig` 展开 **549** 包）
 - **构建与部署**：维护机为 M1 Max（不本地编译 x86 树），云端走 `.github/workflows/build-istoreos.yml`（手动触发），产物发至 `xcy960815/istoreos` GitHub Releases（tag `r<run_number>`）；J4125 为生产机，升级走 LuCI「系统 → OTA」且必须由用户确认
 
 ---
@@ -22,7 +22,7 @@
 |---|---|---|
 | 网络与驱动 | 基础网络栈、`kmod-igc`（命根）、`e1000/e1000e/igb/r8169/r8125` + 主流 USB 网卡、`firewall4`、`dnsmasq-full`（禁用非 full `dnsmasq`）、IPv6、`irqbalance`、`kmod-nf-flow` | 4 口 2.5G 中断均衡 |
 | 远程与公网 | **Tailscale 1.104.1**（官方 amd64 预编译 + asvow LuCI + durable helper）、**DDNS-Go v6.12.2**（第 7 条 feed） | Tailscale 菜单位于「服务」，`firewall.tszone` 绑 `device=tailscale0`，不建 netifd `network.tailscale` |
-| 文件与工具 | **OpenList v4.2.10**（官方 musl-amd64 静态预编译，含 WebDAV）、**GoWebDav 0.0.3**（出厂关闭，适配 fw4，菜单位于「服务」）、**FastNet 0.8.9**（取消自动 WAN 3200）、**经典易有云 1.7.6**（取消自动 WAN 8897）、`vlmcsd`、`ttyd`、`wol`、`zram`、`lm-sensors` | 三个新增内置应用由独立 pin 固定源码/哈希 |
+| 文件与工具 | **OpenList v4.2.10**（官方 musl-amd64 静态预编译，含 WebDAV）、**GoWebDav 0.0.3**（出厂关闭，适配 fw4，菜单位于「服务」）、**FastNet 0.8.9**（取消自动 WAN 3200）、**经典易有云 1.7.6**（取消自动 WAN 8897）、`vlmcsd`、`ttyd`、`wol`、`zram`、`lm-sensors` 本体、`ruby`/`ruby-yaml`（供 OpenClash 依赖）、`libsqlite3` | 三个新增内置应用由独立 pin 固定源码/哈希；文件系统保留 `squashfs`/`ext4`/`vfat`/`exfat`/`efivarfs` |
 | 界面与商店 | **QuickStart 首页**（磁盘信息 + 存储服务仅 WebDAV + 家长控制常显 + 常驻流量采集 `quickstart-trafficd`）、**Argon 主题**（独占，无 Bootstrap）、`luci-app-store` + `dkml` | 保留 `smartd` + `smartmontools` + `mdadm` 供首页磁盘信息查询；侧栏隐藏 RAID/SMART 与「系统 → 挂载点」 |
 | 自研运维 | **`luci-app-ota`**（仅拉本仓库 GitHub Releases，禁止指 koolcenter）、**`istoreos-ops`**（OTA 前配置备份 `istoreos-bak` + 健康巡检 `istoreos-health` + Telegram 通知）+ `luci-app-istoreos-health` | OTA 强制 SHA256 校验、不自动刷写；备份盘满软失败不拦刷；无邮件通知 |
 
@@ -32,6 +32,7 @@
 - **老旧 DDNS / 穿透 / UPnP**：OpenWrt 自带 `luci-app-ddns` + `ddns-scripts*`、`ddnsto`、`miniupnpd-*` / `luci-app-upnp`
 - **下载器与多余 VPN/主题**：`aria2`、`transmission`、WireGuard + `unetd`、`luci-theme-bootstrap`、`luci-app-filetransfer`
 - **无用硬件驱动**：无线全家（mac80211/hostapd/iwlwifi 等）、蜂窝 modem 全家、GPU/DRM 显示栈、KVM 宿主、老旧服务器网卡
+- **D 档已清收工具与冷门文件系统**（§七十六）：`perl` + 26×`perlbase-*` + `lm-sensors-detect`（保留 `lm-sensors` 本体）、`git`/`git-http`、`sqlite3-cli`（保留 `libsqlite3`）、冷门及未用文件系统（`hfs`/`hfsplus`/`jfs`/`reiserfs`/`minix`/`cramfs`/`isofs`/`udf`/`msdos`/`btrfs`/`f2fs`/`xfs`/`ntfs3` 及 `btrfs-progs`/`ntfs3-mount`/`ntfsprogs`；`ISO9660` 为内核内建，`mkf2fs` 由 x86 target 默认拉起不手写进 seed）
 
 ### 2.3 刷机后从 iStore 商店按需装回（不在构建期）
 `luci-app-openclash`（主力代理）、`eqos`、`oaf`/`appfilter`、`cpufreq`、`luci-app-fan`、`diskman`、`floatip`（默认 feed 无 kconfig 符号，写进 seed 会成死行）。
@@ -62,4 +63,3 @@
 1. **工具链与预编译**：本树 `golang` 为 `1.23.12`（`GOTOOLCHAIN=local`），Tailscale / OpenList 等需高版本 Go 的程序固定官方 amd64 预编译（版本与 SHA256 唯一源在 `.github/scripts/pins.env`）。
 2. **镜像校验**：`combined.img.gz` 尾部带有 OpenWrt 升级元数据，不可用普通 `gzip --test` 拦截，校验以完整文件 SHA256 为准。
 3. **生产机与备份**：J4125 配置备份在维护机 `~/Documents/j4125-backup-20261018/`，还原以 `j4125-keep-20261019.tar.gz` 为准，禁止整包还原；`/mnt/sata1-4` 未备份。
-4. **待条件成熟再动的欠账**：`config-custom.seed` 依赖闭包与 D 档清理见 [`docs/REFACTOR-TODO.md`](REFACTOR-TODO.md) `TODO-3`。

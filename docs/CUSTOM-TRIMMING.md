@@ -278,7 +278,7 @@ seed 已是 `CONFIG_TARGET_x86=y` / `CONFIG_TARGET_x86_64=y` / `DEVICE_generic`�
 
 二次裁剪已经按盒子拿掉无线/蜂窝/老网卡/KVM。剩下是 §六 D 档——和架构无关，是「这台机器用不用」。每组必须先在路由器上 `opkg whatdepends`（或刷裁剪版后查），硬依赖为 0 才从 seed 钉 `# CONFIG_PACKAGE_xxx is not set`。软依赖（脚本里调命令）不会被 defconfig 拉回，见 §六安全网 3。
 
-**2026-10-16 执行记录**：首批「杂项零头」（§二十六）＋第二批清收（§二十七）已落地——上表「老式交换机 / 过渡隧道」行整行执行（并多删 `kmod-siit`、`kmod-ip6-tunnel`、`kmod-iptunnel6`、`kmod-spi-ks8995`），「非保险网卡」行按行执行且保险定型（保留不再收）。两批都未用路由器 `opkg whatdepends`，依据是本地构建树反向依赖核查（依赖者全未进固件）+ CI 审计兜底。**剩余候选**：ruby/git/taskd/sqlite3-cli/lm-sensors-detect、冷门 fs——等在 J4125 上用只读命令按表中前提核查后再动。
+**2026-10-16 执行记录**：首批「杂项零头」（§二十六）＋第二批清收（§二十七）已落地——上表「老式交换机 / 过渡隧道」行整行执行（并多删 `kmod-siit`、`kmod-ip6-tunnel`、`kmod-iptunnel6`、`kmod-spi-ks8995`），「非保险网卡」行按行执行且保险定型（保留不再收）。两批都未用路由器 `opkg whatdepends`，依据是本地构建树反向依赖核查（依赖者全未进固件）+ CI 审计兜底。**2026-12-11 收口记录**：剩余候选已按 J4125 只读取证全部拍板落地（保留 `ruby`/`taskd`/`libsqlite3`/`lm-sensors` 本体，删除 `perl`/`lm-sensors-detect`/`git`/`sqlite3-cli` 及冷门与未用文件系统），详见 §七十六。
 
 #### 功能视角（候选，未执行）
 
@@ -1983,3 +1983,41 @@ Argon 的 `.cbi-value-title` 使用 `float:left`、`padding-top:.25rem`，并继
 - 新增：`.github/scripts/argon-modern/modern.css`、`.github/scripts/argon-modern/modern.js`、`.github/scripts/patch-argon-theme.sh`
 - 删除：`.github/scripts/patch-argon-menu-search.sh`、19 个纯换皮 `apply-*.py`（含 `firewall-ui/` 与 `wol-ui/` 空目录）、`docs/preview-ui/`
 - 瘦身/更新：`.github/scripts/ui_skin.py`、`.github/scripts/prepare-tree.sh`、`.github/scripts/tailscale-durable/patch-luci-setting.sh`、`.github/scripts/openlist-status/linkease_status.htm`、8 个保留 `apply-*.py`、`.github/workflows/{lint,build-istoreos}.yml`、`AGENTS.md`、`.agents/ui-workflow.md`、`docs/{SPEC,UI-STYLE,REFACTOR-TODO,CUSTOM-TRIMMING}.md`
+
+## 七十六、`config-custom.seed` 依赖闭包无损瘦身与 D 档实证清收（`TODO-3`，2026-12-11）
+
+分两阶段完成 §十二 依赖闭包瘦身与 §十六 D 档剩余候选清收，全程在零刻 SER8 独立临时目录用真实 OpenWrt `make defconfig` 逐项验证，并结合 J4125（`r69`）只读取证拍板。
+
+### 阶段 A：无损依赖闭包瘦身 + 清理 2 条未生效项（Commit `cd28bd97f5`，固件包零变化）
+
+- **方法**：以 `r71` 展开的 `.config`（610 个 `CONFIG_PACKAGE_*=[ym]`、957 个非包 `CONFIG_*`）为严格基线，分层二分剥离会被 `defconfig` 自动拉起的依赖闭包（`lib*`、`kmod-*`、`luci-i18n-*-zh-cn`、`luci-lib/mod/proto-*`、`perlbase-*`、`ruby-*`、`shadow-*`、`coreutils-*` 等），同时保留全部 10 条显式 `is not set` 否定项、11 条目标/镜像/语言配置与顶层意图锚点（如 `kmod-igc`、`smartd`/`smartmontools`/`mdadm`、`luci-app-*`、`firewall4`、`lm-sensors`）。
+- **结果**：`config-custom.seed` 从 **608 行 / 534 `=y`** 收敛为按 7 大类分块的意图清单 **239 行 / 183 `=y`**；按用户拍板移除从 r4 起长期未生效的 `kmod-thermal` 与 `kmod-xdp-sockets-diag`，同步删去 `.github/scripts/seed-audit.sh` 的 `known` 白名单逻辑（此后任何 seed 未生效行一律硬失败）。
+- **验收**：展开集合与 `r71` 基线 **差集严格为 0**（610 包一包不少、一包不多，非包配置零差异），`seed-audit.sh` 退出码 0（`丢失: 0`）。
+
+### 阶段 B：J4125 只读取证与 D 档真瘦身（展开包 610 → 549，净减 61 包）
+
+#### J4125（`r69`）只读取证结论
+- `opkg whatdepends ruby git taskd luci-lib-taskd perl lm-sensors-detect sqlite3-cli`：
+  - `luci-app-openclash` 依赖 `ruby` → **保留 `ruby` + `ruby-yaml`（自动展开全部 9 个 `ruby*` 包）**；
+  - `luci-app-store` 硬依赖 `luci-lib-taskd`，后者依赖 `taskd` → **保留（由 `luci-app-store` 自动拉起）**；
+  - `perl`/`lm-sensors-detect`、`git`/`git-http`、`sqlite3-cli` 均为 **零外部依赖**。
+- `df -hT`：全机仅挂载 `squashfs`（`/rom`）、`ext4`（`/overlay`、`/mnt/sata1-4`）、`vfat`（`/boot`），无任何冷门/Btrfs/F2FS/XFS/NTFS 分区。
+
+#### 功能视角
+
+| 变更后设备不能再做什么 | 涉及功能 / 包组 | 保留项与替代方案 |
+|---|---|---|
+| **不能**：在路由器上跑一次性芯片探测脚本 `sensors-detect` 或执行 Perl 脚本 | `lm-sensors-detect`、`perl`、26×`perlbase-*` | **`lm-sensors` 本体（`sensors` + `libsensors` + `kmod-hwmon-{core,it87,pwmfan,vid}`）完全保留**，J4125 温控风扇不受任何影响 |
+| **不能**：在路由器本地执行 `git clone` | `git`、`git-http` | 纯网关无需本地拉代码；维护机/9400F 上执行 |
+| **不能**：在路由器终端直接敲 `sqlite3` 命令行 | `sqlite3-cli`（级联移除 `libedit`） | **显式保留 `libsqlite3` 共享库**（已写入 seed 防止随 CLI 一同脱落） |
+| **不能**：挂载冷门或未用磁盘格式（HFS/HFS+/JFS/ReiserFS/Minix/CramFS/ISO9660 模块/UDF/MSDOS/Btrfs/F2FS 内核/XFS/NTFS3） | 9 个冷门 `kmod-fs-*`、`btrfs-progs`+`kmod-fs-btrfs`、`kmod-fs-f2fs`、`kmod-fs-xfs`、`ntfs3-mount`+`ntfsprogs`+`kmod-fs-ntfs3` | **保留 `squashfs`/`ext4`/`vfat`/`exfat`/`efivarfs`**（应急 U 盘走 `exfat`/`vfat`）；`target/linux/x86/64/config-6.6` 已内建 `CONFIG_ISO9660_FS=y`/`CONFIG_CDROM=y`/`CONFIG_BLK_DEV_SR=y`，**不影响 Ventoy LiveCD ISO 启动**；`mkf2fs` 仍由 `target/linux/x86/Makefile` 自动拉起（不手写进 seed） |
+
+#### 包名明细
+- **`config-custom.seed` 变更**（183 → 167 `=y`，总计 224 行）：
+  - 删除 17 行：`lm-sensors-detect`、`git-http`、`sqlite3-cli`、`btrfs-progs`、`kmod-fs-{cramfs,f2fs,hfs,hfsplus,isofs,jfs,minix,msdos,reiserfs,udf,xfs}`、`ntfs3-mount`、`ntfsprogs`
+  - 新增 1 行：`libsqlite3`（保证 `sqlite3-cli` 移除后共享库仍留在固件中）
+- **固件展开实减 61 包**（610 → 549，`seed-audit.sh` 0 丢失、0 新增、42 项核心必留包全绿）：
+  - Perl 全家（28）：`lm-sensors-detect`、`perl`、26×`perlbase-*`
+  - Git（2）：`git`、`git-http`
+  - SQLite CLI（2）：`sqlite3-cli`、`libedit`
+  - 文件系统与级联模块（29）：`btrfs-progs`、`ntfs3-mount`、`ntfsprogs`、`kmod-fs-{btrfs,cramfs,exportfs,f2fs,hfs,hfsplus,isofs,jfs,minix,msdos,ntfs3,reiserfs,udf,xfs}`、`kmod-crypto-{blake2b,crc32,xxhash}`、`kmod-lib-{crc-itu-t,raid6,xor,xxhash,zstd}`、`kmod-nls-ucs2-utils`、`libgcrypt`、`libgpg-error`、`liblzo`
