@@ -56,7 +56,7 @@
   - 新建极简公共皮肤库 `.github/scripts/ui_skin.py`（124 行），收敛设计令牌、深色模式、`admin-system-admin*` 压平、白卡头、药丸标签、表单行、表格、日志卡、兄弟操作栏与 `patch_m_render()`。
   - 重构 **20 个**换皮脚本接入 `ui_skin.py` 并去除多余防御代码（合计由 ~2,800 行压至 1,089 行）。
   - 删除 **7 个**冗余纯壳脚本（`patch-{wol,ddnsgo,status-logs,ttyd,firewall,luci-mod-system}-ui.sh`、`patch-openlist-status.sh`），收归 `prepare-tree.sh` 统一查找与调度。
-  - [`docs/preview-ui/generate.py`](preview-ui/generate.py) 升级为优先调用模块 `build_css()` 直接提取真实 CSS。
+  - `docs/preview-ui/generate.py` 升级为优先调用模块 `build_css()` 直接提取真实 CSS。
 - **验收**：从 `jjm2473/luci@istoreos-24.10` 拉取 19 个真实上游 JS 文件 + `other_dvalue.htm`，全部通过首次打皮 + 二次幂等 + `node --check`；36 份本地预览 HTML 全数生成并验证含令牌与深色样式；`Fast lint` run `48694584896` 通过。
 
 ### [x] 阶段 5（第二批）：文档体系整理 + 剩余 7 个 UI 脚本收口 + `pin-app-hub.sh` 合并（§七十四）
@@ -65,7 +65,7 @@
   - 建立「`AGENTS.md`（纯索引）+ `.agents/{workflow,guardrails,ui-workflow}.md`（AI 规则）+ `docs/`（项目需求/规格/台账/归档）」清晰双层文档体系。
   - `.github/scripts/ui_skin.py` 增补 `status_pill_css()` 与 `ensure_po_entry()`，修复 `patch_m_render()` 幂等判断精准匹配 `data-ui-skin="<skin>"`（杜绝前缀子串误判）。
   - 剩余 **7 个**换皮脚本全部接入 `ui_skin.py`（实现 **27/27 全员收口**）：`apply-package-manager.py`、`apply-processes.py`、`ddnsgo-ui/apply-{config,log}.py`、`openlist-status/apply.py`、`tailscale-durable/apply-{status,views}-skin.py`。
-  - 重构 [`docs/preview-ui/generate.py`](preview-ui/generate.py)：彻底去掉脆弱正则，改为直接加载模块 `build_css()`；消除 18 份重复 HTML 壳与手写导航卡片，新增 `dropbear`、`ddnsgo`、`openlist`、`tailscale`、`syslog` 5 组预览（18→23 组 / 46 份 HTML），代码量反从 1,312 行降到 822 行。
+  - 重构 `docs/preview-ui/generate.py`：彻底去掉脆弱正则，改为直接加载模块 `build_css()`；消除 18 份重复 HTML 壳与手写导航卡片，新增 `dropbear`、`ddnsgo`、`openlist`、`tailscale`、`syslog` 5 组预览（18→23 组 / 46 份 HTML），代码量反从 1,312 行降到 822 行。
   - 合并 `pin-fastnet.sh` 与 `pin-linkease.sh` 为单一 `.github/scripts/pin-app-hub.sh`（单次 sparse-checkout `istoreos-app-hub` 拉齐 8 个包）。
 - **验收**：全部 7 个脚本基于真实上游文件首次换皮 + 二次幂等 + `node --check` 通过；`pin-app-hub.sh` 隔离沙盒首次 + 二次幂等通过；46 份本地预览 HTML 全部生成并通过令牌/深色模式检查。
 
