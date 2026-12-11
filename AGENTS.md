@@ -6,8 +6,9 @@
 
 1. **现行规格与红线（任何改动前必读）**：[`docs/SPEC.md`](docs/SPEC.md) —— 硬件拓扑、当前内置/禁止/商店装回清单、构建例外总表、长期红线。
 2. **界面改造规范（改 LuCI 样式前必读）**：[`docs/UI-STYLE.md`](docs/UI-STYLE.md) —— 设计令牌、卡片/状态机、深色模式、i18n、预览与自检清单。
-3. **构建与刷机步骤**：[`BUILD-CUSTOM.md`](BUILD-CUSTOM.md)。
-4. **历史变更归档（按需查踩坑原因，不必每次全读）**：[`docs/CUSTOM-TRIMMING.md`](docs/CUSTOM-TRIMMING.md)（§一～§七十+）。
+3. **重构进度与待做台账（接手前必看）**：[`docs/REFACTOR-TODO.md`](docs/REFACTOR-TODO.md) —— 已完成重构 Changelog（含 commit ID / tag）与剩余待做清单。
+4. **构建与刷机步骤**：[`BUILD-CUSTOM.md`](BUILD-CUSTOM.md)。
+5. **历史变更归档（按需查踩坑原因，不必每次全读）**：[`docs/CUSTOM-TRIMMING.md`](docs/CUSTOM-TRIMMING.md)（§一～§七十三+）。
 
 ## 常驻工作纪律
 
