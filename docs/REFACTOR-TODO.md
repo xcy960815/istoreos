@@ -7,8 +7,8 @@
 
 ## 一、当前总览（更新于 2026-12-12）
 
-- **当前基线**：主分支 `main` @ `bc0fe6848a`（已完成 `TODO-1`～`TODO-6` 与阶段 6～8：`r74` 发布、取消 `push` 自动 Actions、方向 A 收编 15 包、方向 B Argon 主题原生化，`r75` 编译期 0 丢失全过仅因夜间上行带宽 `Upload images` 超时；**阶段 9（方向 C 第一步：`luci-app-istoreos-health` 原生 JS 视图重做）与默认免 ISO 上传瘦身已落地，待构建验收**）
-- **最新已发布固件**：**`r74`**（run `48801977962`，提交 `a1dfe87e1e`，SER8 纯编译 56m 49s，5/5 全绿发布；EFI 镜像 **125.4 MiB**）；J4125 生产机当前运行 `r73` 待 OTA 升 `r74`
+- **当前基线**：主分支 `main` @ `652a35bb7a`（已完成 `TODO-1`～`TODO-6` 与阶段 6～9：`r76` 4/4 全绿发布，已验证方向 A 15 包入树 + 方向 B Argon 原生化 + 方向 C 第一步 `luci-app-istoreos-health` 原生 JS 视图 + 默认免 ISO 上传瘦身）
+- **最新已发布固件**：**`r76`**（run `48855503523`，提交 `652a35bb7a`，SER8 纯编译 56m 18s，4/4 全绿发布；EFI 镜像 **125.2 MiB**）；J4125 生产机当前运行 `r73` 待随时 OTA 升 `r76`
 - **本轮重构累计收益**：全局 `argon-modern/` 替代 19 个纯换皮脚本与假预览，`pin-app-hub.sh` 合并重复克隆，SER8 16 核自建构建机落地，`config-custom.seed` 由 608 行 / 534 `=y` 收敛至 **224 行 / 167 `=y`**（固件展开 610 → 549 包，净减 61 包）；阶段 7 再收编 15 个外部固定包为 `package/diy/` 一等包并退场 23 个构建期胶水文件
 - **重构纪律**：优先减少重复代码量、去掉多余防御代码、不写不会出现情况的分支；改 UI 不动 `config-custom.seed`；长构建运行期间禁止推送 `.github/workflows/` 改动
 
@@ -125,28 +125,31 @@
   - 修复 `linkease_status.htm` `NotFoundError` 运行时崩溃、`tailscale-fixup` `USE_PROCD=0` 空转、`tailscale_helper` 并发错杀/MagicDNS 重复写/bashism、`gowebdav.init` 禁用未清 WAN 防火墙、`ota` 先落地后校验/`asset_suffix`/XSS、`istoreos-health` 丢 `chmod 600`、`istoreos-bak` `/overlay/upper` 绕过、`dkml` bashism 等实锤缺陷。
   - 将 4 个状态 `.htm`、`actions.htm`、`ota.htm` 与全部 7 个 `apply-*.py` 的 CSS-in-JS 统一收口到 `argon-modern/modern.css`（修复 3 处裸全局选择器泄漏并删除 `css_to_js()`），同步清除 130+ 行写后自检与 `cascade.less` 死补丁。
 
-### [x] 阶段 7：方向 A 第一步——5 组 15 个外部包收编进 package/diy/，退场 pin-* 与构建期补丁胶水（待构建验证）
+### [x] 阶段 7：方向 A 第一步——5 组 15 个外部包收编进 package/diy/，退场 pin-* 与构建期补丁胶水
+- **Commit / 发布**：`b3209b7aa2`（随 `r76` 整链验通）
 - **改动内容**：
   - 原 5 组构建期外部固定包收编为 `package/diy/` 树内一等 OpenWrt 包：`tailscale`（1.104.1 amd64 官方预编译，同名覆盖 feeds 源码包）+ `luci-app-tailscale`（asvow LuCI 融合 durable helper/init/hotplug 修复、`setting.js` 换皮与「服务」菜单）；`openlist`（4.2.10 linux-musl-amd64 官方静态预编译 + 原生 `files/openlist.{config,init,uci}`，同名覆盖 feeds 源码包，`luci-app-openlist` 仍留 feeds 由 `openlist-status/apply.py` 换皮）；`gowebdav` + `luci-app-gowebdav`（内置禁用态 + fw4 适配 init + 「服务」菜单 + 卡片皮肤）；`fastnet`/`linkease` 系 8 包（`fastnet`、`luci-app-fastnet`、`linkease-app-entry`、`luci-lib-linkeaseauth`、`linkease`、`luci-app-linkease`、`linkease-common-bin`、`luci-lib-linkeasefile`，剥离 WAN 3200/8897 自动放行并融合状态卡片皮肤）；`quickstart` + `luci-app-quickstart`（融合首页裁剪、GoWebDav 直达、家长控制常显、XY 轴、`quickstart-trafficd` 常驻流量采样、`drop-system-mounts.json` 与防缓存版本参数）。
   - 退场 23 个构建期胶水文件：`pin-*.sh`（5 个）、`pins.env`、`lib-pin.sh`、`tailscale-durable/`（8 个）、`gowebdav-durable/`（1 个）、`quickstart-traffic/`（4 个）、`openlist-status/` 3 个 `_status.htm`。
   - `prepare-tree.sh` 取消 Pin 阶段，仅负责 vlmcsd 修复、UI 补丁、去 Bootstrap 与 JS 门禁（`PATCHED_JS` 改指 `package/diy/luci-app-tailscale/.../setting.js` 与 `package/diy/luci-app-quickstart/.../index.js`）；`build-istoreos.yml` 的 `lint` job 同步校验新增 `.htm` 与这 2 个 JS，`verify` job 改为稀疏检出 `package/diy/{openlist,tailscale}/Makefile` 读取期望 `PKG_VERSION` 断言。
-- **验收**：本地静态检查（Shell/Python/YAML/diy 模板与 po/JS 门禁）通过；**云端构建与 J4125 实机待验证**。
+- **验收**：本地静态检查（Shell/Python/YAML/diy 模板与 po/JS 门禁）通过；**`r76`（run `48855503523`）4/4 全绿通过**（`openlist 4.2.10-r1`、`tailscale 1.104.1-r1`、`luci-app-tailscale 1.2.6-r1`、`gowebdav 0.0.3-r3`/`1.0-r2`、`fastnet 0.8.9-r3`、`linkease-app-entry 3.0.23-r1`、`luci-app-quickstart 0.12.10-r1` 全部实锤生效；**J4125 实机待 OTA 验证**）。
 
-### [x] 阶段 8：方向 B——Argon 主题收编进 package/diy/luci-theme-argon/ 原生化（待构建验证）
+### [x] 阶段 8：方向 B——Argon 主题收编进 package/diy/luci-theme-argon/ 原生化
+- **Commit / 发布**：`bc0fe6848a`（随 `r76` 整链验通）
 - **改动内容**：
   - 原 `jjm2473/luci-theme-argon` 收编为 `package/diy/luci-theme-argon/` 一等树内包（同名覆盖 `feeds/third/luci-theme-argon`），已删去非运行时的 `.less`/Screenshots/README。
   - 原 `.github/scripts/argon-modern/{modern.css,modern.js}` 全局皮肤层与 `header.htm` 的 `?v=<sha8>` 引入、5 项侧栏搜索修复全部原生固化在树内包中（保留 `--ui-*` 令牌与 6 类独立页排除边界）。
   - 退场构建期覆写脚本 `patch-argon-theme.sh` 与 `argon-modern/`；`prepare-tree.sh` 去掉 Argon 注入步骤，`PATCHED_JS` 更新为 `package/diy/luci-theme-argon/.../{menu-argon.js,modern.js}`。
   - `build-istoreos.yml` `lint` job 改为直接对 `package/diy/luci-theme-argon/` 的 JS 跑 `node --check`，并校验 `header.htm` / `main.htm` 的 `?v=<sha8>` 哈希一致（新增 `?v=` 新鲜度门禁）。
-- **验收**：本地静态检查（Shell/Python/YAML/diy 模板与 po/JS 门禁）通过；**云端构建与 J4125 实机待验证**。
+- **验收**：本地静态检查（Shell/Python/YAML/diy 模板与 po/JS 门禁）通过；**`r76`（run `48855503523`）4/4 全绿通过**（`luci-theme-argon 2.2.12.4-r20260813` 同名覆盖 third feed 并通过 `?v=` 新鲜度门禁；**J4125 实机待 OTA 验证**）。
 
-### [x] 阶段 9：方向 C 第一步——luci-app-istoreos-health 原生 JS 视图重做 + 上传产物瘦身（待构建验证）
+### [x] 阶段 9：方向 C 第一步——luci-app-istoreos-health 原生 JS 视图重做 + 上传产物瘦身
+- **Commit / 发布**：`652a35bb7a` → **`r76`**（run `48855503523`）
 - **改动内容**：
   - `package/diy/luci-app-istoreos-health/` 重做为 OpenWrt 24.10 原生 JS 视图（版本 `2.0.0-r1`，`LUCI_DEPENDS:=+istoreos-ops` 去掉 `+luci-compat`）：删除 `luasrc/`（Lua controller/CBI/`actions.htm`）与 `po/zh-cn/`，新增 `htdocs/luci-static/resources/view/istoreos-health/main.js`、`root/usr/share/luci/menu.d/luci-app-istoreos-health.json`、`root/usr/share/rpcd/acl.d/luci-app-istoreos-health.json` 与 `po/zh_Hans/istoreos-health.po`。
   - `istoreos-ops`（`1.2.0-r2`）在 `istoreos-health-notify` 新增 `harden` 子命令，配合视图加载（含 Save & Apply 重载后）维持配置 `0600` 权限。
   - `#cbi-health` 样式收口到 `package/diy/luci-theme-argon/htdocs/luci-static/argon/css/modern.css`（`header.htm` 同步刷新 `modern.css?v=` 防缓存版本号）。
   - 门禁与上传瘦身：`build-istoreos.yml` `lint` job 新增 `main.js` `_('...')` → `po/zh_Hans` msgid 校验并加入 `node --check`（共 5 个 JS）；`prepare-tree.sh` `PATCHED_JS` 加入 `main.js`；`r75`（run `48830709236`）实测前置 `lint` 14s 全过、`feed` 同名覆盖 + `seed-audit` 0 丢失 + `Compile` 56m24s 全过，仅因家庭上行被占满卡死 `Upload images`（1.14 GB 超时），因此新增 `workflow_dispatch.inputs.include_iso`（默认 `false` 略去 755 MB LiveCD ISO 与 `rootfs`，默认仅上传约 262 MB 的 `combined-efi` + `combined` + `sha256sums` + `.manifest`）。
-- **验收**：本地静态检查（Shell/Python/YAML/diy 模板与 po/JS 门禁）通过；`r75` 已实证阶段 7/8 `Compile` 56m24s 零错误，完整发布待下一轮构建验收。
+- **验收**：**`r76`（run `48855503523`）4/4 全绿发布**（前置 `lint` 6s、`Compile` 56m18s、`Upload images` 262 MB 在夜间上行拥堵下 30m40s 成功、`verify` 11s、`publish` 41s；manifest 实证 `luci-app-istoreos-health 2.0.0-r1`、`istoreos-ops 1.2.0-r2`；EFI 镜像 **125.2 MiB**）；**J4125 实机交互与 ACL 待手动 OTA 验证**。
 
 ### [x] TODO-6（P3 · 低优先级细节整理，已结案）
 - [x] **脱离上游并切为 `main` 独立维护**：已移除上游远端与本地 `istoreos-24.10` 分支，主分支重命名为 `main`，同步更新 CI/文档并放开树内源码直接修改约束。
