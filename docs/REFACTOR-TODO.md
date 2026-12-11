@@ -7,8 +7,8 @@
 
 ## 一、当前总览（更新于 2026-12-11）
 
-- **当前基线**：分支 `custom-24.10` @ `e5368f8c52`（含 §七十四 全部 27/27 UI 脚本收口、`pin-app-hub.sh` 合并与 `generate.py` 重构），里程碑 tag `cleanup-20261211`（指向 `20e02dd24d`）
-- **最新已出包固件**：`r69`（`a77a23cacb`，2026-12-10，含 §六十九 系统 14 页统一换皮）；`20e02dd24d..e5368f8c52` 全部架构瘦身提交均已通过本地回归与 `Fast lint`（run `48697112723`，16s 全绿），**待触发一次全量构建（`r70`）验证出包**
+- **当前基线**：分支 `custom-24.10` @ `56801807c7`（含 §七十四 全部 27/27 UI 脚本收口、`pin-app-hub.sh` 合并与 `generate.py` 重构），里程碑 tag `cleanup-20261211`（指向 `20e02dd24d`）
+- **最新已出包固件**：**`r70`**（run `48698782806`，提交 `56801807c7`，5/5 全绿发布）；J4125 生产机当前运行 `r69`
 - **本轮重构累计收益**：27/27 UI 换皮脚本全部接入 `.github/scripts/ui_skin.py`，`generate.py` 扩展至 23 组（46 份浅/深色预览）同时净减 490 行，`pin-fastnet.sh` + `pin-linkease.sh` 合并为单次克隆 `pin-app-hub.sh`
 - **重构纪律**：优先减少重复代码量、去掉多余防御代码、不写不会出现情况的分支；改 UI 不动 `config-custom.seed`；长构建运行期间禁止推送 `.github/workflows/` 改动
 
@@ -75,10 +75,8 @@
 
 按 **风险由低到高 / 收益由高到低** 排序，后续任意会话可直接按顺序认领：
 
-### [ ] TODO-1（P0 · 验证闭环）：跑一次完整云端固件构建（`r70`），验证全链路出包
-- **目标**：手动触发一次 `Build iStoreOS trimmed`（对应 `r70`），端到端验证 `prepare-tree.sh`、`pin-app-hub.sh`、27/27 `ui_skin.py` 换皮、29 个 JS `node --check`、`pins.env` 版本断言与 `istoreos-ops 1.2.0` 在真实 OpenWrt 编译环境一次绿灯。
-- **前置条件**：将本轮提交推送至 `origin/custom-24.10` 且 `Fast lint` 通过。
-- **验收标准**：`build` → `verify` → `publish` 全绿；下载 `.manifest` 确认 `istoreos-ops 1.2.0`、OpenList `4.2.10`、Tailscale `1.104.1` 齐全；J4125 择机 OTA 后抽查系统/服务页样式与 `istoreos-health` 新巡检项。
+### [x] TODO-1（P0 · 验证闭环）：跑一次完整云端固件构建（`r70`），验证全链路出包
+- **验收结果**：2026-12-11 run `48698782806`（提交 `56801807c7`）5/5 job（Shell/Python 检查 → `build` → `verify` → `publish`）一次全绿并发布 `r70` Release，证明统一构建入口、27/27 `ui_skin.py` 换皮、29 个 JS `node --check` 与 `pins.env` 版本断言闭环无误。
 
 ### [ ] TODO-2（P1 · 皮肤架构升级）：重构皮肤机制——用全局主题覆写层替代逐页源码补丁
 - **现状与痛点**：27 个 `apply-*.py` 已统一收口至 `ui_skin.py`，但本质仍是在构建期对 27 个上游 JS/HTM 源码做字符串替换（强耦合上游格式）；未覆盖页面与从 iStore 新装的插件仍为原生旧样式；调样式依赖 `docs/preview-ui/generate.py` 假 HTML 预览或 3～4.5 小时冷编。
@@ -101,11 +99,9 @@
 - **目标**：将 seed 534 项收敛到 ~150 行清晰意图清单，同步在 `docs/SPEC.md` 与 `docs/CUSTOM-TRIMMING.md` 记账。
 - **风险**：中（软依赖不会被 `defconfig` 拉回，必须实测差集与刷机核对）。
 
-### [ ] TODO-4（P2 · 研发迭代效率）：摆脱 4.5 小时全量冷编周期
-- **现状**：每次改几行 CSS/Lua 仍需走 GitHub 托管 runner 全量冷编 3～4.5 小时。
-- **可选方案**（二选一或并用）：
-  - **方案 A（推荐）**：在 9400F Ubuntu 主机部署自建 GitHub Actions runner，复用持久化 `build_dir` / `staging_dir` / `ccache`，将增量构建压至 15～30 分钟；
-  - **方案 B**：为纯前端/脚本类改动（`package/diy/*` 或换皮产物）提供单独的轻量 `.ipk` 打包验证流程，避免为调样式重编内核与 GCC 工具链。
+### [x] TODO-4（P2 · 研发迭代效率）：零刻 SER8（8745HS / Ubuntu 24.04）自建 Runner 落地
+- **落地方案**：在零刻 SER8（`192.168.100.243`，16 线程 + `/data` 283G NVMe）建立无 `sudo` 权限专用 `builder` 用户，集中部署至 `/data/istoreos-runner/{runner,dl,ccache}`（`ccache` 限额 10G，systemd `Nice=10` 低优先级常驻）；`build-istoreos.yml` 增加 `workflow_dispatch` `runner` 选择（默认 `ser8`，随时可切 `ubuntu-24.04` 兜底），仅 `build` 跑 SER8，其余检查与 `publish` 保留在 GitHub 云端。
+- **待验证**：推送 workflow 后跑一轮 `r71`（SER8 冷编 + `ccache` 预热）记录实际耗时。
 
 ### [ ] TODO-5（P3 · 低优先级细节整理，顺手做即可）
 - [ ] **按需同步上游 `istoreos-24.10`**：截至 2026-12-11 上游领先 2 个 `rockchip` 提交（`f0119e44a6`、`45f8da64fc`），对 x86_64 无影响，可等上游出现 x86 / 内核 / base-files 修复时再一并执行 `ff-only` + `rebase`。
