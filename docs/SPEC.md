@@ -58,7 +58,7 @@
 
 ## 4. 关键系统约束
 
-> AI 协作流程、分支/推送纪律与编码守则已收归 [`.agents/`](../.agents/guardrails.md)；以下为与系统规格直接相关的技术边界：
+> AI 协作流程、分支/推送纪律与编码守则已收归 [`.agents/`](../.agents/README.md)；以下为与系统规格直接相关的技术边界：
 
 1. **工具链与预编译**：本树 `golang` 为 `1.23.12`（`GOTOOLCHAIN=local`），Tailscale / OpenList 等需高版本 Go 的程序固定官方 amd64 预编译（版本与 SHA256 唯一源在 `.github/scripts/pins.env`）。
 2. **镜像校验**：`combined.img.gz` 尾部带有 OpenWrt 升级元数据，不可用普通 `gzip --test` 拦截，校验以完整文件 SHA256 为准。

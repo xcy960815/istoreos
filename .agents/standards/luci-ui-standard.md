@@ -1,11 +1,11 @@
-# LuCI 界面改造 AI 执行规范
+# LuCI 界面改造标准
 
-> 设计令牌、组件规范与深色模式见 [`docs/UI-STYLE.md`](../docs/UI-STYLE.md)；本文约束 AI 改界面时的强制步骤与避坑清单。
+> 设计令牌、组件规范与深色模式细则见 [`docs/UI-STYLE.md`](../../docs/UI-STYLE.md)；本文件约束 AI 改界面时的强制边界与避坑清单。
 
 ## 1. 铁律
 
 - **只换皮，不动业务**：不改后端 RPC / UCI 读写、元素 `id` / `name`、状态机逻辑与请求路径；不得为了改 UI 动 `config-custom.seed`。
-- **优先走全局主题覆写层**：全站通用样式与标准 CBI 卡片化统一维护在 `.github/scripts/argon-modern/{modern.css,modern.js}`（由 `.github/scripts/patch-argon-theme.sh` 注入 Argon `header.htm` 并带 `?v=<sha8>`）；**禁止为纯样式换皮新增逐页 `apply-*.py` 补丁**。
+- **优先走全局主题层（演进方向：原生化入树）**：全站通用样式与标准 CBI 卡片化统一维护在 `.github/scripts/argon-modern/{modern.css,modern.js}`（由 `.github/scripts/patch-argon-theme.sh` 注入 Argon `header.htm` 并带 `?v=<sha8>`）；**禁止为纯样式换皮新增逐页 `apply-*.py` 补丁**。长期方向是将 `luci-theme-argon` 收编入树，直接融入原生样式与模板并退场运行时覆盖层。
 - **仅交互/DOM/状态卡增强才留页面脚本**：保留脚本（如 `processes`、`system`、`sshkeys`、`package-manager`、`ttyd`、`openlist`、`ddns-go`、`tailscale`）直接复用全局 `:root` 变量 `--ui-*` 与 `.ui-status-card`/`.ui-pill`/`.ui-dot`/`.ui-linkbtn`，共享辅助函数在 `.github/scripts/ui_skin.py`（`css_to_js`、`ensure_po_entry`）。
 - **严格作用域隔离**：
   - 全局覆写层统一排除 6 类非标准/独立布局页：`.node-main-login`、`admin-quickstart*`、`admin-network_guide*`、`admin-network-interfaceconfig*`、`admin-services-openclash*`、`admin-store*`。
@@ -26,8 +26,8 @@
 
 ## 3. 提交前必检清单
 
-1. 若改了 `modern.js` 或保留的 `apply-*.py`：用真实上游文件跑 **首次 + 二次幂等 + `node --check`**。
+1. 若改了 `modern.js` 或保留的 `apply-*.py`：用真实目标文件跑 **首次 + 二次幂等 + `node --check`**。
 2. 若改了 `package/diy/*.htm`：确认 `<%` 与 `%>` 配对，所有 `<%:msgid%>` 在对应 `po/zh-cn/*.po` 中存在。
-3. 跑全套 Shell (`bash -n` / `sh -n`)、Python AST 与 Workflow YAML 校验。
+3. 跑全套 Shell（`bash -n` / `sh -n`）、Python AST 与 Workflow YAML 校验。
 4. 真机调样式时可临时 `scp` `modern.css`/`modern.js` 到路由 `/www/luci-static/argon/{css,js}/` 热验证（须经用户明确同意）。
 5. 同步更新 `docs/CUSTOM-TRIMMING.md` 对应章节；若属重构阶段，同步更新 `docs/REFACTOR-TODO.md`。

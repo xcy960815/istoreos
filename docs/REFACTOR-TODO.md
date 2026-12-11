@@ -126,3 +126,15 @@
 - [x] **脱离上游并切为 `main` 独立维护**：已移除上游远端与本地 `istoreos-24.10` 分支，主分支重命名为 `main`，同步更新 CI/文档并放开树内源码直接修改约束。
 - [x] **拍板 `apply-mounts.py`**：已在 `TODO-2`（§七十五）随 19 个纯换皮脚本一并退场。
 - 说明：`build-istoreos.yml` 中 `publish` job 保留 5 行 `awk` 解析 `sha256sums`（不引入额外 checkout 成本，刻意不强行抽象）。
+
+---
+
+## 四、独立维护后演进方向（候选池，待拍板立项）
+
+> 已脱离上游并切换为 `main` 独立维护，后续重做思路与洁癖铁律详见 [`.agents/core/project-overview.md`](../.agents/core/project-overview.md) 与 [`.agents/standards/code-and-redesign.md`](../.agents/standards/code-and-redesign.md)：
+
+- **方向 A · 消灭构建期魔改**：将重度定制包逐步收编为树内一等源码，退场 `pin-*.sh` 与 `apply-*.py` 字符串替换补丁。
+- **方向 B · Argon 主题原生化**：将 `luci-theme-argon` 收编入树，直接融合现代皮肤样式与布局，砍掉覆写重置与运行时 DOM 补丁。
+- **方向 C · `package/diy/` 洁癖审计与死包清场**：清理已淘汰死包（如 `ntfs3-mount`、`ntfsprogs`），精简自研包并评估将旧 Lua CBI 页重做为原生 JS 视图。
+- **方向 D · Feeds 锁定与底座瘦身**：裁剪未用 feed 并锁死 commit SHA，评估清理 `target/linux/` 下非 `x86` 目录。
+- **方向 E · 统一门禁与极简构建链路**：源码入树后瘦身 `prepare-tree.sh`，让静态门禁直接校验一等源码。
