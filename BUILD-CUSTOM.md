@@ -1,10 +1,10 @@
 # iStoreOS 裁剪版构建指南（J4125 专用）
 
-基于官方 `istoreos-24.10` 分支 + 本仓库 `config-custom.seed`，为我的 J4125（四口 2.5G i226-V）构建裁剪版固件。
+基于本仓库 `main` 主分支（衍生自 iStoreOS 24.10）+ `config-custom.seed`，为我的 J4125（四口 2.5G i226-V）构建裁剪版固件。
 
 ## 裁剪原则
 
-**功能选包写进 `config-custom.seed`；外部包和兼容补丁只通过 AGENTS.md 已登记的构建脚本导入**，保持上游源码树的同步边界。
+**功能选包集中在 `config-custom.seed`；已脱离上游独立维护，允许直接修改树内源码**，外部 feed 定制脚本统一由 `.github/scripts/prepare-tree.sh` 调度并登记在 `docs/SPEC.md` §3。
 
 | 处理 | 内容 | 理由 |
 |---|---|---|
@@ -60,26 +60,10 @@ ls bin/targets/x86/64/
 3. **恢复配置**：`/etc/config` 里的 network/firewall/dhcp/tailscale/**ddns-go** 等恢复回去（dockerd/dpanel/samba、OpenWrt 自带 luci-app-ddns、ddnsto 相关配置直接不要了）。**openclash / eqos / cpufreq / fan / diskman 这些不在固件里**，按需从 LuCI → iStore 商店装回
 4. 旧盘留作回滚
 
-## 上游同步工作流（fork 维护）
+## 维护与 CI 说明
 
-- 本仓库 origin = `xcy960815/istoreos`（我的 fork），upstream = `istoreos/istoreos`（官方）
-- 若 `git remote -v` 看不到 upstream，先 `git remote add upstream https://github.com/istoreos/istoreos.git`；本机已有本地 `istoreos-24.10` 跟踪 `upstream/istoreos-24.10`
-- **`istoreos-24.10` 只留本地，不要推到 `origin`**，也不要用网页版 **Sync fork**（它会把该分支推到 fork）。fork 上那个同名分支是历史遗留、可能落后，别拿它当同步源，也不要更新它
-- 同步官方修复：
-
-```bash
-git fetch upstream
-git checkout istoreos-24.10
-git merge --ff-only upstream/istoreos-24.10   # 本分支只做 ff，保持零冲突
-git checkout custom-24.10
-git rebase istoreos-24.10                    # 裁剪分支只有一个 seed 文件，rebase 无痛
-# 下面这条只在用户明确要求推送后再执行：
-git push --force-with-lease origin custom-24.10  # rebase 改写了已推送历史；--force-with-lease 远端被别处改过时会拒绝覆盖
-```
-
-- **推送纪律**：禁止向 `upstream`（`istoreos/istoreos`）推送任何分支或标签，也不开 PR；`istoreos-24.10` 不推 `origin`；唯一允许的推送是 `custom-24.10` → `origin`，且必须先得到用户明确指令（2026-10-31 用户要求）
-
-- 由于全部定制收敛在一个 seed 文件，上游 99% 的提交都与它无冲突；符号改名（罕见）时 `make defconfig` 会静默丢掉那一行，本地不会有任何提示；CI 的 seed 审计会把"已知清单外的未生效行"判失败（几分钟内），看 artifact 里的 seed-audit.txt 按报告改 seed。本地构建后可自己跑 `bash .github/scripts/seed-audit.sh` 检查
+- **分支与推送纪律**：唯一主分支为 `main`（已脱离上游独立维护）；唯一允许的推送是 `main` → `origin`，且必须先得到用户明确指令。
+- **seed 审计**：若 feed 包符号改名，`make defconfig` 会静默丢行；CI 的 `.github/scripts/seed-audit.sh` 会拦截未生效行，按 artifact 里的 `seed-audit.txt` 更新 seed 即可（本地也可运行 `bash .github/scripts/seed-audit.sh`）。
 - 云端构建走本仓库自己的 workflow（不引 P3TERX 等第三方模板；r10 起稳定出镜像，最近一次成功是 r65（2026-11-18））：`.github/workflows/build-istoreos.yml` 手动触发，seed 审计逻辑在 `.github/scripts/seed-audit.sh`（装好 feeds、跑过 defconfig 后可本地执行）。取舍理由见 `docs/CUSTOM-TRIMMING.md` §十二。构建成功后镜像自动发 GitHub Releases（tag `r<run_number>`，长期下载位；Actions artifact 仍在、14 天过期），见 `docs/CUSTOM-TRIMMING.md` §二十五。**2026-10-31 加固**：build / publish 拆成两个 job，`contents: write` 只给 publish；所有 action 钉 commit SHA、checkout 不留 token；发 Release 前用 `.manifest` 断言关键包齐全且已删包没回来；`pin-quickstart.sh` 增加 `node --check` JS 门禁，`pin-tailscale-prebuilt.sh` 改钉 asvow LuCI commit
 
 ## Actions 阶段图（2026-11-03）

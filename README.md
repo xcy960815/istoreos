@@ -1,6 +1,6 @@
 # iStoreOS 裁剪版（J4125 网关）
 
-这是 [istoreos/istoreos](https://github.com/istoreos/istoreos) 的维护 fork，不是官方发行。分支 `custom-24.10` 给家里的 **J4125 四口 2.5G（i226-V）** 编纯网关固件：Docker / NAS 已迁走，路由器只做路由、Tailscale 入口和公网 DDNS。
+这是衍生自 [istoreos/istoreos](https://github.com/istoreos/istoreos)（24.10）并独立维护的定制仓库（不再同步上游）。主分支 `main` 给家里的 **J4125 四口 2.5G（i226-V）** 编纯网关固件：Docker / NAS 已迁走，路由器只做路由、Tailscale 入口和公网 DDNS。
 
 当前最新已发布镜像：**r70**（2026-12-11，构建提交 `56801807c7`）；最新分支已完成全局 Argon 皮肤覆写层（§七十五）、零刻 SER8 16 核自建构建机接入与 `config-custom.seed` 瘦身（`=y` **167** 项、展开 **549** 包，§七十六），详见 [`docs/REFACTOR-TODO.md`](docs/REFACTOR-TODO.md)。J4125 配置备份见维护机 `~/Documents/j4125-backup-20261018/`（还原用 1019 那份，不要整包灌）。J4125 是生产机，未经用户明确同意不要远程动它。
 
@@ -58,11 +58,11 @@ QuickStart 首页（存储服务只留 WebDAV、家长控制常显、磁盘信�
 
 ## 构建
 
-功能增删只改 `config-custom.seed`，不改源码。允许的构建例外见 [`docs/SPEC.md`](docs/SPEC.md) §3（外部版本/SHA256 收敛在 `.github/scripts/pins.env`，由 `.github/scripts/prepare-tree.sh` 统一调度）。
+功能选包集中在 `config-custom.seed`，已独立维护并允许直接修改树内源码；现行构建期脚本与外部源清单见 [`docs/SPEC.md`](docs/SPEC.md) §3（外部版本/SHA256 收敛在 `.github/scripts/pins.env`，由 `.github/scripts/prepare-tree.sh` 统一调度）。
 
-云端：GitHub Actions 工作流 `Build iStoreOS trimmed`（手动触发）与 `Fast lint`（push/PR 自动校验）。本地步骤、上游同步、刷机注意见 [`BUILD-CUSTOM.md`](BUILD-CUSTOM.md)。
+云端：GitHub Actions 工作流 `Build iStoreOS trimmed`（手动触发）与 `Fast lint`（push/PR 自动校验）。本地步骤、刷机注意见 [`BUILD-CUSTOM.md`](BUILD-CUSTOM.md)。
 
-分支：`istoreos-24.10` 只 ff-only 跟踪官方，**只留本地、不推 fork**；定制都在 `custom-24.10`，推送需明确指令。不为上游开 PR，也不向官方仓库推任何分支或标签。
+分支：唯一主分支为 `main`（已脱离上游独立维护）；推送到 `origin` 需明确指令。
 
 ## 文档
 
@@ -73,6 +73,6 @@ QuickStart 首页（存储服务只留 WebDAV、家长控制常显、磁盘信�
 | [`docs/REFACTOR-TODO.md`](docs/REFACTOR-TODO.md) | 架构重构 Changelog 与待做清单 |
 | [`docs/UI-STYLE.md`](docs/UI-STYLE.md) | LuCI 界面设计规范与本地预览 |
 | [`docs/CUSTOM-TRIMMING.md`](docs/CUSTOM-TRIMMING.md) | 历史裁剪与排障归档（改 seed 必同步更新） |
-| [`BUILD-CUSTOM.md`](BUILD-CUSTOM.md) | 构建、刷机、同步上游 |
+| [`BUILD-CUSTOM.md`](BUILD-CUSTOM.md) | 构建、刷机 |
 
-上游项目：[iStoreOS](https://github.com/istoreos/istoreos)（基于 OpenWrt，GPL-2.0）。本仓库只做需求裁剪和本地修复。
+基于 [iStoreOS](https://github.com/istoreos/istoreos)（OpenWrt，GPL-2.0）裁剪与定制，现已独立维护。

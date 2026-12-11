@@ -2,7 +2,7 @@ name: Fast lint
 
 on:
   push:
-    branches: [custom-24.10]
+    branches: [main]
     paths:
       - '.github/**'
       - 'package/diy/**'
@@ -10,7 +10,7 @@ on:
       - 'feeds.conf.default'
       - 'BUILD-CUSTOM.md'
   pull_request:
-    branches: [custom-24.10]
+    branches: [main]
 
 permissions:
   contents: read

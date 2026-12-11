@@ -2,10 +2,10 @@
 
 ## 1. 源码与配置边界
 
-- **功能增删只改 `config-custom.seed`，不直接修改上游源码**，保证上游同步无痛 rebase。
-- 仅允许 [`docs/SPEC.md`](../docs/SPEC.md) §3 登记的构建例外脚本（统一由 `.github/scripts/prepare-tree.sh` 在 `feeds install` 之后、`make defconfig` 之前调度）与 `package/diy/` 自有包。
+- **已脱离上游独立维护，允许直接修改树内源码**：功能选包仍集中在 `config-custom.seed`，树内自有或需定制的源码可直接修改；构建期拉取的外部 feed 定制继续通过 `.github/scripts/prepare-tree.sh` 统一调度，或视需要迁入树内 `package/diy/`。
+- 现行定制机制与外部源清单登记在 [`docs/SPEC.md`](../docs/SPEC.md) §3，新增或迁移定制脚本时同步更新。
 - 不要为了拉取个别应用把整个 `istoreos-app-hub` / `nas-packages` 加进 `feeds.conf.default`。
-- 不要修改或删除 `target/linux/` 中非 `x86/64` 架构目录（目前仅改动 `target/linux/x86/64/base-files/lib/upgrade/ota.sh`，其他架构与上游保持零 diff）。
+- 不要修改或删除 `target/linux/` 中非 `x86/64` 架构目录（目前仅改动 `target/linux/x86/64/base-files/lib/upgrade/ota.sh`）。
 
 ## 2. 技术与构建红线
 

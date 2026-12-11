@@ -7,7 +7,7 @@
 
 ## 一、当前总览（更新于 2026-12-11）
 
-- **当前基线**：分支 `custom-24.10` @ `8f61c5d23e`（已完成 `TODO-1`～`TODO-4`：§七十五 全局 Argon 皮肤覆写层、SER8 自建 Runner + `ccache` 修复、§七十六 `config-custom.seed` 依赖闭包与 D 档瘦身），里程碑 tag `cleanup-20261211`（指向 `20e02dd24d`）
+- **当前基线**：主分支 `main` @ `8f61c5d23e`（已完成 `TODO-1`～`TODO-4`：§七十五 全局 Argon 皮肤覆写层、SER8 自建 Runner + `ccache` 修复、§七十六 `config-custom.seed` 依赖闭包与 D 档瘦身），里程碑 tag `cleanup-20261211`（指向 `20e02dd24d`）
 - **最新已发布固件**：**`r70`**（run `48698782806`，提交 `56801807c7`，5/5 全绿发布）；`r71`（SER8 首次冷编 76m，`build`+`verify` 全绿，`publish` 遇 403 跳过）；J4125 生产机当前运行 `r69`
 - **本轮重构累计收益**：全局 `argon-modern/` 替代 19 个纯换皮脚本与假预览，`pin-app-hub.sh` 合并重复克隆，SER8 16 核自建构建机落地，`config-custom.seed` 由 608 行 / 534 `=y` 收敛至 **224 行 / 167 `=y`**（固件展开 610 → 549 包，净减 61 包）
 - **重构纪律**：优先减少重复代码量、去掉多余防御代码、不写不会出现情况的分支；改 UI 不动 `config-custom.seed`；长构建运行期间禁止推送 `.github/workflows/` 改动
@@ -122,7 +122,7 @@
   4. 若 `publish` 仍出现与 `r71` 同类的 `HTTP 403`，排查是否与跨 self-hosted job / workflow 变更有关并修透；
   5. `r72` 出包后择机 OTA 升级 J4125（`r69 → r72`），实机抽查亮/暗模式全站页面（含商店插件与概况页）、OpenClash（验证 `ruby` 完整）、温控（验证 `lm-sensors` 本体）与 `istoreos-health` 新巡检项。
 
-### [ ] TODO-6（P3 · 低优先级细节整理，顺手做即可）
-- [ ] **按需同步上游 `istoreos-24.10`**：截至 2026-12-11 上游领先 2 个 `rockchip` 提交（`f0119e44a6`、`45f8da64fc`），对 x86_64 无影响，可等上游出现 x86 / 内核 / base-files 修复时再一并执行 `ff-only` + `rebase`。
+### [x] TODO-6（P3 · 低优先级细节整理，已结案）
+- [x] **脱离上游并切为 `main` 独立维护**：已移除上游远端与本地 `istoreos-24.10` 分支，主分支重命名为 `main`，同步更新 CI/文档并放开树内源码直接修改约束。
 - [x] **拍板 `apply-mounts.py`**：已在 `TODO-2`（§七十五）随 19 个纯换皮脚本一并退场。
 - 说明：`build-istoreos.yml` 中 `publish` job 保留 5 行 `awk` 解析 `sha256sums`（不引入额外 checkout 成本，刻意不强行抽象）。
