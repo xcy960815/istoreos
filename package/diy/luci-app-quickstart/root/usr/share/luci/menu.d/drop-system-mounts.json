@@ -1,0 +1,5 @@
+{
+	"admin/system/mounts": {
+		"enabled": false
+	}
+}

@@ -51,9 +51,8 @@ jobs:
             "$syntax" -n "$file"
             checked=$((checked + 1))
           done < <(git ls-files -z -- .github/scripts package/diy)
-          sh -n .github/scripts/pins.env
           [ "$checked" -gt 0 ] || { echo "::error::没有找到 Shell 脚本"; exit 1; }
-          echo "Shell syntax OK: $checked scripts (+ pins.env)"
+          echo "Shell syntax OK: $checked scripts"
 
       - name: Check Python scripts, AST & workflow YAML
         run: |
@@ -96,14 +95,17 @@ jobs:
           pairs = [
               ('package/diy/luci-app-ota/luasrc/view/admin_system', 'package/diy/luci-app-ota/po/zh-cn/ota.po'),
               ('package/diy/luci-app-istoreos-health/luasrc/view/istoreos-health', 'package/diy/luci-app-istoreos-health/po/zh-cn/istoreos-health.po'),
+              ('package/diy/luci-app-gowebdav/luasrc/view/gowebdav', 'package/diy/luci-app-gowebdav/po/zh-cn/gowebdav.po'),
           ]
+          for htm in sorted(Path('package/diy').rglob('*.htm')):
+              s = htm.read_text(encoding='utf-8')
+              if s.count('<%') != s.count('%>'):
+                  raise SystemExit(f'::error::{htm}: unbalanced <% / %> tags')
           missing = []
           for view_dir, po_file in pairs:
               po = Path(po_file).read_text(encoding='utf-8')
               for htm in sorted(Path(view_dir).glob('*.htm')):
                   s = htm.read_text(encoding='utf-8')
-                  if s.count('<%') != s.count('%>'):
-                      raise SystemExit(f'::error::{htm}: unbalanced <% / %> tags')
                   for mid in sorted(set(re.findall(r'<%:([^%]*)%>', s))):
                       if f'msgid "{mid}"' not in po:
                           missing.append(f'{htm}: missing msgid "{mid}" in {po_file}')
@@ -112,10 +114,14 @@ jobs:
           print('diy LuCI templates & po msgids OK')
           PY
 
-      - name: Check global theme overlay JS syntax
+      - name: Check in-tree LuCI JS syntax
         run: |
-          node --check .github/scripts/argon-modern/modern.js
-          echo "modern.js syntax OK"
+          for f in .github/scripts/argon-modern/modern.js \
+                   package/diy/luci-app-tailscale/htdocs/luci-static/resources/view/tailscale/setting.js \
+                   package/diy/luci-app-quickstart/htdocs/luci-static/quickstart/index.js; do
+            node --check "$f"
+            echo "$f syntax OK"
+          done
 
   build:
     name: 构建固件
@@ -174,7 +180,7 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
-      - name: Prepare build tree (vlmcsd fix, pins, UI patches, JS syntax gate)
+      - name: Prepare build tree (vlmcsd fix, UI patches, JS syntax gate)
         run: bash .github/scripts/prepare-tree.sh
 
       - name: Apply custom config
@@ -330,11 +336,13 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Checkout pins.env
+      - name: Checkout package Makefiles
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
-          sparse-checkout: .github/scripts
+          sparse-checkout: |
+            package/diy/openlist
+            package/diy/tailscale
 
       - name: Download image artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -368,15 +376,19 @@ jobs:
           # x86 combined.img.gz / combined-efi.img.gz 在 gzip 后 append-metadata（§四十九），
           # 通用 gzip --test 会对合法升级元数据返回 2；完整文件的 SHA256 已覆盖该尾部。
 
-      # defconfig 的静默丢行、feed 改名、pin 脚本失效，最终都只会体现在 manifest。
+      # defconfig 的静默丢行、feed 改名、package/diy 未覆盖 feeds，最终都只会体现在 manifest。
       # 关键包缺一个就不该发 Release：首页/OTA/DDNS/Tailscale 都是开箱承诺。
       - name: Assert firmware contains key packages
         shell: bash
         run: |
           set -euo pipefail
           shopt -s nullglob
-          # shellcheck source=.github/scripts/pins.env
-          . .github/scripts/pins.env
+          PIN_OPENLIST_VERSION=$(sed -n 's/^PKG_VERSION:=//p' package/diy/openlist/Makefile)
+          PIN_TAILSCALE_VERSION=$(sed -n 's/^PKG_VERSION:=//p' package/diy/tailscale/Makefile)
+          [ -n "$PIN_OPENLIST_VERSION" ] && [ -n "$PIN_TAILSCALE_VERSION" ] || {
+            echo "::error::无法从 package/diy/{openlist,tailscale}/Makefile 读取期望版本号"
+            exit 1
+          }
           missing=0
           for m in bin/targets/x86/64/*.manifest; do
             echo "manifest: $m"
@@ -390,7 +402,7 @@ jobs:
                      linkease luci-app-linkease luci-i18n-linkease-zh-cn \
                      linkease-common-bin luci-lib-linkeasefile; do
               if ! grep -qE "^${p} " "$m"; then
-                echo "::error::manifest 缺少 ${p}（defconfig 丢行或 pin 脚本失效）"
+                echo "::error::manifest 缺少 ${p}（defconfig 丢行或 package/diy 未覆盖 feeds）"
                 missing=1
               fi
             done
@@ -403,11 +415,11 @@ jobs:
               fi
             done
             if ! grep -qF "openlist - ${PIN_OPENLIST_VERSION}-" "$m"; then
-              echo "::error::manifest 中 openlist 不是预期的 ${PIN_OPENLIST_VERSION}（pin-openlist-prebuilt.sh 未生效）"
+              echo "::error::manifest 中 openlist 不是预期的 ${PIN_OPENLIST_VERSION}（package/diy/openlist 未覆盖 feeds）"
               missing=1
             fi
             if ! grep -qF "tailscale - ${PIN_TAILSCALE_VERSION}-" "$m"; then
-              echo "::error::manifest 中 tailscale 不是预期的 ${PIN_TAILSCALE_VERSION}（pin-tailscale-prebuilt.sh 未生效）"
+              echo "::error::manifest 中 tailscale 不是预期的 ${PIN_TAILSCALE_VERSION}（package/diy/tailscale 未覆盖 feeds）"
               missing=1
             fi
             grep -E '^(tailscale|openlist|ddns-go|fastnet|linkease-app-entry|luci-app-ota|istoreos-ops|luci-app-quickstart) ' "$m" || true

@@ -1,0 +1,201 @@
+#!/bin/sh
+
+# Copyright (C) 2025 asvow
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# iStoreOS custom durable overlay (see docs/CUSTOM-TRIMMING.md §二十二):
+# - Do not create netifd network.tailscale (Tailscale owns TUN addresses).
+# - firewall.tszone binds device=tailscale0, not network=; drop duplicate name=tailscale zones.
+# - NeedsLogin / no IP yet: NEVER stop tailscaled — LuCI needs AuthURL for 「授权登录」.
+# Marker string below is required by /etc/tailscale/ensure-helper-fix.sh
+
+# Hard failure: revert staged UCI and stop the service.
+revert_exit() {
+	logger -p daemon.err -t tailscale_helper "$(date '+%Y/%m/%d %H:%M:%S') $1"
+	uci revert dhcp && uci revert network && uci revert firewall
+	/etc/init.d/tailscale stop
+	exit 1
+}
+
+# Soft path for browser/OAuth login: leave daemon up so status --json keeps AuthURL.
+# Marker: NeedsLogin: keep tailscaled for AuthURL
+backend_state() {
+	tailscale status --json 2>/dev/null | awk -F'"' '/"BackendState"/ {print $(NF-1); exit}'
+}
+
+auth_url() {
+	tailscale status --json 2>/dev/null | awk -F'"' '/"AuthURL"/ {u=$(NF-1)} END {print u}'
+}
+
+awaiting_browser_login() {
+	st=$(backend_state)
+	case "$st" in
+		NeedsLogin) return 0 ;;
+	esac
+	url=$(auth_url)
+	[ -n "$url" ] && return 0
+	return 1
+}
+
+# Execute tailscale up command
+if ! /usr/sbin/tailscale up --reset "$@"; then
+	if awaiting_browser_login || [ "$(backend_state)" = "Starting" ] || [ "$(backend_state)" = "NoState" ]; then
+		logger -p daemon.warn -t tailscale_helper "$(date '+%Y/%m/%d %H:%M:%S') tailscale up returned error but state=$(backend_state); keeping tailscaled for browser auth"
+	else
+		revert_exit "tailscale up failed."
+	fi
+fi
+
+# Use flock to acquire an exclusive lock
+LOCK_FILE="/var/lock/tailscale.lock"
+exec 9> "$LOCK_FILE"
+flock -xn 9 || {
+	logger -p daemon.warn -t tailscale_helper "$(date '+%Y/%m/%d %H:%M:%S') $LOCK_FILE is held by another tailscale_helper; leaving it alone"
+	exit 0
+}
+
+# Wait for Tailscale IPv4 address.
+# Before login there is no IP; stock helper called revert_exit → stop → LuCI shows 「未运行」
+# with no AuthURL. Keep waiting while NeedsLogin / AuthURL / early startup.
+count=0
+login_logged=0
+while [ -z "$(ifconfig | grep 'tailscale' | awk '{print $1}')" ] || [ -z "$(tailscale ip -4 2>/dev/null)" ]; do
+	sleep 2
+	count=$((count + 1))
+	if [ "${count}" -ge 5 ]; then
+		if awaiting_browser_login; then
+			if [ "$login_logged" = 0 ]; then
+				logger -p daemon.info -t tailscale_helper "$(date '+%Y/%m/%d %H:%M:%S') NeedsLogin/AuthURL present — leaving tailscaled running for OAuth/browser login"
+				login_logged=1
+			fi
+			count=0
+			continue
+		fi
+		st=$(backend_state)
+		case "$st" in
+			Starting|NoState|"")
+				if ! pidof tailscaled >/dev/null 2>&1; then
+					revert_exit "tailscaled not running and no Tailscale IPv4 (BackendState=$st)."
+				fi
+				logger -p daemon.info -t tailscale_helper "$(date '+%Y/%m/%d %H:%M:%S') BackendState=$st — still waiting for IP (daemon up)"
+				count=0
+				continue
+				;;
+		esac
+		if ! pidof tailscaled >/dev/null 2>&1; then
+			revert_exit "Failed to get Tailscale IPv4; tailscaled is down (BackendState=$st)."
+		fi
+		# Prefer leaving daemon up over killing AuthURL for unexpected states.
+		logger -p daemon.warn -t tailscale_helper "$(date '+%Y/%m/%d %H:%M:%S') No IPv4 yet (BackendState=$st); leaving tailscaled running"
+		count=0
+		continue
+	fi
+done
+
+# Configure Tailscale MagicDNS
+if [ "$ACCEPT_DNS" = "1" ]; then
+	MagicDNSSuffix=$(tailscale status --json | awk -F'"' '/"MagicDNSSuffix"/ {last=$(NF-1)} END {print last}')
+	if [ -n "$MagicDNSSuffix" ]; then
+		target_address="/$MagicDNSSuffix/100.100.100.100"
+		index=$(uci show dhcp | grep 'dhcp.@dnsmasq\[[0-9]\+\]=dnsmasq' | grep -o '[0-9]\+')
+		for i in $index; do
+			if ! uci get dhcp.@dnsmasq[$i].address 2>/dev/null | tr ' ' '\n' | grep -qxF "$target_address"; then
+				uci add_list "dhcp.@dnsmasq[$i].address=$target_address" || revert_exit "Failed to add DNS address."
+			fi
+		done
+	fi
+fi
+
+# Configure network interface for Tailscale
+# Stock asvow creates network.tailscale proto=static and fights Tailscale for 100.x.
+# Durable: leave TUN to Tailscale. Marker: netifd skip: Tailscale owns addrs
+
+# Drop leftover netifd iface if a previous stock helper created it
+if uci -q get network.tailscale >/dev/null 2>&1; then
+	uci -q delete network.tailscale
+fi
+
+# Configure exit node firewall rules
+if [ -n "$EXIT_NODE" ]; then
+	uci set firewall.@defaults[0].forward='REJECT' || revert_exit "Failed to set default forward policy to REJECT."
+	# Find the LAN to WAN forwarding rule index
+	index=$(uci show firewall | grep "firewall.@forwarding\[[0-9]\+\]\.src='lan'" -B 1 -A 1 | grep "firewall.@forwarding\[[0-9]\+\]\.dest='wan'" | grep -o '[0-9]\+')
+	[ -n "$index" ] && uci set firewall.@forwarding[$index].enabled='0' || revert_exit "Failed to disable forwarding rule."
+fi
+
+# Site-to-site via netifd routes needs network.tailscale — skipped on purpose.
+# Use Tailscale --accept-routes / advertise-routes instead (LuCI settings).
+if [ -n "$SUBNET_ROUTES" ]; then
+	logger -p daemon.warn -t tailscale_helper "SUBNET_ROUTES ignored (no netifd network.tailscale); use accept_routes"
+fi
+
+# Configure firewall zone and rules
+if [ -n "$ACCESS" ]; then
+	# Remove any other zone also named tailscale (fw4 "Provider" / redefinition)
+	for sec in $(uci show firewall 2>/dev/null | sed -n "s/^\(firewall\.[^=]*\)\.name='tailscale'$/\1/p"); do
+		case "$sec" in
+			firewall.tszone) ;;
+			*) uci -q delete "$sec" ;;
+		esac
+	done
+	[ -n "$(uci batch <<-EOF 2>&1
+		set firewall.tszone='zone'
+		set firewall.tszone.input='ACCEPT'
+		set firewall.tszone.output='ACCEPT'
+		set firewall.tszone.forward='ACCEPT'
+		set firewall.tszone.masq='1'
+		set firewall.tszone.mtu_fix='1'
+		set firewall.tszone.name='tailscale'
+		delete firewall.tszone.network
+		delete firewall.tszone.device
+		add_list firewall.tszone.device='tailscale0'
+	EOF
+	)" ] && revert_exit "Failed to create firewall zone and forwarding rules for Tailscale."
+fi
+
+# Configure specific firewall forwarding rules between Tailscale, LAN, and WAN
+case "$ACCESS" in
+	*ts_ac_lan*)
+		[ -n "$(uci batch <<-EOF 2>&1
+			set firewall.ts_ac_lan=forwarding
+			set firewall.ts_ac_lan.dest='lan'
+			set firewall.ts_ac_lan.src='tailscale'
+		EOF
+		)" ] && revert_exit "Failed to configure ts_ac_lan firewall forwarding rules."
+		;;
+esac
+case "$ACCESS" in
+	*ts_ac_wan*)
+		[ -n "$(uci batch <<-EOF 2>&1
+			set firewall.ts_ac_wan=forwarding
+			set firewall.ts_ac_wan.dest='wan'
+			set firewall.ts_ac_wan.src='tailscale'
+		EOF
+		)" ] && revert_exit "Failed to configure ts_ac_wan firewall forwarding rules."
+		;;
+esac
+case "$ACCESS" in
+	*lan_ac_ts*)
+		[ -n "$(uci batch <<-EOF 2>&1
+			set firewall.lan_ac_ts=forwarding
+			set firewall.lan_ac_ts.dest='tailscale'
+			set firewall.lan_ac_ts.src='lan'
+		EOF
+		)" ] && revert_exit "Failed to configure lan_ac_ts firewall forwarding rules."
+		;;
+esac
+case "$ACCESS" in
+	*wan_ac_ts*)
+		[ -n "$(uci batch <<-EOF 2>&1
+			set firewall.wan_ac_ts=forwarding
+			set firewall.wan_ac_ts.dest='tailscale'
+			set firewall.wan_ac_ts.src='wan'
+		EOF
+		)" ] && revert_exit "Failed to configure wan_ac_ts firewall forwarding rules."
+		;;
+esac
+
+# Commit configuration changes and reload service
+[ -n "$(uci changes dhcp)" ] && uci commit dhcp && /etc/init.d/dnsmasq reload
+[ -n "$(uci changes network)" ] && uci commit network && /etc/init.d/network reload
+[ -n "$(uci changes firewall)" ] && uci commit firewall && /etc/init.d/firewall reload

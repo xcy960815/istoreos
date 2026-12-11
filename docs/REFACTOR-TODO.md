@@ -7,9 +7,9 @@
 
 ## 一、当前总览（更新于 2026-12-12）
 
-- **当前基线**：主分支 `main` @ `a1dfe87e1e`（已完成 `TODO-1`～`TODO-6` 与阶段 6 独立维护深度洁癖清理 + `r74` 5/5 全绿发布，并取消 `push` 自动触发的 `lint.yml`、合并前置 `lint` job 进 `build-istoreos.yml`）
+- **当前基线**：主分支 `main` @ `b13528c152`（已完成 `TODO-1`～`TODO-6` 与阶段 6 独立维护深度洁癖清理 + `r74` 5/5 全绿发布，并取消 `push` 自动触发的 `lint.yml`、合并前置 `lint` job 进 `build-istoreos.yml`；**阶段 7（方向 A 第一步：15 个外部包收编进 `package/diy/`）已落地，待构建验证**）
 - **最新已发布固件**：**`r74`**（run `48801977962`，提交 `a1dfe87e1e`，SER8 纯编译 56m 49s，5/5 全绿发布；EFI 镜像 **125.4 MiB**）；J4125 生产机当前运行 `r73` 待 OTA 升 `r74`
-- **本轮重构累计收益**：全局 `argon-modern/` 替代 19 个纯换皮脚本与假预览，`pin-app-hub.sh` 合并重复克隆，SER8 16 核自建构建机落地，`config-custom.seed` 由 608 行 / 534 `=y` 收敛至 **224 行 / 167 `=y`**（固件展开 610 → 549 包，净减 61 包）
+- **本轮重构累计收益**：全局 `argon-modern/` 替代 19 个纯换皮脚本与假预览，`pin-app-hub.sh` 合并重复克隆，SER8 16 核自建构建机落地，`config-custom.seed` 由 608 行 / 534 `=y` 收敛至 **224 行 / 167 `=y`**（固件展开 610 → 549 包，净减 61 包）；阶段 7 再收编 15 个外部固定包为 `package/diy/` 一等包并退场 23 个构建期胶水文件
 - **重构纪律**：优先减少重复代码量、去掉多余防御代码、不写不会出现情况的分支；改 UI 不动 `config-custom.seed`；长构建运行期间禁止推送 `.github/workflows/` 改动
 
 ---
@@ -125,6 +125,13 @@
   - 修复 `linkease_status.htm` `NotFoundError` 运行时崩溃、`tailscale-fixup` `USE_PROCD=0` 空转、`tailscale_helper` 并发错杀/MagicDNS 重复写/bashism、`gowebdav.init` 禁用未清 WAN 防火墙、`ota` 先落地后校验/`asset_suffix`/XSS、`istoreos-health` 丢 `chmod 600`、`istoreos-bak` `/overlay/upper` 绕过、`dkml` bashism 等实锤缺陷。
   - 将 4 个状态 `.htm`、`actions.htm`、`ota.htm` 与全部 7 个 `apply-*.py` 的 CSS-in-JS 统一收口到 `argon-modern/modern.css`（修复 3 处裸全局选择器泄漏并删除 `css_to_js()`），同步清除 130+ 行写后自检与 `cascade.less` 死补丁。
 
+### [x] 阶段 7：方向 A 第一步——5 组 15 个外部包收编进 package/diy/，退场 pin-* 与构建期补丁胶水（待构建验证）
+- **改动内容**：
+  - 原 5 组构建期外部固定包收编为 `package/diy/` 树内一等 OpenWrt 包：`tailscale`（1.104.1 amd64 官方预编译，同名覆盖 feeds 源码包）+ `luci-app-tailscale`（asvow LuCI 融合 durable helper/init/hotplug 修复、`setting.js` 换皮与「服务」菜单）；`openlist`（4.2.10 linux-musl-amd64 官方静态预编译 + 原生 `files/openlist.{config,init,uci}`，同名覆盖 feeds 源码包，`luci-app-openlist` 仍留 feeds 由 `openlist-status/apply.py` 换皮）；`gowebdav` + `luci-app-gowebdav`（内置禁用态 + fw4 适配 init + 「服务」菜单 + 卡片皮肤）；`fastnet`/`linkease` 系 8 包（`fastnet`、`luci-app-fastnet`、`linkease-app-entry`、`luci-lib-linkeaseauth`、`linkease`、`luci-app-linkease`、`linkease-common-bin`、`luci-lib-linkeasefile`，剥离 WAN 3200/8897 自动放行并融合状态卡片皮肤）；`quickstart` + `luci-app-quickstart`（融合首页裁剪、GoWebDav 直达、家长控制常显、XY 轴、`quickstart-trafficd` 常驻流量采样、`drop-system-mounts.json` 与防缓存版本参数）。
+  - 退场 23 个构建期胶水文件：`pin-*.sh`（5 个）、`pins.env`、`lib-pin.sh`、`tailscale-durable/`（8 个）、`gowebdav-durable/`（1 个）、`quickstart-traffic/`（4 个）、`openlist-status/` 3 个 `_status.htm`。
+  - `prepare-tree.sh` 取消 Pin 阶段，仅负责 vlmcsd 修复、UI 补丁、去 Bootstrap 与 JS 门禁（`PATCHED_JS` 改指 `package/diy/luci-app-tailscale/.../setting.js` 与 `package/diy/luci-app-quickstart/.../index.js`）；`build-istoreos.yml` 的 `lint` job 同步校验新增 `.htm` 与这 2 个 JS，`verify` job 改为稀疏检出 `package/diy/{openlist,tailscale}/Makefile` 读取期望 `PKG_VERSION` 断言。
+- **验收**：本地静态检查（Shell/Python/YAML/diy 模板与 po/JS 门禁）通过；**云端构建与 J4125 实机待验证**。
+
 ### [x] TODO-6（P3 · 低优先级细节整理，已结案）
 - [x] **脱离上游并切为 `main` 独立维护**：已移除上游远端与本地 `istoreos-24.10` 分支，主分支重命名为 `main`，同步更新 CI/文档并放开树内源码直接修改约束。
 - [x] **拍板 `apply-mounts.py`**：已在 `TODO-2`（§七十五）随 19 个纯换皮脚本一并退场。
@@ -136,7 +143,7 @@
 
 > 已脱离上游并切换为 `main` 独立维护，后续重做思路与洁癖铁律详见 [`.agents/core/project-overview.md`](../.agents/core/project-overview.md) 与 [`.agents/standards/code-and-redesign.md`](../.agents/standards/code-and-redesign.md)：
 
-- **方向 A · 消灭构建期魔改**：将重度定制包逐步收编为树内一等源码，退场 `pin-*.sh` 与 `apply-*.py` 字符串替换补丁。
+- **方向 A · 消灭构建期魔改**（进行中，第一步已落地）：原 5 组外部固定包共 15 包已收编为 `package/diy/` 一等源码并退场 `pin-*.sh`/`pins.env`/`lib-pin.sh` 胶水；剩余仅 `luci-theme-argon`、`ddns-go`、`vlmcsd`、`luci-app-openlist` 等主题与零星 feeds 补丁，视后续推进收编。
 - **方向 B · Argon 主题原生化**：将 `luci-theme-argon` 收编入树，直接融合现代皮肤样式与布局，砍掉覆写重置与运行时 DOM 补丁。
 - **方向 C · `package/diy/` 洁癖审计与死包清场**：清理已淘汰死包（如 `ntfs3-mount`、`ntfsprogs`），精简自研包并评估将旧 Lua CBI 页重做为原生 JS 视图。
 - **方向 D · Feeds 锁定与底座瘦身**：裁剪未用 feed 并锁死 commit SHA，评估清理 `target/linux/` 下非 `x86` 目录。

@@ -22,7 +22,7 @@
 |---|---|---|
 | 网络与驱动 | 基础网络栈、`kmod-igc`（命根）、`e1000/e1000e/igb/r8169/r8125` + 主流 USB 网卡、`firewall4`、`dnsmasq-full`（禁用非 full `dnsmasq`）、IPv6、`irqbalance`、`kmod-nf-flow` | 4 口 2.5G 中断均衡 |
 | 远程与公网 | **Tailscale 1.104.1**（官方 amd64 预编译 + asvow LuCI + durable helper）、**DDNS-Go v6.12.2**（第 7 条 feed） | Tailscale 菜单位于「服务」，`firewall.tszone` 绑 `device=tailscale0`，不建 netifd `network.tailscale` |
-| 文件与工具 | **OpenList v4.2.10**（官方 musl-amd64 静态预编译，含 WebDAV）、**GoWebDav 0.0.3**（出厂关闭，适配 fw4，菜单位于「服务」）、**FastNet 0.8.9**（取消自动 WAN 3200）、**经典易有云 1.7.6**（取消自动 WAN 8897）、`vlmcsd`、`ttyd`、`wol`、`zram`、`lm-sensors` 本体、`ruby`/`ruby-yaml`（供 OpenClash 依赖）、`libsqlite3` | 三个新增内置应用由独立 pin 固定源码/哈希；文件系统保留 `squashfs`/`ext4`/`vfat`/`exfat`/`efivarfs` |
+| 文件与工具 | **OpenList v4.2.10**（官方 musl-amd64 静态预编译，含 WebDAV）、**GoWebDav 0.0.3**（出厂关闭，适配 fw4，菜单位于「服务」）、**FastNet 0.8.9**（取消自动 WAN 3200）、**经典易有云 1.7.6**（取消自动 WAN 8897）、`vlmcsd`、`ttyd`、`wol`、`zram`、`lm-sensors` 本体、`ruby`/`ruby-yaml`（供 OpenClash 依赖）、`libsqlite3` | 三个新增内置应用与 Tailscale/OpenList 均为 `package/diy/` 树内一等包（详见 §3）；文件系统保留 `squashfs`/`ext4`/`vfat`/`exfat`/`efivarfs` |
 | 界面与商店 | **QuickStart 首页**（磁盘信息 + 存储服务仅 WebDAV + 家长控制常显 + 常驻流量采集 `quickstart-trafficd`）、**Argon 主题**（独占，无 Bootstrap）、`luci-app-store` + `dkml` | 保留 `smartd` + `smartmontools` + `mdadm` 供首页磁盘信息查询；侧栏隐藏 RAID/SMART 与「系统 → 挂载点」 |
 | 自研运维 | **`luci-app-ota`**（仅拉本仓库 GitHub Releases，禁止指 koolcenter）、**`istoreos-ops`**（OTA 前配置备份 `istoreos-bak` + 健康巡检 `istoreos-health` + Telegram 通知）+ `luci-app-istoreos-health` | OTA 强制 SHA256 校验、不自动刷写；备份盘满软失败不拦刷；无邮件通知 |
 
@@ -46,13 +46,11 @@
 | 类别 | 脚本 / 文件 | 职责 |
 |---|---|---|
 | 外部 Feed | `feeds.conf.default` (`src-git ddnsgo`) | 引入 DDNS-Go `v6.12.2`（适配树内 Go 1.23.12） |
-| 预编译与包固定 | `pin-tailscale-prebuilt.sh` + `tailscale-durable/` | Tailscale 1.104.1 amd64 预编译 + asvow LuCI + durable helper/init/hotplug 修复 + 页面换皮 |
-| 预编译与包固定 | `pin-openlist-prebuilt.sh` | OpenList v4.2.10 musl-amd64 静态预编译（保留 feed `files/` 与 conffiles，不升 Go） |
-| 预编译与包固定 | `pin-app-hub.sh`、`pin-gowebdav.sh` + `gowebdav-durable/` | 固定 commit/哈希导入 FastNet、经典易有云与 GoWebDav，取消自动 WAN 规则，GoWebDav 适配 fw4 并归入「服务」 |
-| 首页定制 | `pin-quickstart.sh` + `quickstart-traffic/` | 仅导入 quickstart 双包；裁剪首页卡片、修复 pgrep 竞态、替换流量图为 `quickstart-trafficd` + LuCI controller 接口、防缓存哈希、隐藏挂载点菜单 |
+| 树内一等包 | `package/diy/{tailscale,luci-app-tailscale,openlist,gowebdav,luci-app-gowebdav,fastnet,luci-app-fastnet,linkease,luci-app-linkease,linkease-app-entry,linkease-common-bin,luci-lib-linkeaseauth,luci-lib-linkeasefile,quickstart,luci-app-quickstart}` | 原 5 组构建期 pin 固定包（共 15 包）已收编为树内一等包：Tailscale 1.104.1 与 OpenList 4.2.10 官方 amd64 预编译（同名覆盖 feeds 源码包，版本/SHA256 钉死在各自 `Makefile`），其余为源码收编直改（durable/流量采集/fw4/自动 WAN 修复与皮肤均已内置） |
 | 主题与裁剪 | `drop-luci-theme-bootstrap.sh`、`patch-argon-theme.sh` + `argon-modern/`、`patch-overview-linkease-entry.sh` | 拆掉 `luci-light` 对 Bootstrap 的硬依赖；修复 Argon 侧栏搜索并向 `header.htm` 单点注入全局 `modern.css`/`modern.js`（`?v=<sha8>`）；移除概况页重复易有云区块 |
-| LuCI 交互增强 | `prepare-tree.sh` + `ui_skin.py` + `patch-vlmcsd-status.sh` + 8 个交互/状态卡 `apply-*.py` | 仅保留含独有交互/DOM/状态卡的页面增强（`system`/`sshkeys`/`package-manager`/`processes`/`ttyd`/`openlist`/`ddns-go`/`tailscale`），复用全局 `--ui-*` 令牌；纯换皮由 `argon-modern/` 全局接管，规范见 [`docs/UI-STYLE.md`](UI-STYLE.md) |
-| 自有包 | `package/diy/luci-app-ota`、`package/diy/istoreos-ops`、`package/diy/luci-app-istoreos-health` | GitHub Releases OTA 与备份/健康巡检套件 |
+| LuCI 交互增强 | `prepare-tree.sh` + `ui_skin.py` + `patch-vlmcsd-status.sh` + 7 个交互/状态卡 `apply-*.py` | 仅保留含独有交互/DOM/状态卡的 feeds 页面增强（`system`/`sshkeys`/`package-manager`/`processes`/`ttyd`/`openlist`/`ddns-go`），复用全局 `--ui-*` 令牌；纯换皮由 `argon-modern/` 全局接管，规范见 [`docs/UI-STYLE.md`](UI-STYLE.md) |
+| 自有包 | `package/diy/luci-app-ota`、`package/diy/istoreos-ops`、`package/diy/luci-app-istoreos-health` + `target/linux/x86/64/base-files/lib/upgrade/ota.sh` | GitHub Releases OTA（OTA 升级脚本）与备份/健康巡检套件 |
+| 构建校验 | `.github/scripts/seed-audit.sh`、`.github/workflows/build-istoreos.yml`、`.github/scripts/prepare-tree.sh` | seed 未生效行一律硬失败；CI 手动触发 `lint` → `build` → `verify` → `publish` 四 job，`prepare-tree.sh` 在 `defconfig` 前调度 vlmcsd 修复、UI 补丁、去 Bootstrap 与 JS 门禁 |
 
 ---
 
@@ -60,6 +58,6 @@
 
 > AI 协作流程、分支/推送纪律与编码守则已收归 [`.agents/`](../.agents/README.md)；以下为与系统规格直接相关的技术边界：
 
-1. **工具链与预编译**：本树 `golang` 为 `1.23.12`（`GOTOOLCHAIN=local`），Tailscale / OpenList 等需高版本 Go 的程序固定官方 amd64 预编译（版本与 SHA256 唯一源在 `.github/scripts/pins.env`）。
+1. **工具链与预编译**：本树 `golang` 为 `1.23.12`（`GOTOOLCHAIN=local`），Tailscale / OpenList 等需高版本 Go 的程序固定官方 amd64 预编译，版本与 SHA256 在 `package/diy/{openlist,tailscale}/Makefile` 中钉死。
 2. **镜像校验**：`combined.img.gz` 尾部带有 OpenWrt 升级元数据，不可用普通 `gzip --test` 拦截，校验以完整文件 SHA256 为准。
 3. **生产机与备份**：J4125 配置备份在维护机 `~/Documents/j4125-backup-20261018/`，还原以 `j4125-keep-20261019.tar.gz` 为准，禁止整包还原；`/mnt/sata1-4` 未备份。

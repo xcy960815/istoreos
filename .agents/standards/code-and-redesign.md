@@ -15,7 +15,7 @@
 
 将外部或高度魔改的包收编进树内直接维护时：
 1. **落盘位置**：自有包与重做包放 `package/diy/<pkg>/`（或直接维护清晰的树内路径），保留清晰源码与标准 OpenWrt `Makefile`。
-2. **退场旧胶水**：同步删除对应的 `pin-*.sh`、`apply-*.py`、`.github/scripts/` 临时资源，并从 `prepare-tree.sh` 与 `pins.env` 移除对应条目。
+2. **退场旧胶水**：同步删除对应的 `pin-*.sh`、`apply-*.py`、`.github/scripts/` 临时资源，并从 `prepare-tree.sh` 移除对应调度条目。
 3. **同步门禁与规格**：在本地静态检查与 `.github/workflows/build-istoreos.yml` 前置 `lint` job 中直接校验树内源码（Shell/Python/Lua/JS/模板），并同步更新 `docs/SPEC.md` §3 与 `docs/REFACTOR-TODO.md`。
 4. **权限与安全不降级**：收编进树后，原 pin 脚本里的安全硬约束（如取消 FastNet 3200 / 易有云 8897 自动 WAN 放行、GoWebDav 出厂禁用与 fw4 适配）必须保留在真实 `files/` 配置里。
 

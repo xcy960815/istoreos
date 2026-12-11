@@ -13,9 +13,9 @@
 
 - `config-custom.seed`：分类裁剪意图清单（`=y` 共 167 项，`make defconfig` 展开 549 包）。
 - `feeds.conf.default`：外部 feed 源清单（含第 7 条 `src-git ddnsgo`）。
-- `package/diy/`：树内自研及定制包（`luci-app-ota`、`istoreos-ops`、`luci-app-istoreos-health`、`dkml`、`grub-conf`）。
+- `package/diy/`：树内一等包：自研运维 5 包（`luci-app-ota`、`istoreos-ops`、`luci-app-istoreos-health`、`dkml`、`grub-conf`）+ 方向 A 第一步收编的 15 包（`tailscale`/`luci-app-tailscale`、`openlist`、`gowebdav`/`luci-app-gowebdav`、`fastnet`/`luci-app-fastnet`、`quickstart`/`luci-app-quickstart` 及 linkease 系 6 包），其中 `tailscale` 与 `openlist` 同名覆盖 feeds 源码包。
 - `target/linux/x86/64/`：目标架构内核与 base-files（目前仅定制 `base-files/lib/upgrade/ota.sh`）。
-- `.github/scripts/`：构建期包固定（`pin-*.sh` + `pins.env` + `lib-pin.sh`）、Argon 全局皮肤覆写层（`argon-modern/`）、交互增强脚本（`apply-*.py` + `ui_skin.py`）、`prepare-tree.sh`、`seed-audit.sh`。
+- `.github/scripts/`：构建期 UI/修复胶水（`prepare-tree.sh`、`patch-*.sh`、`apply-*.py` + `ui_skin.py`、Argon 全局皮肤覆写层 `argon-modern/`、`openlist-status/apply.py`）与 `seed-audit.sh`；构建期包固定（`pin-*`）已退场，外部包改由 `package/diy/` 一等维护。
 - `.github/workflows/`：仅保留 `build-istoreos.yml`（手动触发 4-job：`lint` → `build` → `verify` → `publish`），日常 `push` 不触发 Actions。
 - `docs/`：`SPEC.md`（现行规格）、`REFACTOR-TODO.md`（重构台账）、`UI-STYLE.md`（UI 设计规范）、`CUSTOM-TRIMMING.md`（历史归档）。
 
@@ -23,7 +23,7 @@
 
 ```text
 feeds update/install
-  -> .github/scripts/prepare-tree.sh (vlmcsd 修复 + pin-* + Argon/UI 补丁 + node --check)
+  -> .github/scripts/prepare-tree.sh (vlmcsd 修复 + Argon/UI 补丁 + node --check)
   -> cp config-custom.seed .config + make defconfig + seed-audit.sh
   -> make download (扫日志拦截退出码 0 假绿)
   -> make -j$(nproc) (SER8 本地 ccache 加速)
@@ -34,8 +34,9 @@ feeds update/install
 
 ## 独立维护后五大演进方向（候选池，待用户拍板立项）
 
-### 方向 A · 消灭构建期魔改，收编为一等源码
-将重度定制的包（`luci-app-quickstart` + 流量采集、`luci-app-tailscale`、`gowebdav`/`fastnet`/`linkease`、`vlmcsd` 等）逐步收编进树内直接维护真实源码，退场 `pin-*.sh` 与 `apply-*.py` 字符串替换补丁，让 `.github/scripts/` 只留极简 CI 工具。
+### 方向 A · 消灭构建期魔改，收编为一等源码（进行中）
+- **第 1 步已完成**：原 5 组构建期外部固定包（Tailscale / OpenList / GoWebDav / FastNet+易有云 / QuickStart 共 15 包）已全部收编为 `package/diy/` 一等包，`pin-*.sh`、`pins.env`、`lib-pin.sh` 与 `*-durable/`、`quickstart-traffic/` 构建期胶水全部退场，`prepare-tree.sh` 仅留 vlmcsd 修复、UI 补丁、去 Bootstrap 与 JS 门禁。
+- **后续**：视推进逐步收编 `luci-theme-argon`（即方向 B）、`ddns-go`、`vlmcsd`、`luci-app-openlist` 等剩余主题与零星 feeds 补丁对象。
 
 ### 方向 B · Argon 主题原生化，终结三层样式折腾
 将 `luci-theme-argon` 收编进树内，把 `argon-modern/{modern.css,modern.js}` 的 `--ui-*` 令牌、卡片化与布局直接融入原生样式与模板（保留 6 类独立页排除边界），砍掉覆写重置与运行时 `MutationObserver` 补 DOM，实现零闪烁与样式代码瘦身。

@@ -10,7 +10,6 @@ while IFS= read -r -d '' f; do
   IFS= read -r sb < "$f" || true
   case "$sb" in '#!'*bash*) bash -n "$f" ;; '#!/bin/sh'*) sh -n "$f" ;; esac
 done < <(git ls-files -z -- .github/scripts package/diy)
-sh -n .github/scripts/pins.env
 
 # 2. Python 语法、AST 不可达代码/空 if 检查 & Workflow YAML 检查
 python3 - <<'PY'
@@ -33,24 +32,29 @@ for wf in sorted(Path('.github/workflows').glob('*.yml')):
     yaml.safe_load(wf.read_text(encoding='utf-8'))
 PY
 
-# 3. diy LuCI 模板标签配对 & zh-cn po msgid 检查
+# 3. diy 全量 .htm 标签配对 & LuCI 模板 zh-cn po msgid 检查
 python3 - <<'PY'
 from pathlib import Path
 import re
+for htm in sorted(Path('package/diy').rglob('*.htm')):
+    s = htm.read_text(encoding='utf-8')
+    assert s.count('<%') == s.count('%>'), f'unbalanced tags: {htm}'
 for vdir, pofile in [
     ('package/diy/luci-app-ota/luasrc/view/admin_system', 'package/diy/luci-app-ota/po/zh-cn/ota.po'),
     ('package/diy/luci-app-istoreos-health/luasrc/view/istoreos-health', 'package/diy/luci-app-istoreos-health/po/zh-cn/istoreos-health.po'),
+    ('package/diy/luci-app-gowebdav/luasrc/view/gowebdav', 'package/diy/luci-app-gowebdav/po/zh-cn/gowebdav.po'),
 ]:
     po = Path(pofile).read_text(encoding='utf-8')
     for htm in sorted(Path(vdir).glob('*.htm')):
         s = htm.read_text(encoding='utf-8')
-        assert s.count('<%') == s.count('%>'), f'unbalanced tags: {htm}'
         for mid in set(re.findall(r'<%:([^%]*)%>', s)):
             assert f'msgid "{mid}"' in po, f'{htm}: missing msgid "{mid}"'
 PY
 
-# 4. 全局主题覆盖层 JS 语法检查
+# 4. 全局主题覆盖层与树内定制 LuCI JS 语法检查
 node --check .github/scripts/argon-modern/modern.js
+node --check package/diy/luci-app-tailscale/htdocs/luci-static/resources/view/tailscale/setting.js
+node --check package/diy/luci-app-quickstart/htdocs/luci-static/quickstart/index.js
 ```
 
 ## GitHub Actions 与构建

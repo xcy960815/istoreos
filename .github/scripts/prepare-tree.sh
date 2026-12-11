@@ -64,8 +64,8 @@ apply_ui_skins() {
     "$sys"/{system,sshkeys}.js "$pm" "$ol" "$dg" "$st" "$ttyd"
     package/feeds/third/luci-theme-argon/htdocs/luci-static/resources/menu-argon.js
     package/feeds/third/luci-theme-argon/htdocs/luci-static/argon/js/modern.js
-    package/luci-app-tailscale/htdocs/luci-static/resources/view/tailscale/setting.js
-    package/luci-app-quickstart/htdocs/luci-static/quickstart/index.js
+    package/diy/luci-app-tailscale/htdocs/luci-static/resources/view/tailscale/setting.js
+    package/diy/luci-app-quickstart/htdocs/luci-static/quickstart/index.js
   )
 }
 
@@ -87,22 +87,17 @@ check_patched_js() {
   echo "node --check: all ${#PATCHED_JS[@]} patched LuCI JS files OK"
 }
 
-echo "=== 1/4 Fix broken feed Makefiles ==="
+echo "=== 1/3 Fix broken feed Makefiles ==="
 patch_vlmcsd_feed_makefile
 
-echo "=== 2/4 Pin external prebuilt & reviewed packages ==="
-for s in pin-tailscale-prebuilt pin-openlist-prebuilt pin-app-hub pin-gowebdav pin-quickstart; do
-  bash "$script_dir/${s}.sh"
-done
-
-echo "=== 3/4 Apply theme & LuCI UI patches ==="
+echo "=== 2/3 Apply theme & LuCI UI patches ==="
 bash "$script_dir/patch-argon-theme.sh"
 bash "$script_dir/patch-vlmcsd-status.sh"
 apply_ui_skins
 bash "$script_dir/patch-overview-linkease-entry.sh"
 bash "$script_dir/drop-luci-theme-bootstrap.sh"
 
-echo "=== 4/4 Syntax-check all patched LuCI JS ==="
+echo "=== 3/3 Syntax-check all patched LuCI JS ==="
 check_patched_js
 
 echo "prepare-tree.sh OK"

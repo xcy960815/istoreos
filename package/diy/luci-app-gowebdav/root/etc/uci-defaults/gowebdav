@@ -1,0 +1,10 @@
+#!/bin/sh
+uci -q batch <<-EOF_UCI >/dev/null
+	delete ucitrack.@gowebdav[-1]
+	add ucitrack gowebdav
+	set ucitrack.@gowebdav[-1].init=gowebdav
+	commit ucitrack
+EOF_UCI
+/etc/init.d/gowebdav enable
+rm -f /tmp/luci-indexcache
+exit 0

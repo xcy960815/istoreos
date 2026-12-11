@@ -58,9 +58,9 @@ QuickStart 首页（存储服务只留 WebDAV、家长控制常显、磁盘信�
 
 ## 构建
 
-功能选包集中在 `config-custom.seed`，已独立维护并允许直接修改树内源码；现行构建期脚本与外部源清单见 [`docs/SPEC.md`](docs/SPEC.md) §3（外部版本/SHA256 收敛在 `.github/scripts/pins.env`，由 `.github/scripts/prepare-tree.sh` 统一调度）。
+功能选包集中在 `config-custom.seed`，已独立维护并允许直接修改树内源码；树内一等包与现行构建期脚本清单见 [`docs/SPEC.md`](docs/SPEC.md) §3（由 `.github/scripts/prepare-tree.sh` 调度剩余主题与 feeds UI 补丁）。
 
-云端：GitHub Actions 工作流 `Build iStoreOS trimmed`（手动触发）与 `Fast lint`（push/PR 自动校验）。本地步骤、刷机注意见 [`BUILD-CUSTOM.md`](BUILD-CUSTOM.md)。
+云端：GitHub Actions 工作流 `Build iStoreOS trimmed`（手动触发，push 不自动运行）。本地步骤、刷机注意见 [`BUILD-CUSTOM.md`](BUILD-CUSTOM.md)。
 
 分支：唯一主分支为 `main`（已脱离上游独立维护）；推送到 `origin` 需明确指令。
 
