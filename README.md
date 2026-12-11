@@ -2,7 +2,7 @@
 
 这是 [istoreos/istoreos](https://github.com/istoreos/istoreos) 的维护 fork，不是官方发行。分支 `custom-24.10` 给家里的 **J4125 四口 2.5G（i226-V）** 编纯网关固件：Docker / NAS 已迁走，路由器只做路由、Tailscale 入口和公网 DDNS。
 
-当前最新已出包镜像：**r69**（2026-12-10，构建提交 `a77a23cacb`，seed 534，已包含流量图常驻采集、OpenList `v4.2.10` 与系统 14 页卡片化统一）；最新代码分支在此基础上完成了死代码清理、运维备份/巡检补齐与 UI 公共皮肤库收口，详见 [`docs/REFACTOR-TODO.md`](docs/REFACTOR-TODO.md)。J4125 配置备份见维护机 `~/Documents/j4125-backup-20261018/`（还原用 1019 那份，不要整包灌）。J4125 是生产机，未经用户明确同意不要远程动它。
+当前最新已发布镜像：**r70**（2026-12-11，构建提交 `56801807c7`）；最新分支已完成全局 Argon 皮肤覆写层（§七十五）、零刻 SER8 16 核自建构建机接入与 `config-custom.seed` 瘦身（`=y` **167** 项、展开 **549** 包，§七十六），详见 [`docs/REFACTOR-TODO.md`](docs/REFACTOR-TODO.md)。J4125 配置备份见维护机 `~/Documents/j4125-backup-20261018/`（还原用 1019 那份，不要整包灌）。J4125 是生产机，未经用户明确同意不要远程动它。
 
 镜像：[Releases](https://github.com/xcy960815/istoreos/releases)（tag `r<构建号>`）。刷 **EFI img**：解压 `*-squashfs-combined-efi.img.gz` 后整盘 `dd`。默认账号 `root`、空密码。
 

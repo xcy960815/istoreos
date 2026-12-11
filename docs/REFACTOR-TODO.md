@@ -7,9 +7,9 @@
 
 ## 一、当前总览（更新于 2026-12-11）
 
-- **当前基线**：分支 `custom-24.10`（已完成 `TODO-1`～`TODO-4`：§七十五 全局 Argon 皮肤覆写层、SER8 自建 Runner、§七十六 `config-custom.seed` 依赖闭包与 D 档瘦身），里程碑 tag `cleanup-20261211`（指向 `20e02dd24d`）
-- **最新已发布固件**：**`r70`**（run `48698782806`，提交 `56801807c7`，5/5 全绿发布）；`r71`（SER8 首次冷编）构建与校验已全绿；J4125 生产机当前运行 `r69`
-- **本轮重构累计收益**：全局 `argon-modern/` 替代 19 个纯换皮脚本与假预览，`pin-app-hub.sh` 合并重复克隆，`config-custom.seed` 由 608 行 / 534 `=y` 收敛至 224 行 / 167 `=y`（固件展开 610 → 549 包，净减 61 包）
+- **当前基线**：分支 `custom-24.10` @ `8f61c5d23e`（已完成 `TODO-1`～`TODO-4`：§七十五 全局 Argon 皮肤覆写层、SER8 自建 Runner + `ccache` 修复、§七十六 `config-custom.seed` 依赖闭包与 D 档瘦身），里程碑 tag `cleanup-20261211`（指向 `20e02dd24d`）
+- **最新已发布固件**：**`r70`**（run `48698782806`，提交 `56801807c7`，5/5 全绿发布）；`r71`（SER8 首次冷编 76m，`build`+`verify` 全绿，`publish` 遇 403 跳过）；J4125 生产机当前运行 `r69`
+- **本轮重构累计收益**：全局 `argon-modern/` 替代 19 个纯换皮脚本与假预览，`pin-app-hub.sh` 合并重复克隆，SER8 16 核自建构建机落地，`config-custom.seed` 由 608 行 / 534 `=y` 收敛至 **224 行 / 167 `=y`**（固件展开 610 → 549 包，净减 61 包）
 - **重构纪律**：优先减少重复代码量、去掉多余防御代码、不写不会出现情况的分支；改 UI 不动 `config-custom.seed`；长构建运行期间禁止推送 `.github/workflows/` 改动
 
 ---
@@ -79,6 +79,7 @@
 - **验收结果**：2026-12-11 run `48698782806`（提交 `56801807c7`）5/5 job（Shell/Python 检查 → `build` → `verify` → `publish`）一次全绿并发布 `r70` Release，证明统一构建入口、27/27 `ui_skin.py` 换皮、29 个 JS `node --check` 与 `pins.env` 版本断言闭环无误。
 
 ### [x] TODO-2（P1 · 皮肤架构升级）：重构皮肤机制——用全局主题覆写层替代逐页源码补丁（§七十五）
+- **Commits**：`d8b36f6c53`（全局皮肤层落地，净 -1,852 行）、`8be6ae98c5`（修复退场 `preview-ui` 后的文档链接与清单）
 - **落地内容**：
   1. **挂进 `luci-theme-argon` 单点引入（零 seed 变动）**：合并原 `patch-argon-menu-search.sh` 为 `.github/scripts/patch-argon-theme.sh`，新增 `.github/scripts/argon-modern/{modern.css,modern.js}` 并在 `header.htm` 紧跟 `cascade.css`/`dark.css` 引入（带内容 SHA256 `?v=<sha8>`）；
      - 统一 `:root` 全局设计令牌 `--ui-*`（浅色 + `body[theme="dark"]` + `prefers-color-scheme: dark`）、`body:where(:not(...))` 低特异性保护定制 `.htm` 页、外层 `.cbi-map` 压平（含 `admin-system-admin*`）、`.ui-head` 白卡头、`.cbi-section` 白卡、药丸 `.cbi-tabmenu`、表单行、表格、`.cbi-page-actions`、全局日志页与共享状态卡基础类；
@@ -89,7 +90,7 @@
 - **验收**：基于真实上游 `jjm2473/luci-theme-argon@138463ca` 与全部 8 个上游 JS 跑通「首次补丁 + 二次幂等 + `node --check` + po 校验」，并通过全套 Shell / Python AST / Workflow YAML / diy i18n 静态检查。
 
 ### [x] TODO-3（P2 · 固件体积与 seed 可读性）：`config-custom.seed` 依赖闭包与 D 档瘦身（§七十六）
-- **Commits**：阶段 A `cd28bd97f5`（纯无损依赖闭包瘦身 + 清理 2 条死行 + 精简 `seed-audit.sh`）；阶段 B（本提交，D 档真瘦身 + 完整文档记账）
+- **Commits**：阶段 A `cd28bd97f5`（纯无损依赖闭包瘦身 + 清理 2 条死行 + 精简 `seed-audit.sh`）；阶段 B `8f61c5d23e`（D 档真瘦身 + 完整文档记账）
 - **落地内容**：
   1. **阶段 A（纯无损闭包收敛，零包增删）**：在 SER8 独立临时目录基于真实 `r71` 构建树跑分层二分 + `scripts/config/conf --defconfig` 严格差集验证，将 `config-custom.seed` 从 **608 行 / 534 `=y`** 收敛为按 7 大类分块的意图清单 **239 行 / 183 `=y`**；移除长期未生效的 `kmod-thermal` / `kmod-xdp-sockets-diag` 并删掉 `.github/scripts/seed-audit.sh` 的 `known` 白名单逻辑（此后任何未生效项一律硬失败）。验证展开集合与 `r71` 基线 **610 包 + 957 非包配置差集严格为 0**，`seed-audit.sh` 0 丢失通过。
   2. **阶段 B（J4125 只读取证 + D 档实证瘦身）**：
@@ -98,7 +99,7 @@
      - `config-custom.seed` 进一步收敛为 **224 行 / 167 `=y`**，展开固件包由 **610 → 549（净减 61 包，含整套 Perl 28 包与 btrfs/ntfs3/xfs 级联模块）**；全部 42 个核心必留包（含 `lm-sensors` 本体、`libsensors`、`libsqlite3`、9×`ruby*`、`smartd`/`smartmontools`/`mdadm`、五大文件系统与内置应用）及 `seed-audit.sh` 全绿通过。
 
 ### [x] TODO-4（P2 · 研发迭代效率）：零刻 SER8（8745HS / Ubuntu 24.04）自建 Runner 落地
-- **Commit**：`1f6836c5f7`
+- **Commits**：`1f6836c5f7`（workflow 接入 SER8 + 本地 `dl`/`ccache`）、`246985966f`（补充零残留卸载记录）、`f7134c13eb`（补齐 `CONFIG_DEVEL=y` 使 `CONFIG_CCACHE=y` 真正生效）
 - **落地方案**：在零刻 SER8（`192.168.100.243`，16 线程 + `/data` 283G NVMe）建立无 `sudo` 权限专用 `builder` 用户，集中部署至 `/data/istoreos-runner/{runner,work,dl,ccache}`（`ccache` 限额 10G，systemd 服务 `actions.runner.xcy960815-istoreos.ser8.service`，配置 `Nice=10` + `IOSchedulingPriority=6` 低优先级常驻）；`build-istoreos.yml` 增加 `workflow_dispatch` `runner` 选择（默认 `ser8`，随时可切 `ubuntu-24.04` 兜底），仅 `build` 跑 SER8，其余检查与 `publish` 保留在 GitHub 云端。
 - **彻底卸载 SER8 Runner（零残留）**：
   ```bash
@@ -111,9 +112,17 @@
   # 随后在 GitHub 仓库 Settings → Actions → Runners 中点击 Remove 删除 ser8，
   # 并将 .github/workflows/build-istoreos.yml 的默认 runner 改回 ubuntu-24.04（或触发时手动选）。
   ```
-- **待验证**：`r71`（run `48724152811`）正在 SER8 执行首次冷编与 `dl`/`ccache` 预热。
+- **实测结果**：`r71`（run `48724152811`）在 SER8 上未命中 `ccache` 且首次冷下载 1.7G 源码包的情况下，全程 **76 分钟**（纯编译 62 分钟，`build` + `verify` 全绿，比云端快 2～3 倍）；已于 `f7134c13eb` 补齐 `CONFIG_DEVEL=y`，后续构建将首次真正启用 `ccache` 加速。
 
-### [ ] TODO-5（P3 · 低优先级细节整理，顺手做即可）
+### [ ] TODO-5（P0 · 下一任 AI 接手第一件事）：触发 `r72` 综合验收（TODO-2 + TODO-3 + ccache + publish 403 核查）
+- **目标**：在 SER8 上触发一次 `Build iStoreOS trimmed`（`r72`），一并验证：
+  1. `TODO-2` 全局 Argon 皮肤层（`modern.css`/`modern.js`）与精简后的 8 个交互脚本在真实构建树中一次绿灯；
+  2. `TODO-3` 瘦身后的 `config-custom.seed`（167 `=y` / 549 展开包，已删 Perl 28 包与冷门文件系统）编译、打盘与 `verify` 全通过；
+  3. `CONFIG_DEVEL=y` + `CONFIG_CCACHE=y` 在 `/data/istoreos-runner/ccache` 真正写入并记录耗时；
+  4. 若 `publish` 仍出现与 `r71` 同类的 `HTTP 403`，排查是否与跨 self-hosted job / workflow 变更有关并修透；
+  5. `r72` 出包后择机 OTA 升级 J4125（`r69 → r72`），实机抽查亮/暗模式全站页面（含商店插件与概况页）、OpenClash（验证 `ruby` 完整）、温控（验证 `lm-sensors` 本体）与 `istoreos-health` 新巡检项。
+
+### [ ] TODO-6（P3 · 低优先级细节整理，顺手做即可）
 - [ ] **按需同步上游 `istoreos-24.10`**：截至 2026-12-11 上游领先 2 个 `rockchip` 提交（`f0119e44a6`、`45f8da64fc`），对 x86_64 无影响，可等上游出现 x86 / 内核 / base-files 修复时再一并执行 `ff-only` + `rebase`。
 - [x] **拍板 `apply-mounts.py`**：已在 `TODO-2`（§七十五）随 19 个纯换皮脚本一并退场。
 - 说明：`build-istoreos.yml` 中 `publish` job 保留 5 行 `awk` 解析 `sha256sums`（不引入额外 checkout 成本，刻意不强行抽象）。

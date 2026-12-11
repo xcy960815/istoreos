@@ -11,7 +11,7 @@
 - **职责定位**：无无线纯网关 + Tailscale 远程入口（Exit Node）+ 公网 DDNS-Go + VLAN 分段 + 轻量文件/工具服务（OpenList / GoWebDav / FastNet / 经典易有云）
 - **分工边界**：Docker、重型文件存储/NAS、二级域名反代归 **9400F Ubuntu 服务器（`192.168.100.10`）**，J4125 仅做 80/443 DNAT
 - **镜像规格**：`x86_64` EFI + BIOS 双引导，仅输出 `squashfs`（kernel 32MB / root 512MB）与 Ventoy LiveCD ISO（非安装器）；`config-custom.seed` 为分类意图清单（`=y` 共 **167** 项，`make defconfig` 展开 **549** 包）
-- **构建与部署**：维护机为 M1 Max（不本地编译 x86 树），云端走 `.github/workflows/build-istoreos.yml`（手动触发），产物发至 `xcy960815/istoreos` GitHub Releases（tag `r<run_number>`）；J4125 为生产机，升级走 LuCI「系统 → OTA」且必须由用户确认
+- **构建与部署**：维护机为 M1 Max（不本地编译 x86 树），通过 `.github/workflows/build-istoreos.yml` 手动触发构建（默认跑零刻 SER8 16 核 Ubuntu 24.04 自建 Runner + 本地 `dl`/`ccache`，随时可切 `ubuntu-24.04` 云端兜底），产物发至 `xcy960815/istoreos` GitHub Releases（tag `r<run_number>`）；J4125 为生产机，升级走 LuCI「系统 → OTA」且必须由用户确认
 
 ---
 
