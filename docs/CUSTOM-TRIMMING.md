@@ -1929,3 +1929,21 @@ Argon 的 `.cbi-value-title` 使用 `float:left`、`padding-top:.25rem`，并继
 
 - 新增：`.github/scripts/prepare-tree.sh`、`.github/workflows/lint.yml`
 - 更新：`.github/workflows/build-istoreos.yml`、`BUILD-CUSTOM.md`、`docs/CUSTOM-TRIMMING.md`
+
+## 七十三、UI 换皮公共库收口与壳脚本清理（2026-12-11，无 seed 变更）
+
+围绕“减少重复代码量、去掉多余防御代码、单一设计令牌源”推进 UI 皮肤脚本重构，**seed 无变化（534）**。
+
+### 功能视角
+
+| 改造项 | 变更内容 | 收益 |
+|---|---|---|
+| **抽离精简 `.github/scripts/ui_skin.py`** | 集中定义全站浅/深色令牌、`admin-system-admin*` 高特异性压平、白卡头、药丸标签、表单行、表格、日志卡、兄弟操作栏与 `patch_m_render()`；重构 19 个高频 `apply-*.py` 调用公共库并移除重复自检与无效分支 | 19 个换皮脚本与公共库合计大幅净删减代码，改全局令牌/Argon 规则只需改一处 |
+| **删除 7 个纯壳脚本** | 删除 `patch-{wol,ddnsgo,status-logs,ttyd,firewall,luci-mod-system}-ui.sh` 与 `patch-openlist-status.sh`，直接由 `prepare-tree.sh` 统一查找并调度全部 `apply-*.py` | 减少 7 个重复壳文件，入口完全收拢 |
+| **预览器直连真实 `build_css()`** | `docs/preview-ui/generate.py` 优先调用模块的 `build_css()` 获取真实输出 CSS，告别脆弱正则提取 | 预览与构建产物 100% 同源 |
+
+### 涉及文件明细
+
+- 新增：`.github/scripts/ui_skin.py`
+- 删除：`.github/scripts/patch-{wol,ddnsgo,status-logs,ttyd,firewall,luci-mod-system}-ui.sh`、`.github/scripts/patch-openlist-status.sh`
+- 重构：`.github/scripts/prepare-tree.sh`、`docs/preview-ui/generate.py`、`docs/SPEC.md`、`luci-mod-system-ui/apply-{uhttpd,dropbear,mounts,repokeys,password,dhcp,flash,system,reboot,crontab,startup,sshkeys,diagnostics,argon-config}.py`、`firewall-ui/apply-forwards.py`、`status-logs-ui/apply-{syslog,dmesg}.py`、`ttyd-ui/apply-ttyd.py`、`openlist-status/apply-log.py`、`wol-ui/apply.py`

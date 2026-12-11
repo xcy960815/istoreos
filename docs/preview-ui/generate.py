@@ -5,6 +5,7 @@
 产物目录: docs/preview-ui/
 """
 
+import importlib.util
 from pathlib import Path
 import re
 
@@ -16,6 +17,12 @@ def extract_css_from_py(file_path):
     if not p.exists():
         return ""
     txt = p.read_text(encoding="utf-8")
+    if "def build_css(" in txt:
+        spec = importlib.util.spec_from_file_location(f"_preview_{p.stem}", p)
+        if spec and spec.loader:
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            return "\n".join(mod.build_css())
     m = re.search(r"css_lines\s*=\s*\[(.*?)\]\ncss_js", txt, re.S)
     if not m:
         return ""

@@ -50,7 +50,7 @@
 | 预编译与包固定 | `pin-fastnet.sh`、`pin-gowebdav.sh` + `gowebdav-durable/`、`pin-linkease.sh` | 固定 commit/哈希导入三款默认内置应用，取消自动 WAN 规则，GoWebDav 适配 fw4 并归入「服务」 |
 | 首页定制 | `pin-quickstart.sh` + `quickstart-traffic/` | 仅导入 quickstart 双包；裁剪首页卡片、修复 pgrep 竞态、替换流量图为 `quickstart-trafficd` + LuCI controller 接口、防缓存哈希、隐藏挂载点菜单 |
 | 主题与裁剪 | `drop-luci-theme-bootstrap.sh`、`patch-argon-menu-search.sh`、`patch-overview-linkease-entry.sh` | 拆掉 `luci-light` 对 Bootstrap 的硬依赖；修复 Argon 侧栏搜索；移除概况页重复易有云区块 |
-| LuCI 换皮 | `patch-vlmcsd-status.sh`、`patch-wol-ui.sh`、`patch-luci-mod-system-ui.sh`、`patch-openlist-status.sh`、`patch-ddnsgo-ui.sh`、`patch-status-logs-ui.sh`、`patch-ttyd-ui.sh`、`patch-firewall-ui.sh` | 仅换皮，不改后端 RPC/UCI 逻辑；规范见 [`docs/UI-STYLE.md`](UI-STYLE.md) |
+| LuCI 换皮 | `prepare-tree.sh` + `ui_skin.py` + `patch-vlmcsd-status.sh` + 各页面 `apply-*.py` | 统一设计令牌与 Argon 冲突压平，仅换皮不改后端逻辑；规范见 [`docs/UI-STYLE.md`](UI-STYLE.md) |
 | 自有包 | `package/diy/luci-app-ota`、`package/diy/istoreos-ops`、`package/diy/luci-app-istoreos-health` | GitHub Releases OTA 与备份/健康巡检套件 |
 
 ---
