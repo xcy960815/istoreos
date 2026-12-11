@@ -2,7 +2,7 @@
 
 这是 [istoreos/istoreos](https://github.com/istoreos/istoreos) 的维护 fork，不是官方发行。分支 `custom-24.10` 给家里的 **J4125 四口 2.5G（i226-V）** 编纯网关固件：Docker / NAS 已迁走，路由器只做路由、Tailscale 入口和公网 DDNS。
 
-当前最新镜像：**r65**（2026-11-18，构建提交 `ccfbae0741`，seed 534）；§六十六 的流量图重做与 §六十七 的 OpenList 4.2.10 固定还没进镜像。2026-12-09 SSH 核实 J4125 已跑在 **r65**，且 `/usr/bin/openlist` 已手动升为官方 `v4.2.10`（本次已同步固化进构建）。J4125 配置备份见维护机 `~/Documents/j4125-backup-20261018/`（还原用 1019 那份，不要整包灌）。J4125 是生产机，未经用户明确同意不要远程动它。
+当前最新已出包镜像：**r69**（2026-12-10，构建提交 `a77a23cacb`，seed 534，已包含流量图常驻采集、OpenList `v4.2.10` 与系统 14 页卡片化统一）；最新代码分支在此基础上完成了死代码清理、运维备份/巡检补齐与 UI 公共皮肤库收口，详见 [`docs/REFACTOR-TODO.md`](docs/REFACTOR-TODO.md)。J4125 配置备份见维护机 `~/Documents/j4125-backup-20261018/`（还原用 1019 那份，不要整包灌）。J4125 是生产机，未经用户明确同意不要远程动它。
 
 镜像：[Releases](https://github.com/xcy960815/istoreos/releases)（tag `r<构建号>`）。刷 **EFI img**：解压 `*-squashfs-combined-efi.img.gz` 后整盘 `dd`。默认账号 `root`、空密码。
 
@@ -58,9 +58,9 @@ QuickStart 首页（存储服务只留 WebDAV、家长控制常显、磁盘信�
 
 ## 构建
 
-功能增删只改 `config-custom.seed`，不改源码。允许的例外见 [`AGENTS.md`](AGENTS.md)（包括 `feeds.conf.default` 的 `src-git ddnsgo`，以及 defconfig 前的 `pin-tailscale-prebuilt.sh`、`pin-openlist-prebuilt.sh`、`pin-fastnet.sh`、`pin-gowebdav.sh`、`pin-linkease.sh`、`pin-quickstart.sh`、`drop-luci-theme-bootstrap.sh` 与各 `patch-*.sh`）。
+功能增删只改 `config-custom.seed`，不改源码。允许的构建例外见 [`docs/SPEC.md`](docs/SPEC.md) §3（外部版本/SHA256 收敛在 `.github/scripts/pins.env`，由 `.github/scripts/prepare-tree.sh` 统一调度）。
 
-云端：GitHub Actions 工作流 `Build iStoreOS trimmed`，手动触发。本地步骤、上游同步、刷机注意见 [`BUILD-CUSTOM.md`](BUILD-CUSTOM.md)。
+云端：GitHub Actions 工作流 `Build iStoreOS trimmed`（手动触发）与 `Fast lint`（push/PR 自动校验）。本地步骤、上游同步、刷机注意见 [`BUILD-CUSTOM.md`](BUILD-CUSTOM.md)。
 
 分支：`istoreos-24.10` 只 ff-only 跟踪官方，**只留本地、不推 fork**；定制都在 `custom-24.10`，推送需明确指令。不为上游开 PR，也不向官方仓库推任何分支或标签。
 
@@ -68,8 +68,11 @@ QuickStart 首页（存储服务只留 WebDAV、家长控制常显、磁盘信�
 
 | 文件 | 内容 |
 |---|---|
-| [`AGENTS.md`](AGENTS.md) | 助手入口：纪律、例外、当前进度 |
-| [`docs/CUSTOM-TRIMMING.md`](docs/CUSTOM-TRIMMING.md) | 裁剪记录（改 seed 必同步更新） |
+| [`AGENTS.md`](AGENTS.md) + [`.agents/`](.agents/) | AI 助手入口目录与协作纪律、红线 |
+| [`docs/SPEC.md`](docs/SPEC.md) | 现行产品规格与需求基线 |
+| [`docs/REFACTOR-TODO.md`](docs/REFACTOR-TODO.md) | 架构重构 Changelog 与待做清单 |
+| [`docs/UI-STYLE.md`](docs/UI-STYLE.md) | LuCI 界面设计规范与本地预览 |
+| [`docs/CUSTOM-TRIMMING.md`](docs/CUSTOM-TRIMMING.md) | 历史裁剪与排障归档（改 seed 必同步更新） |
 | [`BUILD-CUSTOM.md`](BUILD-CUSTOM.md) | 构建、刷机、同步上游 |
 
 上游项目：[iStoreOS](https://github.com/istoreos/istoreos)（基于 OpenWrt，GPL-2.0）。本仓库只做需求裁剪和本地修复。

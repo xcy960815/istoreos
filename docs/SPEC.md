@@ -55,16 +55,11 @@
 
 ---
 
-## 4. 长期红线与工程纪律
+## 4. 关键系统约束
 
-1. **禁止升级树内 Go 工具链**：本树 `golang` 为 `1.23.12`（`GOTOOLCHAIN=local`），需高版本 Go 的程序（Tailscale / OpenList）走官方预编译，不升 golang feed。
-2. **禁止删除或修改非 x86 target 目录**：`target/linux/` 中仅改 `target/linux/x86/64/base-files/lib/upgrade/ota.sh`，其他架构保持与上游零 diff，防止同步冲突。
-3. **禁止用普通 `gzip --test` 拦截镜像**：`combined.img.gz` 尾部带有 OpenWrt 升级元数据，校验以完整文件 SHA256 为准。
-4. **长构建期间禁止推送 `.github/workflows/` 改动**：会导致运行中的 `publish` job 403（见归档 §五十二）。
-5. **生产机保护与备份**：J4125 备份在维护机 `~/Documents/j4125-backup-20261018/`，还原以 `j4125-keep-20261019.tar.gz` 为准，**禁止整包还原**（会带回已删服务）；禁止用 Open-Box 替换生产 OpenClash；禁止把 ISO 当安装盘。
-6. **分支与推送纪律**：
-   - `istoreos-24.10` 仅本地 `ff-only` 跟踪 `upstream/istoreos-24.10`，**不推 `origin`**；
-   - **禁止向 `upstream` 推送任何分支/标签，也不开 PR**；
-   - 仅在用户明确要求后，才向 `origin` 推送 `custom-24.10`（或非 `rNN` 里程碑 tag；`rNN` 号段留给 Actions 自动发布）。
-7. **待条件成熟再动的欠账**：
-   - `config-custom.seed` 依赖闭包瘦身（§十二）与 D 档清理（§十六）：须先在 J4125 只读执行 `opkg whatdepends ruby git taskd perl lm-sensors-detect`、`df -T /mnt/sata1-4` 并在 Linux 环境对比 `defconfig` 差集后再动。
+> AI 协作流程、分支/推送纪律与编码守则已收归 [`.agents/`](../.agents/guardrails.md)；以下为与系统规格直接相关的技术边界：
+
+1. **工具链与预编译**：本树 `golang` 为 `1.23.12`（`GOTOOLCHAIN=local`），Tailscale / OpenList 等需高版本 Go 的程序固定官方 amd64 预编译（版本与 SHA256 唯一源在 `.github/scripts/pins.env`）。
+2. **镜像校验**：`combined.img.gz` 尾部带有 OpenWrt 升级元数据，不可用普通 `gzip --test` 拦截，校验以完整文件 SHA256 为准。
+3. **生产机与备份**：J4125 配置备份在维护机 `~/Documents/j4125-backup-20261018/`，还原以 `j4125-keep-20261019.tar.gz` 为准，禁止整包还原；`/mnt/sata1-4` 未备份。
+4. **待条件成熟再动的欠账**：`config-custom.seed` 依赖闭包与 D 档清理见 [`docs/REFACTOR-TODO.md`](REFACTOR-TODO.md) `TODO-3`。
