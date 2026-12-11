@@ -1,0 +1,19 @@
+{
+	"luci-app-istoreos-health": {
+		"description": "Grant access to iStoreOS health check and notification settings",
+		"read": {
+			"file": {
+				"/tmp/istoreos-health.report": [ "read" ],
+				"/usr/sbin/istoreos-health": [ "exec" ]
+			},
+			"uci": [ "istoreos-health" ]
+		},
+		"write": {
+			"file": {
+				"/usr/sbin/istoreos-health-notify test-telegram": [ "exec" ],
+				"/usr/sbin/istoreos-health-notify harden": [ "exec" ]
+			},
+			"uci": [ "istoreos-health" ]
+		}
+	}
+}

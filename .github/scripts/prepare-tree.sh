@@ -66,6 +66,7 @@ apply_ui_skins() {
     package/diy/luci-theme-argon/htdocs/luci-static/argon/js/modern.js
     package/diy/luci-app-tailscale/htdocs/luci-static/resources/view/tailscale/setting.js
     package/diy/luci-app-quickstart/htdocs/luci-static/quickstart/index.js
+    package/diy/luci-app-istoreos-health/htdocs/luci-static/resources/view/istoreos-health/main.js
   )
 }
 

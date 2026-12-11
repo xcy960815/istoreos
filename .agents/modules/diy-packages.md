@@ -7,7 +7,7 @@
 - **`package/diy/istoreos-ops`**（`1.2.0`）：
   - `istoreos-bak`：OTA 前配置备份（涵盖 `openlist` 含 `/etc/openlist`、`gowebdav`、`fastnet`、`linkease`、`istoreos-health` 等；盘满软失败不拦刷）。
   - `istoreos-health` + `istoreos-health-notify`：健康巡检（含 `check_openlist` 与 `check_quickstart_traffic` 校验进程及 `/var/run/quickstart-traffic.json` 15s 新鲜度）与 Telegram 通知（无邮件通知）。
-- **`package/diy/luci-app-istoreos-health`**：健康巡检的 LuCI 前端界面（传统 Lua CBI/View，候选方向 C 可评估重做为原生 JS 视图）。
+- **`package/diy/luci-app-istoreos-health`**：健康巡检的 LuCI 前端界面，已重做为 OpenWrt 24.10 原生 JS 视图（`htdocs/.../view/istoreos-health/main.js` + `menu.d` + `acl.d` + `po/zh_Hans`），不再依赖 `luci-compat`；保存后由 `istoreos-health-notify harden` 子命令维持配置文件 `0600` 权限。
 - **`package/diy/dkml`** & **`package/diy/grub-conf`**：内核模块延迟卸载与 x86 GRUB 配置。
 
 ## 1b. 收编包清单（方向 A 第一步，原构建期 pin 固定包转树内一等维护）
@@ -24,4 +24,5 @@
 ## 2. 模板与国际化约束
 
 - `package/diy/` 全量 `.htm` 模板中所有 `<%` 与 `%>` 必须严格成对；输出变量使用 `<%=expr%>` 自动转义。
-- `<%:msgid%>` 必须在对应 `po/zh-cn/*.po` 中存在对应 `msgid` 条目；门禁覆盖 `luci-app-ota`、`luci-app-istoreos-health`、`luci-app-gowebdav` 三组（由本地静态检查及 `build-istoreos.yml` 前置 `lint` job 拦截）。
+- `<%:msgid%>` 必须在对应 `po/zh-cn/*.po` 中存在对应 `msgid` 条目；门禁覆盖 `luci-app-ota`、`luci-app-gowebdav` 两组（由本地静态检查及 `build-istoreos.yml` 前置 `lint` job 拦截）。
+- 原生 JS 视图（`luci-app-istoreos-health` 的 `main.js`）中 `_('...')` 文案必须在对应 `po/zh_Hans/*.po` 存在 `msgid`，且 `main.js` 受 `node --check` 门禁检查（lint job 与 `prepare-tree.sh` `PATCHED_JS` 双覆盖）。

@@ -43,7 +43,7 @@ feeds update/install
 - **后续**：可进一步评估将 `modern.css` 并入 `cascade.css`/`dark.css` 及去掉 `modern.js` 的运行时 DOM 包装，实现零闪烁与样式代码瘦身。
 
 ### 方向 C · `package/diy/` 洁癖审计与树内死包清场
-先清理已被 seed 淘汰但仍残留树内的死包（`package/diy/ntfs3-mount`、`package/diy/ntfsprogs`）；再逐包审计 `luci-app-ota`、`istoreos-ops`、`luci-app-istoreos-health`、`grub-conf`、`dkml`，精简脚本并评估将旧 Lua CBI 页重做为简洁的原生 JS LuCI 视图。
+死包清场已完成（`ntfs3-mount`、`ntfsprogs` 已删）；旧 Lua CBI 页重做正在推进：`luci-app-istoreos-health` 已重做为 OpenWrt 24.10 原生 JS 视图（`main.js` + `menu.d` + `acl.d` + `po/zh_Hans`，去掉 `+luci-compat`），`luci-app-ota` 因涉及刷机确认流程暂保留 Lua/htm。
 
 ### 方向 D · Feeds 锁定与仓库底座瘦身
 审计 `feeds.conf.default`（裁剪零使用 feed 如 `telephony`，对保留 feed 锁死精确 commit SHA 消灭外部漂移）；在验证 OpenWrt 构建系统无隐式依赖后，评估清理 `target/linux/` 下 40+ 非 `x86` 架构目录。

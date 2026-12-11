@@ -1,10 +1,10 @@
 include $(TOPDIR)/rules.mk
 
 LUCI_TITLE:=LuCI for iStoreOS health check notify
-LUCI_DEPENDS:=+istoreos-ops +luci-compat
+LUCI_DEPENDS:=+istoreos-ops
 LUCI_PKGARCH:=all
-PKG_VERSION:=1.0.0
-PKG_RELEASE:=5
+PKG_VERSION:=2.0.0
+PKG_RELEASE:=1
 PKG_LICENSE:=Apache-2.0
 PKG_MAINTAINER:=xcy960815 <xcy960815@users.noreply.github.com>
 

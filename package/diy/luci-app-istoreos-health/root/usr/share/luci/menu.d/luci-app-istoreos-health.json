@@ -1,0 +1,14 @@
+{
+	"admin/services/istoreos-health": {
+		"title": "Health Check",
+		"order": 92,
+		"action": {
+			"type": "view",
+			"path": "istoreos-health/main"
+		},
+		"depends": {
+			"acl": [ "luci-app-istoreos-health" ],
+			"uci": { "istoreos-health": true }
+		}
+	}
+}

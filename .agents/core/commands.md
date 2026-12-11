@@ -41,7 +41,6 @@ for htm in sorted(Path('package/diy').rglob('*.htm')):
     assert s.count('<%') == s.count('%>'), f'unbalanced tags: {htm}'
 for vdir, pofile in [
     ('package/diy/luci-app-ota/luasrc/view/admin_system', 'package/diy/luci-app-ota/po/zh-cn/ota.po'),
-    ('package/diy/luci-app-istoreos-health/luasrc/view/istoreos-health', 'package/diy/luci-app-istoreos-health/po/zh-cn/istoreos-health.po'),
     ('package/diy/luci-app-gowebdav/luasrc/view/gowebdav', 'package/diy/luci-app-gowebdav/po/zh-cn/gowebdav.po'),
 ]:
     po = Path(pofile).read_text(encoding='utf-8')
@@ -49,6 +48,11 @@ for vdir, pofile in [
         s = htm.read_text(encoding='utf-8')
         for mid in set(re.findall(r'<%:([^%]*)%>', s)):
             assert f'msgid "{mid}"' in po, f'{htm}: missing msgid "{mid}"'
+# 原生 JS 视图 _('...') 文案必须能在 po 里找到 msgid
+js = Path('package/diy/luci-app-istoreos-health/htdocs/luci-static/resources/view/istoreos-health/main.js').read_text(encoding='utf-8')
+po = Path('package/diy/luci-app-istoreos-health/po/zh_Hans/istoreos-health.po').read_text(encoding='utf-8')
+for mid in set(re.findall(r"_\('([^']+)'", js)) | set(re.findall(r'_\("([^"]+)"', js))):
+    assert f'msgid "{mid}"' in po, f'main.js: missing msgid "{mid}"'
 PY
 
 # 4. 树内主题与定制 LuCI JS 语法检查
@@ -56,6 +60,7 @@ node --check package/diy/luci-theme-argon/htdocs/luci-static/argon/js/modern.js
 node --check package/diy/luci-theme-argon/htdocs/luci-static/resources/menu-argon.js
 node --check package/diy/luci-app-tailscale/htdocs/luci-static/resources/view/tailscale/setting.js
 node --check package/diy/luci-app-quickstart/htdocs/luci-static/quickstart/index.js
+node --check package/diy/luci-app-istoreos-health/htdocs/luci-static/resources/view/istoreos-health/main.js
 ```
 
 ## GitHub Actions 与构建

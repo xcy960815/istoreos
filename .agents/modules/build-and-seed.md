@@ -15,6 +15,6 @@
 2. **构建阶段顺序不可调换**：必须先 `./scripts/feeds update -a && ./scripts/feeds install -a`，再 `prepare-tree.sh`，再 `cp config-custom.seed .config && make defconfig && seed-audit.sh`；否则 feed 包符号不存在会被 `defconfig` 静默丢弃。
 3. **`make download` 假绿拦截**：`make download` 失败包只打 `ERROR` 仍返回 0，CI 通过扫日志拦截并单独 `V=s` 重跑暴露问题。
 4. **镜像格式与校验红线**：
-   - 仅输出 `squashfs`（kernel 32MB / root 512MB）与 EFI LiveCD ISO（关闭默认 ext4 根镜像，避免 `make_ext4fs` 炸掉）。
+   - 仅输出 `squashfs`（kernel 32MB / root 512MB）与 EFI LiveCD ISO（关闭默认 ext4 根镜像，避免 `make_ext4fs` 炸掉）；`workflow_dispatch` 默认 `include_iso=false`（日常仅上传 EFI + BIOS `squashfs-combined` 镜像约 262 MB，需 LiveCD ISO 时手动勾选 `include_iso=true`）。
    - `combined.img.gz` / `combined-efi.img.gz` 尾部附带 OpenWrt 升级元数据，**禁止用 `gzip --test` 拦截**，校验以完整文件 SHA256 为准。
 5. **CI 权限与防 403 红线**：`build-istoreos.yml` workflow 级保持 `contents: write`，非 `publish` job 显式压回 `contents: read`；`verify` job 稀疏检出 `package/diy/{openlist,tailscale}/Makefile` 读取 `PKG_VERSION` 动态断言版本及关键包/禁用包清单。

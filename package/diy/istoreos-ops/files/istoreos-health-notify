@@ -19,7 +19,7 @@ harden_cfg
 
 usage() {
 	cat <<USAGE
-usage: istoreos-health-notify {after-health <rc> [report]|test-telegram}
+usage: istoreos-health-notify {after-health <rc> [report]|test-telegram|harden}
 USAGE
 }
 
@@ -110,6 +110,7 @@ shift 2>/dev/null || true
 case "$cmd" in
 	after-health) do_after_health "$@" ;;
 	test-telegram) do_test_telegram ;;
+	harden) ;;
 	""|-h|--help|help) usage; exit 0 ;;
 	*) usage; exit 1 ;;
 esac

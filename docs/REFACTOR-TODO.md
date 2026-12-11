@@ -7,7 +7,7 @@
 
 ## 一、当前总览（更新于 2026-12-12）
 
-- **当前基线**：主分支 `main` @ `b3209b7aa2`（已完成 `TODO-1`～`TODO-6` 与阶段 6 独立维护深度洁癖清理 + `r74` 5/5 全绿发布，并取消 `push` 自动触发的 `lint.yml`、合并前置 `lint` job 进 `build-istoreos.yml`；**阶段 7（方向 A 第一步：15 个外部包收编进 `package/diy/`）已随 `b3209b7aa2` 落地，待构建验证；阶段 8（方向 B 第一步：Argon 主题收编进 `package/diy/luci-theme-argon/`）已落地，待构建验证**）
+- **当前基线**：主分支 `main` @ `bc0fe6848a`（已完成 `TODO-1`～`TODO-6` 与阶段 6～8：`r74` 发布、取消 `push` 自动 Actions、方向 A 收编 15 包、方向 B Argon 主题原生化，`r75` 编译期 0 丢失全过仅因夜间上行带宽 `Upload images` 超时；**阶段 9（方向 C 第一步：`luci-app-istoreos-health` 原生 JS 视图重做）与默认免 ISO 上传瘦身已落地，待构建验收**）
 - **最新已发布固件**：**`r74`**（run `48801977962`，提交 `a1dfe87e1e`，SER8 纯编译 56m 49s，5/5 全绿发布；EFI 镜像 **125.4 MiB**）；J4125 生产机当前运行 `r73` 待 OTA 升 `r74`
 - **本轮重构累计收益**：全局 `argon-modern/` 替代 19 个纯换皮脚本与假预览，`pin-app-hub.sh` 合并重复克隆，SER8 16 核自建构建机落地，`config-custom.seed` 由 608 行 / 534 `=y` 收敛至 **224 行 / 167 `=y`**（固件展开 610 → 549 包，净减 61 包）；阶段 7 再收编 15 个外部固定包为 `package/diy/` 一等包并退场 23 个构建期胶水文件
 - **重构纪律**：优先减少重复代码量、去掉多余防御代码、不写不会出现情况的分支；改 UI 不动 `config-custom.seed`；长构建运行期间禁止推送 `.github/workflows/` 改动
@@ -140,6 +140,14 @@
   - `build-istoreos.yml` `lint` job 改为直接对 `package/diy/luci-theme-argon/` 的 JS 跑 `node --check`，并校验 `header.htm` / `main.htm` 的 `?v=<sha8>` 哈希一致（新增 `?v=` 新鲜度门禁）。
 - **验收**：本地静态检查（Shell/Python/YAML/diy 模板与 po/JS 门禁）通过；**云端构建与 J4125 实机待验证**。
 
+### [x] 阶段 9：方向 C 第一步——luci-app-istoreos-health 原生 JS 视图重做 + 上传产物瘦身（待构建验证）
+- **改动内容**：
+  - `package/diy/luci-app-istoreos-health/` 重做为 OpenWrt 24.10 原生 JS 视图（版本 `2.0.0-r1`，`LUCI_DEPENDS:=+istoreos-ops` 去掉 `+luci-compat`）：删除 `luasrc/`（Lua controller/CBI/`actions.htm`）与 `po/zh-cn/`，新增 `htdocs/luci-static/resources/view/istoreos-health/main.js`、`root/usr/share/luci/menu.d/luci-app-istoreos-health.json`、`root/usr/share/rpcd/acl.d/luci-app-istoreos-health.json` 与 `po/zh_Hans/istoreos-health.po`。
+  - `istoreos-ops`（`1.2.0-r2`）在 `istoreos-health-notify` 新增 `harden` 子命令，配合视图加载（含 Save & Apply 重载后）维持配置 `0600` 权限。
+  - `#cbi-health` 样式收口到 `package/diy/luci-theme-argon/htdocs/luci-static/argon/css/modern.css`（`header.htm` 同步刷新 `modern.css?v=` 防缓存版本号）。
+  - 门禁与上传瘦身：`build-istoreos.yml` `lint` job 新增 `main.js` `_('...')` → `po/zh_Hans` msgid 校验并加入 `node --check`（共 5 个 JS）；`prepare-tree.sh` `PATCHED_JS` 加入 `main.js`；`r75`（run `48830709236`）实测前置 `lint` 14s 全过、`feed` 同名覆盖 + `seed-audit` 0 丢失 + `Compile` 56m24s 全过，仅因家庭上行被占满卡死 `Upload images`（1.14 GB 超时），因此新增 `workflow_dispatch.inputs.include_iso`（默认 `false` 略去 755 MB LiveCD ISO 与 `rootfs`，默认仅上传约 262 MB 的 `combined-efi` + `combined` + `sha256sums` + `.manifest`）。
+- **验收**：本地静态检查（Shell/Python/YAML/diy 模板与 po/JS 门禁）通过；`r75` 已实证阶段 7/8 `Compile` 56m24s 零错误，完整发布待下一轮构建验收。
+
 ### [x] TODO-6（P3 · 低优先级细节整理，已结案）
 - [x] **脱离上游并切为 `main` 独立维护**：已移除上游远端与本地 `istoreos-24.10` 分支，主分支重命名为 `main`，同步更新 CI/文档并放开树内源码直接修改约束。
 - [x] **拍板 `apply-mounts.py`**：已在 `TODO-2`（§七十五）随 19 个纯换皮脚本一并退场。
@@ -153,6 +161,6 @@
 
 - **方向 A · 消灭构建期魔改**（进行中，第一步已落地）：原 5 组外部固定包共 15 包已收编为 `package/diy/` 一等源码并退场 `pin-*.sh`/`pins.env`/`lib-pin.sh` 胶水；剩余仅 `ddns-go`、`vlmcsd`、`luci-app-openlist` 等零星 feeds 补丁，视后续推进收编。
 - **方向 B · Argon 主题原生化**（第 1 步已完成）：`luci-theme-argon` 已收编为 `package/diy/luci-theme-argon/` 一等包并退场 `patch-argon-theme.sh`/`argon-modern/` 覆写脚本；后续可评估将 `modern.css` 并入 `cascade.css`/`dark.css` 及去掉运行时 DOM 包装。
-- **方向 C · `package/diy/` 洁癖审计与死包清场**：清理已淘汰死包（如 `ntfs3-mount`、`ntfsprogs`），精简自研包并评估将旧 Lua CBI 页重做为原生 JS 视图。
+- **方向 C · `package/diy/` 洁癖审计与死包清场**（进行中，第一步已落地）：死包（`ntfs3-mount`、`ntfsprogs`）已清理；`luci-app-istoreos-health` 已重做为原生 JS 视图（去掉 `luci-compat` 依赖），`luci-app-ota` 因涉及刷机确认暂保留 Lua/htm，后续逐包精简自研包脚本。
 - **方向 D · Feeds 锁定与底座瘦身**：裁剪未用 feed 并锁死 commit SHA，评估清理 `target/linux/` 下非 `x86` 目录。
 - **方向 E · 统一门禁与极简构建链路**：源码入树后瘦身 `prepare-tree.sh`，让静态门禁直接校验一等源码。

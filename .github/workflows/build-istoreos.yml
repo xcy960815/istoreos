@@ -10,6 +10,10 @@ on:
         options:
           - ser8
           - ubuntu-24.04
+      include_iso:
+        description: 附带上传 LiveCD ISO（+755MB，仅全新裸盘急救重装时需要）
+        type: boolean
+        default: false
 
 concurrency:
   group: istoreos-build
@@ -95,7 +99,6 @@ jobs:
 
           pairs = [
               ('package/diy/luci-app-ota/luasrc/view/admin_system', 'package/diy/luci-app-ota/po/zh-cn/ota.po'),
-              ('package/diy/luci-app-istoreos-health/luasrc/view/istoreos-health', 'package/diy/luci-app-istoreos-health/po/zh-cn/istoreos-health.po'),
               ('package/diy/luci-app-gowebdav/luasrc/view/gowebdav', 'package/diy/luci-app-gowebdav/po/zh-cn/gowebdav.po'),
           ]
           for htm in sorted(Path('package/diy').rglob('*.htm')):
@@ -110,6 +113,15 @@ jobs:
                   for mid in sorted(set(re.findall(r'<%:([^%]*)%>', s))):
                       if f'msgid "{mid}"' not in po:
                           missing.append(f'{htm}: missing msgid "{mid}" in {po_file}')
+          if missing:
+              raise SystemExit('::error::Missing i18n msgids:\n' + '\n'.join(missing))
+
+          # 原生 JS 视图：_('...') 文案必须能在对应 po 里找到 msgid
+          js = Path('package/diy/luci-app-istoreos-health/htdocs/luci-static/resources/view/istoreos-health/main.js').read_text(encoding='utf-8')
+          po = Path('package/diy/luci-app-istoreos-health/po/zh_Hans/istoreos-health.po').read_text(encoding='utf-8')
+          for mid in sorted(set(re.findall(r"_\('([^']+)'", js)) | set(re.findall(r'_\("([^"]+)"', js))):
+              if f'msgid "{mid}"' not in po:
+                  missing.append(f'main.js: missing msgid "{mid}" in istoreos-health.po')
           if missing:
               raise SystemExit('::error::Missing i18n msgids:\n' + '\n'.join(missing))
 
@@ -136,7 +148,8 @@ jobs:
           for f in package/diy/luci-theme-argon/htdocs/luci-static/resources/menu-argon.js \
                    package/diy/luci-theme-argon/htdocs/luci-static/argon/js/modern.js \
                    package/diy/luci-app-tailscale/htdocs/luci-static/resources/view/tailscale/setting.js \
-                   package/diy/luci-app-quickstart/htdocs/luci-static/quickstart/index.js; do
+                   package/diy/luci-app-quickstart/htdocs/luci-static/quickstart/index.js \
+                   package/diy/luci-app-istoreos-health/htdocs/luci-static/resources/view/istoreos-health/main.js; do
             node --check "$f"
             echo "$f syntax OK"
           done
@@ -321,10 +334,11 @@ jobs:
         with:
           name: istoreos-x86_64-trimmed-r${{ github.run_number }}
           path: |
-            bin/targets/x86/64/*.img.gz
-            bin/targets/x86/64/*.iso
+            bin/targets/x86/64/*squashfs-combined-efi.img.gz
+            bin/targets/x86/64/*squashfs-combined.img.gz
             bin/targets/x86/64/sha256sums
             bin/targets/x86/64/*.manifest
+            ${{ inputs.include_iso && 'bin/targets/x86/64/*.iso' || '!bin/targets/x86/64/*.iso' }}
           retention-days: 14
           compression-level: 0
           if-no-files-found: error
@@ -380,7 +394,9 @@ jobs:
           manifests=(*.manifest)
           [ ${#efi[@]} -eq 1 ] || { echo "::error::需要唯一的 EFI 镜像"; exit 1; }
           [ ${#bios[@]} -eq 1 ] || { echo "::error::需要唯一的 BIOS 镜像"; exit 1; }
-          [ ${#isos[@]} -ge 1 ] || { echo "::error::缺少 LiveCD ISO"; exit 1; }
+          if [ "${{ inputs.include_iso }}" = "true" ]; then
+            [ ${#isos[@]} -ge 1 ] || { echo "::error::缺少 LiveCD ISO"; exit 1; }
+          fi
           [ ${#manifests[@]} -ge 1 ] || { echo "::error::缺少 manifest"; exit 1; }
           [ -s sha256sums ] || { echo "::error::缺少 sha256sums"; exit 1; }
           # sha256sums 还列了未上传的内核等文件，只逐个校验本次发布的文件。
