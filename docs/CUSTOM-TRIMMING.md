@@ -1947,3 +1947,21 @@ Argon 的 `.cbi-value-title` 使用 `float:left`、`padding-top:.25rem`，并继
 - 新增：`.github/scripts/ui_skin.py`
 - 删除：`.github/scripts/patch-{wol,ddnsgo,status-logs,ttyd,firewall,luci-mod-system}-ui.sh`、`.github/scripts/patch-openlist-status.sh`
 - 重构：`.github/scripts/prepare-tree.sh`、`docs/preview-ui/generate.py`、`docs/SPEC.md`、`luci-mod-system-ui/apply-{uhttpd,dropbear,mounts,repokeys,password,dhcp,flash,system,reboot,crontab,startup,sshkeys,diagnostics,argon-config}.py`、`firewall-ui/apply-forwards.py`、`status-logs-ui/apply-{syslog,dmesg}.py`、`ttyd-ui/apply-ttyd.py`、`openlist-status/apply-log.py`、`wol-ui/apply.py`
+
+## 七十四、完成 27/27 UI 脚本全员收口、预览生成器瘦身与 `pin-app-hub.sh` 合并（2026-12-11，无 seed 变更）
+
+收尾方案 A 全部重构项，**seed 无变化（534）**。
+
+### 功能视角
+
+| 改造项 | 变更内容 | 收益 |
+|---|---|---|
+| **27/27 UI 脚本全员接入 `ui_skin.py`** | 公共库增补 `status_pill_css()` 与 `ensure_po_entry()`，修正 `patch_m_render()` 精确匹配 `data-ui-skin="<skin>"`；将剩余 7 个换皮脚本（`package-manager`、`processes`、`ddns-go`、`openlist`、`tailscale`）全部接入公共库并去冗余自检 | 全部 27 个换皮脚本统一共享同一套设计令牌与暗黑模式变量 |
+| **`docs/preview-ui/generate.py` 瘦身扩覆盖** | 彻底移除脆弱正则，直接加载模块 `build_css()`；抽出通用预览壳与循环导航卡，新增 `dropbear`、`ddnsgo`、`openlist`、`tailscale`、`syslog` 5 组预览（18→23 组 / 46 份 HTML） | 代码量由 1,312 行降至 822 行（净减 490 行），覆盖率更高 |
+| **合并 `pin-app-hub.sh`** | 将拉取同一仓库同一 commit 的 `pin-fastnet.sh` 与 `pin-linkease.sh` 合并为 `.github/scripts/pin-app-hub.sh`，单次 sparse-checkout 拉齐 8 个包并保持全部安全校验 | 减少 1 次网络克隆与 1 个重复脚本 |
+
+### 涉及文件明细
+
+- 新增：`.github/scripts/pin-app-hub.sh`
+- 删除：`.github/scripts/pin-fastnet.sh`、`.github/scripts/pin-linkease.sh`
+- 更新：`.github/scripts/ui_skin.py`、`.github/scripts/prepare-tree.sh`、`.github/scripts/luci-mod-system-ui/apply-package-manager.py`、`.github/scripts/status-logs-ui/apply-processes.py`、`.github/scripts/ddnsgo-ui/apply-{config,log}.py`、`.github/scripts/openlist-status/apply.py`、`.github/scripts/tailscale-durable/apply-{status,views}-skin.py`、`docs/preview-ui/generate.py`、`docs/SPEC.md`、`docs/REFACTOR-TODO.md`、`docs/CUSTOM-TRIMMING.md`

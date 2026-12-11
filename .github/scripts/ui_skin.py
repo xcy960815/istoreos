@@ -121,6 +121,28 @@ def css_to_js(lines: list[str], indent: str = "\t\t\t\t\t") -> str:
     return " +\n".join(indent + repr(line + "\n") for line in lines)
 
 
+def status_pill_css(scope: str, cls: str, p: str) -> list[str]:
+    return [
+        f"{scope} .{cls}-card {{ background:var(--{p}-card); border:1px solid var(--{p}-border); border-radius:12px; box-shadow:0 2px 12px rgba(50,50,93,.06); padding:16px 18px; margin:0 0 16px; }}",
+        f"{scope} .{cls}-row {{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }}",
+        f"{scope} .{cls}-label {{ font-size:13px; color:var(--{p}-muted); }}",
+        f"{scope} .{cls}-pill {{ display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border-radius:999px; background:var(--{p}-soft); font-size:13px; font-weight:600; color:var(--{p}-text); font-style:normal; }}",
+        f"{scope} .{cls}-dot {{ width:10px; height:10px; border-radius:50%; background:var(--{p}-muted); box-shadow:0 0 0 4px rgba(136,152,170,.12); }}",
+        f"{scope} .{cls}-pill-ok .{cls}-dot {{ background:var(--{p}-ok); box-shadow:0 0 0 4px rgba(45,206,137,.12); }}",
+        f"{scope} .{cls}-pill-off .{cls}-dot {{ background:var(--{p}-warn); box-shadow:0 0 0 4px rgba(251,99,64,.12); }}",
+    ]
+
+
+def ensure_po_entry(js_path: Path, po_name: str, msgid: str, msgstr: str) -> None:
+    for parent in list(js_path.parents)[3:8]:
+        cand = parent / "po" / "zh_Hans" / po_name
+        if cand.is_file():
+            po = cand.read_text(encoding="utf-8")
+            if f'msgid "{msgid}"' not in po:
+                cand.write_text(po + f'\nmsgid "{msgid}"\nmsgstr "{msgstr}"\n', encoding="utf-8")
+            return
+
+
 def skin_inject_js(root_id: str, skin: str, head_cls: str, css_lines: list[str], *, var: str = "mapEl", left: str | None = None, right: str | None = None) -> str:
     lc, rc = left or f"{head_cls}-left", right or f"{head_cls}-right"
     return (
@@ -141,7 +163,7 @@ def skin_inject_js(root_id: str, skin: str, head_cls: str, css_lines: list[str],
 def patch_m_render(path: str, root_id: str, skin: str, head_cls: str, css_lines: list[str], *, anchor: str = "\t\treturn m.render();\n\t}\n});", tail: str = "\n\t}\n});", left: str | None = None, right: str | None = None) -> None:
     p = Path(path)
     t = p.read_text(encoding="utf-8")
-    if "data-ui-skin" in t and f"#{root_id}" in t:
+    if f'data-ui-skin="{skin}"' in t:
         print(f"SKIP  {p.name}: already skinned")
         return
     if anchor not in t:

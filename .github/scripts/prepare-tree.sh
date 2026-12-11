@@ -98,7 +98,7 @@ echo "=== 1/4 Fix broken feed Makefiles ==="
 patch_vlmcsd_feed_makefile
 
 echo "=== 2/4 Pin external prebuilt & reviewed packages ==="
-for s in pin-tailscale-prebuilt pin-openlist-prebuilt pin-fastnet pin-gowebdav pin-linkease pin-quickstart; do
+for s in pin-tailscale-prebuilt pin-openlist-prebuilt pin-app-hub pin-gowebdav pin-quickstart; do
   bash "$script_dir/${s}.sh"
 done
 

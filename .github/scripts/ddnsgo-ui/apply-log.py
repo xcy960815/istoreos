@@ -2,13 +2,32 @@
 from pathlib import Path
 import sys
 
-p = Path(sys.argv[1])
-t = p.read_text(encoding="utf-8")
-if "ddnsgo-log" in t and "#cbi-ddns-go-log" in t:
-    print("SKIP  ddns-go log.js: already skinned")
-    raise SystemExit(0)
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from ui_skin import tokens_css
 
-old_css = """		var css = `
+
+def build_css() -> list[str]:
+    s = "#cbi-ddns-go-log"
+    return [
+        *tokens_css(s, "dgl"),
+        f"{s}.cbi-section, {s} .cbi-section {{ padding:0; border:0; background:none; box-shadow:none; margin:0; }}",
+        f"{s} .ddnsgo-log-card {{ background:var(--dgl-card); border:1px solid var(--dgl-border); border-radius:12px; box-shadow:0 2px 12px rgba(50,50,93,.06); padding:20px 22px; margin:0 0 16px; }}",
+        f"{s} .ddnsgo-log-bar {{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:0 0 12px; }}",
+        f"{s} .cbi-button {{ min-width:132px; padding:8px 18px; border-radius:8px; font-size:14px; }}",
+        f"{s} #log_textarea {{ font-size:13px; color:var(--dgl-muted); }}",
+        f"{s} #log_textarea pre {{ margin:0; padding:14px 16px; background:var(--dgl-soft); color:var(--dgl-text); border:1px solid var(--dgl-border); border-radius:10px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; line-height:1.6; max-height:62vh; white-space:pre-wrap; word-wrap:break-word; overflow-y:auto; }}",
+        f"{s} small, {s} .ddnsgo-note, {s} .ddnsgo-note a {{ margin:0; font-size:12px; color:var(--dgl-muted); }}",
+    ]
+
+
+if __name__ == "__main__":
+    p = Path(sys.argv[1])
+    t = p.read_text(encoding="utf-8")
+    if "ddnsgo-log" in t and "#cbi-ddns-go-log" in t:
+        print("SKIP  ddns-go log.js: already skinned")
+        raise SystemExit(0)
+
+    old_css = """		var css = `
 			/* 日志框文本区域 */
 			#log_textarea pre {
 				padding: 10px; /* 内边距 */
@@ -26,60 +45,7 @@ old_css = """		var css = `
 				color: #666; /* 深灰色文字 */
 			}
 		`;"""
-
-new_css = """		var css = `
-			#cbi-ddns-go-log {
-				--dgl-accent: #5e72e4; --dgl-warn: #fb6340; --dgl-border: #e9ecef;
-				--dgl-muted: #8898aa; --dgl-text: #32325d; --dgl-card: #fff; --dgl-soft: #f7f9fc;
-			}
-			#cbi-ddns-go-log.cbi-section, #cbi-ddns-go-log .cbi-section {
-				padding: 0; border: 0; background: none; box-shadow: none; margin: 0;
-			}
-			body[theme="dark"] #cbi-ddns-go-log {
-				--dgl-border: #3a3a3d; --dgl-muted: #9aa2ad; --dgl-text: #d7dae0; --dgl-card: #232324; --dgl-soft: #2b2b2d;
-			}
-			@media (prefers-color-scheme: dark) {
-				body[theme="normal"] #cbi-ddns-go-log {
-					--dgl-border: #3a3a3d; --dgl-muted: #9aa2ad; --dgl-text: #d7dae0; --dgl-card: #232324; --dgl-soft: #2b2b2d;
-				}
-			}
-			#cbi-ddns-go-log .ddnsgo-log-card {
-				background: var(--dgl-card); border: 1px solid var(--dgl-border); border-radius: 12px;
-				box-shadow: 0 2px 12px rgba(50,50,93,.06); padding: 20px 22px; margin: 0 0 16px;
-			}
-			#cbi-ddns-go-log .ddnsgo-log-bar {
-				display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-				margin: 0 0 12px;
-			}
-			#cbi-ddns-go-log .cbi-button {
-				min-width: 132px; padding: 8px 18px; border-radius: 8px; font-size: 14px;
-			}
-			#cbi-ddns-go-log #log_textarea {
-				font-size: 13px; color: var(--dgl-muted);
-			}
-			#cbi-ddns-go-log #log_textarea pre {
-				margin: 0; padding: 14px 16px; background: var(--dgl-soft); color: var(--dgl-text);
-				border: 1px solid var(--dgl-border); border-radius: 10px;
-				font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-				font-size: 12px; line-height: 1.6; max-height: 62vh;
-				white-space: pre-wrap; word-wrap: break-word; overflow-y: auto;
-			}
-			#cbi-ddns-go-log small {
-				margin: 0; font-size: 12px; color: var(--dgl-muted);
-			}
-			#cbi-ddns-go-log .ddnsgo-note {
-				font-size: 12px; color: var(--dgl-muted);
-			}
-			#cbi-ddns-go-log .ddnsgo-note a {
-				color: var(--dgl-muted);
-			}
-		`;"""
-
-if old_css not in t:
-    raise SystemExit("ddns-go log.js: css anchor not found")
-t = t.replace(old_css, new_css, 1)
-
-old_ret = """		return E('div', { 'class': 'cbi-map' }, [
+    old_ret = """		return E('div', { 'class': 'cbi-map' }, [
 			E('style', [css]),
 			E('div', { 'class': 'cbi-section' }, [
 				clear_log_button,
@@ -100,45 +66,22 @@ old_ret = """		return E('div', { 'class': 'cbi-map' }, [
 
 
 		]);"""
+    if old_css not in t or old_ret not in t:
+        raise SystemExit("ddns-go log.js: anchor not found")
 
-new_ret = """		return E('div', { 'id': 'cbi-ddns-go-log', 'class': 'cbi-map' }, [
-			E('style', { 'data-ui-skin': 'ddnsgo-log' }, [css]),
-			E('div', { 'class': 'cbi-section' }, [
-				E('div', { 'class': 'ddnsgo-log-card' }, [
-					E('div', { 'class': 'ddnsgo-log-bar' }, [
-						clear_log_button,
-						E('small', {}, _('Refresh every 5 seconds.').format(L.env.pollinterval))
-					]),
-					log_textarea,
-					E('div', { 'class': 'cbi-section-actions cbi-section-actions-right' })
-				])
-			]),
-			E('div', { 'class': 'ddnsgo-note', 'style': 'text-align: right;  font-style: italic;' }, [
-				E('span', {}, [
-					_('© github '),
-					E('a', { 
-						'href': 'https://github.com/sirpdboy', 
-						'target': '_blank',
-						'style': 'text-decoration: none;'
-					}, 'by sirpdboy')
-				])
-			])
-		]);"""
-
-if old_ret not in t:
-    raise SystemExit("ddns-go log.js: return E('div', ...) anchor not found")
-t = t.replace(old_ret, new_ret, 1)
-
-for must in (
-    "#cbi-ddns-go-log",
-    "ddnsgo-log",
-    "log_textarea",
-    "/var/log/ddns-go.log",
-    "/usr/libexec/ddns-go-call",
-    "clear_log",
-    "by sirpdboy",
-):
-    if must not in t:
-        raise SystemExit(f"ddns-go log.js missing {must}")
-p.write_text(t, encoding="utf-8")
-print(f"OK    ddns-go log.js skinned ({p})")
+    new_css = "\t\tvar css = `\n" + "\n".join("\t\t\t" + line for line in build_css()) + "\n\t\t`;"
+    new_ret = """\t\treturn E('div', { 'id': 'cbi-ddns-go-log', 'class': 'cbi-map' }, [
+\t\t\tE('style', { 'data-ui-skin': 'ddnsgo-log' }, [css]),
+\t\t\tE('div', { 'class': 'cbi-section' }, [
+\t\t\t\tE('div', { 'class': 'ddnsgo-log-card' }, [
+\t\t\t\t\tE('div', { 'class': 'ddnsgo-log-bar' }, [ clear_log_button, E('small', {}, _('Refresh every 5 seconds.').format(L.env.pollinterval)) ]),
+\t\t\t\t\tlog_textarea,
+\t\t\t\t\tE('div', { 'class': 'cbi-section-actions cbi-section-actions-right' })
+\t\t\t\t])
+\t\t\t]),
+\t\t\tE('div', { 'class': 'ddnsgo-note', 'style': 'text-align: right; font-style: italic;' }, [
+\t\t\t\tE('span', {}, [ _('© github '), E('a', { 'href': 'https://github.com/sirpdboy', 'target': '_blank', 'style': 'text-decoration: none;' }, 'by sirpdboy') ])
+\t\t\t])
+\t\t]);"""
+    p.write_text(t.replace(old_css, new_css, 1).replace(old_ret, new_ret, 1), encoding="utf-8")
+    print(f"OK    ddns-go log.js skinned ({p})")
