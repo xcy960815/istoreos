@@ -1,6 +1,8 @@
-# iStoreOS 定制裁剪记录（面向后续 AI 助手 / 维护者）
+# iStoreOS 定制裁剪历史归档（§一～§七十+）
 
-> **必读**。本仓库是 `xcy960815` 对 iStoreOS 官方源（`istoreos/istoreos`）的 fork，
+> **阅读提示**：本文为按时间顺序沉淀的完整变更日志与踩坑复盘，**日常查阅当前有效规格、清单与红线请优先读 [`docs/SPEC.md`](SPEC.md)**；需要查某项决策的历史背景或排障证据时再查阅本文对应章节。
+>
+> 本仓库是 `xcy960815` 对 iStoreOS 官方源（`istoreos/istoreos`）的 fork，
 > 用于为家里的 J4125 四口 2.5G 软路由（LAN IP `192.168.100.1`）构建裁剪版固件。
 > 用户在 2026-10-05 明确要求删除下列功能，**除非用户再次明确要求，不得在 seed 中加回**。
 
@@ -1891,3 +1893,22 @@ Argon 的 `.cbi-value-title` 使用 `float:left`、`padding-top:.25rem`，并继
 - 还原：`target/linux/armsr/armv8/base-files/lib/upgrade/ota.sh`、`target/linux/bcm27xx/base-files/lib/upgrade/ota.sh`、`target/linux/rockchip/armv8/base-files/lib/upgrade/ota.sh`
 - 清理/瘦身：`package/diy/luci-app-ota/root/bin/ota`、`.github/scripts/tailscale-durable/patch-luci-setting.sh`、`.github/scripts/tailscale-durable/apply-status-skin.py`、`.github/scripts/pin-quickstart.sh`、`.github/scripts/quickstart-traffic/quickstart-trafficd`、`BUILD-CUSTOM.md`
 - 暂未触动（待后续专项决定）：商店旧版皮肤投递层（`patch-openlist-status.sh` / `ensure-helper-fix.sh`）、`apply-mounts.py`（§六十九 刚新增）、全局 CSS 统一重构与 `config-custom.seed` 依赖闭包清理。
+
+## 七十一、运维补齐、文档拆分与 pin 脚本抽离解耦（2026-12-11，无 seed 变更）
+
+按先低风险后高收益的顺序完成三项基础设施整理，**seed 无变化（534）**，不改动 `.github/workflows/`。
+
+### 功能视角
+
+| 阶段 | 变更内容 | 收益与边界 |
+|---|---|---|
+| **1. `istoreos-ops` 1.2.0** | `istoreos-bak` 补齐 `openlist`（含 `/etc/openlist`）、`gowebdav`、`fastnet`、`linkease`、`istoreos-health` 备份，消除重复子路径；`istoreos-health` 新增 `check_openlist`（按 UCI 启用态巡检）与 `check_quickstart_traffic`（校验采集器存活及 `/var/run/quickstart-traffic.json` 15 秒新鲜度） | OTA 前备份不再遗漏内置服务；流量采集器或 OpenList 异常可触发 Telegram 告警 |
+| **2. 文档拆分瘦身** | 新建现行规格书 [`docs/SPEC.md`](SPEC.md)（≤100 行）；精简 `AGENTS.md` 指向现行规格；将 `docs/CUSTOM-TRIMMING.md` 明确为历史归档 | 消除多处口径漂移与过期流水账噪音，保留全部历史章节 |
+| **3. pin 公共化与跨包解耦** | 抽离 `.github/scripts/pins.env`（单一版本/commit/SHA256 源）与 `.github/scripts/lib-pin.sh`（统一架构校验、marker 校验、sparse-checkout）；拔掉寄宿在 `luci-app-openlist` 与 `tailscale-durable/ensure-helper-fix.sh` 里的商店旧版皮肤投递层，删除 `openlist-status/apply-fastnet-skin.sh` | 升级预编译版本只需改 `pins.env`；OpenList / Tailscale 职责彻底归位，内置 FastNet / GoWebDav / 易有云仍由各自 `pin-*.sh` 直接烘焙皮肤 |
+
+### 涉及文件明细
+
+- `package/diy/istoreos-ops/Makefile`、`files/istoreos-bak`、`files/istoreos-health`
+- `docs/SPEC.md`、`AGENTS.md`、`docs/CUSTOM-TRIMMING.md`
+- `.github/scripts/pins.env`、`.github/scripts/lib-pin.sh`、`.github/scripts/pin-{fastnet,gowebdav,linkease,openlist-prebuilt,tailscale-prebuilt,quickstart}.sh`
+- `.github/scripts/patch-openlist-status.sh`、`.github/scripts/tailscale-durable/ensure-helper-fix.sh`、删除 `.github/scripts/openlist-status/apply-fastnet-skin.sh`

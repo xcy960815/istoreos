@@ -111,22 +111,4 @@ restore_addr_script \
 	"do not re-run start (and its --cleanup) while tailscaled is up." \
 	"tailscale hotplug"
 
-if [ -f /usr/share/istoreos-ui/gowebdav_status.htm ] && [ -f /usr/lib/lua/luci/view/gowebdav/gowebdav_status.htm ]; then
-	if ! cmp -s /usr/share/istoreos-ui/gowebdav_status.htm /usr/lib/lua/luci/view/gowebdav/gowebdav_status.htm 2>/dev/null; then
-		cp -a /usr/share/istoreos-ui/gowebdav_status.htm /usr/lib/lua/luci/view/gowebdav/gowebdav_status.htm
-		log "applied gowebdav status skin"
-	fi
-fi
-
-if [ -f /usr/share/istoreos-ui/linkease_status.htm ] && [ -f /usr/lib/lua/luci/view/linkease_status.htm ]; then
-	if ! cmp -s /usr/share/istoreos-ui/linkease_status.htm /usr/lib/lua/luci/view/linkease_status.htm 2>/dev/null; then
-		cp -a /usr/share/istoreos-ui/linkease_status.htm /usr/lib/lua/luci/view/linkease_status.htm
-		log "applied linkease status skin"
-	fi
-fi
-
-if [ -x /usr/share/istoreos-ui/apply-fastnet-skin.sh ]; then
-	/usr/share/istoreos-ui/apply-fastnet-skin.sh || log "FastNet status skin could not be applied"
-fi
-
 exit 0

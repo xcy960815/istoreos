@@ -1,32 +1,27 @@
 #!/usr/bin/env bash
 # Built-in standalone WebDAV; preserve opt-in activation and adapt its old init to fw4.
 set -euo pipefail
-SOURCE_REPO=https://github.com/linkease/istore-packages.git
-SOURCE_COMMIT=dc60ee0b25f01dbc0a072f4a5ed1a944f7c3c053
 script_dir=$(cd "$(dirname "$0")" && pwd)
+# shellcheck source=.github/scripts/pins.env
+. "$script_dir/pins.env"
+# shellcheck source=.github/scripts/lib-pin.sh
+. "$script_dir/lib-pin.sh"
+
+SOURCE_REPO=$PIN_GOWEBDAV_REPO
+SOURCE_COMMIT=$PIN_GOWEBDAV_COMMIT
 root=${1:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}
 cd "$root"
-grep -qx 'CONFIG_TARGET_x86_64=y' config-custom.seed || { echo '::error::GoWebDav integration is reviewed for x86_64 only'; exit 1; }
+pin_require_x86_64 "GoWebDav"
 grep -qxF '# CONFIG_GOWEBDAV_COMPRESS_UPX is not set' config-custom.seed || { echo '::error::GoWebDav UPX must stay disabled unless its host dependency is reviewed'; exit 1; }
 for name in gowebdav luci-app-gowebdav; do
-  dst="package/$name"
-  if [ -e "$dst" ]; then
-    [ -f "$dst/.istoreos-gowebdav-source" ] && [ "$(cat "$dst/.istoreos-gowebdav-source")" = "$SOURCE_COMMIT" ] || {
-      echo "::error::$dst already exists without the expected source marker"; exit 1;
-    }
-  fi
+  pin_check_existing_marker "package/$name" ".istoreos-gowebdav-source" "$SOURCE_COMMIT"
 done
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-git init -q "$tmp/source"
-git -C "$tmp/source" remote add origin "$SOURCE_REPO"
-git -C "$tmp/source" sparse-checkout set gowebdav luci-app-gowebdav
-git -C "$tmp/source" fetch -q --depth 1 --filter=blob:none origin "$SOURCE_COMMIT"
-git -C "$tmp/source" checkout -q --detach FETCH_HEAD
-[ "$(git -C "$tmp/source" rev-parse HEAD)" = "$SOURCE_COMMIT" ]
-grep -qxF 'PKG_VERSION:=0.0.3' "$tmp/source/gowebdav/Makefile"
-grep -qxF 'PKG_HASH:=1e75071216baa5b26aa111771ad87e865a5aacacf7abb8f0e5a2b7b8cb7fd8b3' "$tmp/source/gowebdav/Makefile"
-grep -qxF 'PKG_VERSION:=1.0' "$tmp/source/luci-app-gowebdav/Makefile"
+pin_sparse_checkout "$SOURCE_REPO" "$SOURCE_COMMIT" "$tmp/source" gowebdav luci-app-gowebdav
+grep -qxF "PKG_VERSION:=${PIN_GOWEBDAV_VERSION}" "$tmp/source/gowebdav/Makefile"
+grep -qxF "PKG_HASH:=${PIN_GOWEBDAV_HASH}" "$tmp/source/gowebdav/Makefile"
+grep -qxF "PKG_VERSION:=${PIN_GOWEBDAV_LUCI_VERSION}" "$tmp/source/luci-app-gowebdav/Makefile"
 grep -q "option enable '0'" "$tmp/source/gowebdav/files/gowebdav.config"
 grep -q "option allow_wan '0'" "$tmp/source/gowebdav/files/gowebdav.config"
 python3 - "$tmp/source" <<'PY'

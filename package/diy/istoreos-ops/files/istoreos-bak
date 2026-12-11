@@ -8,14 +8,12 @@ KEEP_N="${ISTOREOS_BAK_KEEP:-5}"
 LOGTAG=istoreos-bak
 
 # Curated UCI + related trees (only if present).
-UCI_NAMES="openclash tailscale network firewall system dropbear ota dhcp wireless"
+UCI_NAMES="openclash tailscale ddns-go openlist gowebdav fastnet linkease istoreos-health network firewall system dropbear ota dhcp wireless"
 EXTRA_PATHS="
 /etc/openclash
 /etc/tailscale
-/etc/config/ddns-go
 /etc/ddns-go
-/etc/ddns-go/config.yaml
-/etc/tailscale/files
+/etc/openlist
 "
 
 log() { logger -t "$LOGTAG" "$*"; echo "$*"; }
@@ -70,10 +68,8 @@ collect_paths() {
 		[ -e "$p" ] || continue
 		echo "${p#/}"
 	done
-	# Tailscale state (common locations)
-	for p in /etc/tailscale/tailscaled.state /var/lib/tailscale/tailscaled.state; do
-		[ -e "$p" ] && echo "${p#/}"
-	done
+	# Tailscale state outside /etc/tailscale
+	[ -e "/var/lib/tailscale/tailscaled.state" ] && echo "var/lib/tailscale/tailscaled.state"
 	# OpenClash common extras already under /etc/openclash if EXTRA caught it
 }
 

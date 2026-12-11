@@ -16,11 +16,17 @@
 #  overlays 在 .github/scripts/tailscale-durable/（进 git）。
 set -euo pipefail
 
-TS_VERSION=1.104.1
-TS_HASH=108d1d96ecf410d305571e173516f27038f870919a9b89c914a167c6d33a4528
-LUCI_REPO=https://github.com/asvow/luci-app-tailscale.git
+script_dir=$(cd "$(dirname "$0")" && pwd)
+# shellcheck source=.github/scripts/pins.env
+. "$script_dir/pins.env"
+# shellcheck source=.github/scripts/lib-pin.sh
+. "$script_dir/lib-pin.sh"
+
+TS_VERSION=$PIN_TAILSCALE_VERSION
+TS_HASH=$PIN_TAILSCALE_HASH
+LUCI_REPO=$PIN_TAILSCALE_LUCI_REPO
 # 钉 commit 而不是 tag：tag 可被上游移动，内容会悄悄换掉。下面这个 commit 就是 v1.2.6。
-LUCI_COMMIT=534eb3f3acba24dac4e6fee9fa33049b004ef121
+LUCI_COMMIT=$PIN_TAILSCALE_LUCI_COMMIT
 
 root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
 cd "$root"
@@ -55,10 +61,7 @@ DURABLE="$root/.github/scripts/tailscale-durable"
   exit 1
 }
 
-grep -qx 'CONFIG_TARGET_x86_64=y' config-custom.seed || {
-  echo "::error::官方 Tailscale 预编译是 amd64，seed 不是 x86_64，拒绝替换"
-  exit 1
-}
+pin_require_x86_64 "Tailscale prebuilt"
 
 m=
 for p in package/feeds/packages/tailscale/Makefile package/feeds/packages/net/tailscale/Makefile; do

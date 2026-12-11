@@ -1,30 +1,25 @@
 #!/usr/bin/env bash
 # Classic file manager only; no LinkEaseFull / NAS desktop. See §六十二.
 set -euo pipefail
-SOURCE_REPO=https://github.com/istoreos/istoreos-app-hub.git
-SOURCE_COMMIT=56d1630cfc1d0391be2baa61758e6fdd7c78f422
 script_dir=$(cd "$(dirname "$0")" && pwd)
+# shellcheck source=.github/scripts/pins.env
+. "$script_dir/pins.env"
+# shellcheck source=.github/scripts/lib-pin.sh
+. "$script_dir/lib-pin.sh"
+
+SOURCE_REPO=$PIN_APPHUB_REPO
+SOURCE_COMMIT=$PIN_APPHUB_COMMIT
 root=${1:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}
 cd "$root"
-grep -qx 'CONFIG_TARGET_x86_64=y' config-custom.seed || { echo '::error::LinkEase integration is reviewed for x86_64 only'; exit 1; }
+pin_require_x86_64 "LinkEase"
 names=(linkease luci-app-linkease linkease-common-bin luci-lib-linkeasefile)
 paths=(apps/linkease/linkease apps/linkease/luci-app-linkease apps/linkease-common-bin/linkease-common-bin apps/linkeasefile/luci-lib-linkeasefile)
 for name in "${names[@]}"; do
-  dst="package/$name"
-  if [ -e "$dst" ]; then
-    [ -f "$dst/.istoreos-linkease-source" ] && [ "$(cat "$dst/.istoreos-linkease-source")" = "$SOURCE_COMMIT" ] || {
-      echo "::error::$dst already exists without the expected source marker"; exit 1;
-    }
-  fi
+  pin_check_existing_marker "package/$name" ".istoreos-linkease-source" "$SOURCE_COMMIT"
 done
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-git init -q "$tmp/source"
-git -C "$tmp/source" remote add origin "$SOURCE_REPO"
-git -C "$tmp/source" sparse-checkout set "${paths[@]}"
-git -C "$tmp/source" fetch -q --depth 1 --filter=blob:none origin "$SOURCE_COMMIT"
-git -C "$tmp/source" checkout -q --detach FETCH_HEAD
-[ "$(git -C "$tmp/source" rev-parse HEAD)" = "$SOURCE_COMMIT" ]
+pin_sparse_checkout "$SOURCE_REPO" "$SOURCE_COMMIT" "$tmp/source" "${paths[@]}"
 mkdir -p "$tmp/stage"
 for i in "${!names[@]}"; do cp -a "$tmp/source/${paths[$i]}" "$tmp/stage/${names[$i]}"; done
 python3 - "$tmp/stage" <<'PY'

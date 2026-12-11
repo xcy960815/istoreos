@@ -25,13 +25,7 @@ check_tailscale() {
 		fail "tailscale binary missing"
 		return
 	fi
-	if ! command -v tailscaled >/dev/null 2>&1 && ! pgrep -x tailscaled >/dev/null 2>&1; then
-		# binary may be under /usr/sbin; also accept running daemon
-		if ! pgrep -f '[t]ailscaled' >/dev/null 2>&1; then
-			fail "tailscaled not running"
-			return
-		fi
-	elif ! pgrep -f '[t]ailscaled' >/dev/null 2>&1; then
+	if ! pgrep -f '[t]ailscaled' >/dev/null 2>&1; then
 		fail "tailscaled not running"
 		return
 	fi
@@ -218,10 +212,62 @@ check_dns_poison() {
 	fi
 }
 
+# ---- OpenList: running when enabled in UCI ----
+check_openlist() {
+	if ! command -v openlist >/dev/null 2>&1 && [ ! -x /usr/bin/openlist ]; then
+		line "SKIP openlist not installed"
+		return
+	fi
+	local en
+	en=$(uci -q get openlist.main.enabled 2>/dev/null || uci -q get openlist.@openlist[0].enabled 2>/dev/null || true)
+	if [ "$en" != "1" ]; then
+		line "SKIP OpenList disabled in UCI"
+		return
+	fi
+	if pidof openlist >/dev/null 2>&1 || pgrep -f '[o]penlist' >/dev/null 2>&1; then
+		ok "OpenList running"
+	else
+		fail "OpenList enabled in UCI but not running"
+	fi
+}
+
+# ---- QuickStart traffic sampler: daemon alive + tmpfs sample fresh (§六十六) ----
+check_quickstart_traffic() {
+	local data=/var/run/quickstart-traffic.json
+	if [ ! -x /usr/sbin/quickstart-trafficd ]; then
+		line "SKIP quickstart-trafficd not installed"
+		return
+	fi
+	if ! pgrep -f '[q]uickstart-trafficd' >/dev/null 2>&1; then
+		fail "quickstart-trafficd not running"
+		return
+	fi
+	if [ ! -s "$data" ]; then
+		fail "quickstart-trafficd running but $data missing/empty"
+		return
+	fi
+	local updated now age
+	updated=$(sed -nE 's/.*"updated":([0-9]+).*/\1/p' "$data" | head -1)
+	now=$(date +%s)
+	if [ -z "$updated" ]; then
+		fail "$data missing updated timestamp"
+		return
+	fi
+	age=$((now - updated))
+	[ "$age" -lt 0 ] && age=$((-age))
+	if [ "$age" -gt 15 ]; then
+		fail "quickstart-trafficd sample stale (age=${age}s > 15s)"
+	else
+		ok "quickstart-trafficd fresh (age=${age}s)"
+	fi
+}
+
 check_tailscale
 check_fw4
 check_durable
 check_dns_poison
+check_openlist
+check_quickstart_traffic
 
 line "----"
 RC=0
@@ -235,7 +281,7 @@ else
 	RC=0
 fi
 
-# Notify (Telegram / email). Soft-fail; never log secrets (notify script handles that).
+# Notify (Telegram). Soft-fail; never log secrets (notify script handles that).
 if [ -x /usr/sbin/istoreos-health-notify ]; then
 	/usr/sbin/istoreos-health-notify after-health "$RC" "$REPORT" || true
 fi

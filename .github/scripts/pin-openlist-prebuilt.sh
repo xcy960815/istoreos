@@ -9,17 +9,20 @@
 # 改的是 feeds 生成的副本，不进 git，不算改源码。见 docs/CUSTOM-TRIMMING.md §六十七
 set -euo pipefail
 
-OPENLIST_VERSION=4.2.10
-OPENLIST_HASH=d862094de34f8cca4a57dcee8fb21e4f935fc4fcbd6a561b66ab2e07852e7e82
-OPENLIST_ASSET=openlist-linux-musl-amd64.tar.gz
+script_dir=$(cd "$(dirname "$0")" && pwd)
+# shellcheck source=.github/scripts/pins.env
+. "$script_dir/pins.env"
+# shellcheck source=.github/scripts/lib-pin.sh
+. "$script_dir/lib-pin.sh"
+
+OPENLIST_VERSION=$PIN_OPENLIST_VERSION
+OPENLIST_HASH=$PIN_OPENLIST_HASH
+OPENLIST_ASSET=$PIN_OPENLIST_ASSET
 
 root=${1:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}
 cd "$root"
 
-grep -qx 'CONFIG_TARGET_x86_64=y' config-custom.seed || {
-  echo "::error::官方 OpenList 预编译是 amd64，seed 不是 x86_64，拒绝替换"
-  exit 1
-}
+pin_require_x86_64 "OpenList prebuilt"
 
 m=
 for p in package/feeds/packages/openlist/Makefile package/feeds/packages/net/openlist/Makefile; do

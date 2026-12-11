@@ -10,12 +10,18 @@
 # 必须在 feeds install 之后、make defconfig 之前跑。见 docs/CUSTOM-TRIMMING.md §二十三
 set -euo pipefail
 
-NAS_REPO=https://github.com/linkease/nas-packages.git
-NAS_COMMIT=c82c458b61e531d85524099c6864b0641e7e866a
-LUCI_REPO=https://github.com/linkease/nas-packages-luci.git
-LUCI_COMMIT=7e5083e2ca4cfa4d31f312026f46e5213c5b03f5
-QS_VERSION=0.13.0
-LUCI_VERSION=0.12.10-r1
+script_dir=$(cd "$(dirname "$0")" && pwd)
+# shellcheck source=.github/scripts/pins.env
+. "$script_dir/pins.env"
+# shellcheck source=.github/scripts/lib-pin.sh
+. "$script_dir/lib-pin.sh"
+
+NAS_REPO=$PIN_QUICKSTART_NAS_REPO
+NAS_COMMIT=$PIN_QUICKSTART_NAS_COMMIT
+LUCI_REPO=$PIN_QUICKSTART_LUCI_REPO
+LUCI_COMMIT=$PIN_QUICKSTART_LUCI_COMMIT
+QS_VERSION=$PIN_QUICKSTART_VERSION
+LUCI_VERSION=$PIN_QUICKSTART_LUCI_VERSION
 
 root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
 cd "$root"
@@ -24,10 +30,7 @@ clone_sparse() {
   local repo=$1 commit=$2 sparse=$3 dest=$4
   local tmp
   tmp=$(mktemp -d)
-  git clone --filter=blob:none --sparse --no-checkout "$repo" "$tmp"
-  git -C "$tmp" sparse-checkout set "$sparse"
-  git -C "$tmp" fetch --depth 1 origin "$commit"
-  git -C "$tmp" checkout --detach FETCH_HEAD
+  pin_sparse_checkout "$repo" "$commit" "$tmp" "$sparse"
   rm -rf "$dest"
   mkdir -p "$(dirname "$dest")"
   cp -a "$tmp/$sparse" "$dest"
