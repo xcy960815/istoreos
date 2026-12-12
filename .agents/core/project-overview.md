@@ -12,10 +12,10 @@
 ## 仓库目录地图
 
 - `config-custom.seed`：分类裁剪意图清单（`=y` 共 167 项，`make defconfig` 展开 549 包）。
-- `feeds.conf.default`：外部 feed 源清单（含第 7 条 `src-git ddnsgo`）。
-- `package/diy/`：树内一等包：自研运维 5 包（`luci-app-ota`、`istoreos-ops`、`luci-app-istoreos-health`、`dkml`、`grub-conf`）+ 方向 A 第一步收编的 15 包（`tailscale`/`luci-app-tailscale`、`openlist`、`gowebdav`/`luci-app-gowebdav`、`fastnet`/`luci-app-fastnet`、`quickstart`/`luci-app-quickstart` 及 linkease 系 6 包），其中 `tailscale` 与 `openlist` 同名覆盖 feeds 源码包；方向 B 第一步收编的 `luci-theme-argon`（同名覆盖 `feeds/third/luci-theme-argon`，原生内置 `modern.css`/`modern.js` 与侧栏搜索修复）。
+- `feeds.conf.default`：外部 feed 源清单（4 条：`packages`/`luci`/`store`/`third`，均以 `^<sha>` 锁死精确 commit；`routing`/`telephony` 与已入树的 `ddnsgo` 已移除）。
+- `package/diy/`：树内一等包共 26 个：自研运维 5 包（`luci-app-ota`、`istoreos-ops`、`luci-app-istoreos-health`、`dkml`、`grub-conf`）+ 方向 A 收编 21 包——原 5 组 pin 固定包 15 个（`tailscale`/`luci-app-tailscale`、`openlist`、`gowebdav`/`luci-app-gowebdav`、`fastnet`/`luci-app-fastnet`、`quickstart`/`luci-app-quickstart` 及 linkease 系 6 包）、Argon 主题、收尾批次的 `ddns-go`（6.18.2 官方 amd64 预编译）+ `luci-app-ddns-go`、`vlmcsd`（内置 `CC="$(TARGET_CC_NOCACHE)"`）+ `luci-app-vlmcsd`、`luci-app-openlist`；其中 `tailscale`、`openlist`、`ddns-go`、`luci-theme-argon` 同名覆盖 feeds 源码包。
 - `target/linux/x86/64/`：目标架构内核与 base-files（目前仅定制 `base-files/lib/upgrade/ota.sh`）。
-- `.github/scripts/`：构建期 UI/修复胶水（`prepare-tree.sh`、`patch-*.sh`、`apply-*.py` + `ui_skin.py`、`openlist-status/apply.py`）与 `seed-audit.sh`；构建期包固定（`pin-*`）与 Argon 覆写（`argon-modern/`、`patch-argon-theme.sh`）均已退场，外部包改由 `package/diy/` 一等维护。
+- `.github/scripts/`：构建期残留胶水仅剩 `prepare-tree.sh`（feeds 页面 UI 补丁 + 去 Bootstrap + JS 门禁）、`ui_skin.py`、`seed-audit.sh`、`drop-luci-theme-bootstrap.sh`、`patch-overview-linkease-entry.sh` 与 5 个 feeds/luci 核心系统/终端页面交互增强脚本（`system`/`sshkeys`/`package-manager`/`processes`/`ttyd`）；构建期包固定（`pin-*`）、Argon 覆写（`argon-modern/`）与应用级补丁（`ddnsgo-ui/`、`openlist-status/`、`vlmcsd-status/`、`patch-vlmcsd-status.sh`）均已退场。
 - `.github/workflows/`：仅保留 `build-istoreos.yml`（手动触发 4-job：`lint` → `build` → `verify` → `publish`），日常 `push` 不触发 Actions。
 - `docs/`：`SPEC.md`（现行规格）、`REFACTOR-TODO.md`（重构台账）、`UI-STYLE.md`（UI 设计规范）、`CUSTOM-TRIMMING.md`（历史归档）。
 
@@ -34,9 +34,9 @@ feeds update/install
 
 ## 独立维护后五大演进方向（候选池，待用户拍板立项）
 
-### 方向 A · 消灭构建期魔改，收编为一等源码（进行中）
-- **第 1 步已完成**：原 5 组构建期外部固定包（Tailscale / OpenList / GoWebDav / FastNet+易有云 / QuickStart 共 15 包）已全部收编为 `package/diy/` 一等包，`pin-*.sh`、`pins.env`、`lib-pin.sh` 与 `*-durable/`、`quickstart-traffic/` 构建期胶水全部退场，`prepare-tree.sh` 仅留 vlmcsd 修复、UI 补丁、去 Bootstrap 与 JS 门禁。
-- **后续**：视推进逐步收编 `ddns-go`、`vlmcsd`、`luci-app-openlist` 等剩余零星 feeds 补丁对象（`luci-theme-argon` 已随方向 B 收编）。
+### 方向 A · 消灭构建期魔改，收编为一等源码（已收尾）
+- **第 1 步已完成**：原 5 组构建期外部固定包（Tailscale / OpenList / GoWebDav / FastNet+易有云 / QuickStart 共 15 包）已全部收编为 `package/diy/` 一等包，`pin-*.sh`、`pins.env`、`lib-pin.sh` 与 `*-durable/`、`quickstart-traffic/` 构建期胶水全部退场。
+- **第 2 步已完成（收尾）**：`ddns-go`（6.18.2 官方 amd64 预编译）+ `luci-app-ddns-go`、`vlmcsd`（内置 `CC="$(TARGET_CC_NOCACHE)"`）+ `luci-app-vlmcsd`、`luci-app-openlist` 已收编，`ddnsgo-ui/`、`openlist-status/`、`vlmcsd-status/`、`patch-vlmcsd-status.sh` 全部退场，方向 A 构建期应用级补丁清零；`prepare-tree.sh` 仅留 feeds 页面 UI 补丁、去 Bootstrap 与 JS 门禁。
 
 ### 方向 B · Argon 主题原生化，终结三层样式折腾
 - **第 1 步已完成**：`luci-theme-argon` 已收编为 `package/diy/luci-theme-argon/` 一等树内包（同名覆盖 `feeds/third/luci-theme-argon`），`modern.css`/`modern.js`、`header.htm`（含 `?v=<sha8>`）与侧栏搜索修复全部原生固化，构建期覆写脚本 `patch-argon-theme.sh` 与 `argon-modern/` 已退场（保留 `--ui-*` 令牌与 6 类独立页排除边界）。
@@ -46,7 +46,8 @@ feeds update/install
 死包清场已完成（`ntfs3-mount`、`ntfsprogs` 已删）；旧 Lua CBI 页重做正在推进：`luci-app-istoreos-health` 已重做为 OpenWrt 24.10 原生 JS 视图（`main.js` + `menu.d` + `acl.d` + `po/zh_Hans`，去掉 `+luci-compat`），`luci-app-ota` 因涉及刷机确认流程暂保留 Lua/htm。
 
 ### 方向 D · Feeds 锁定与仓库底座瘦身
-审计 `feeds.conf.default`（裁剪零使用 feed 如 `telephony`，对保留 feed 锁死精确 commit SHA 消灭外部漂移）；在验证 OpenWrt 构建系统无隐式依赖后，评估清理 `target/linux/` 下 40+ 非 `x86` 架构目录。
+- **第 1 步已完成**：`feeds.conf.default` 由 7 条裁为 4 条（移除零使用的 `routing`/`telephony` 与已入树的 `ddnsgo`），保留的 `packages`/`luci`/`store`/`third` 均以 `^<sha>` 锁死精确 commit，消灭外部漂移。
+- **后续**：在验证 OpenWrt 构建系统无隐式依赖后，评估清理 `target/linux/` 下 40+ 非 `x86` 架构目录。
 
 ### 方向 E · 统一静态门禁与极简构建链路
-随着定制源码入树，大幅瘦身甚至退场 `prepare-tree.sh`，让 Shell / Python / Lua / JS / CSS / YAML 静态门禁直接校验树内一等源码，配合 SER8 `ccache` 缩短迭代周期。
+方向 A 收尾后 `prepare-tree.sh` 已瘦身为「feeds 页面 UI 补丁 + 去 Bootstrap + JS 门禁」；后续随剩余 5 个交互增强脚本逐步入树，可进一步退场该脚本，让 Shell / Python / JS / CSS / YAML 静态门禁直接校验树内一等源码，配合 SER8 `ccache` 缩短迭代周期。

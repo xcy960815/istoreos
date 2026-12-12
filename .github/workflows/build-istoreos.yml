@@ -100,6 +100,7 @@ jobs:
           pairs = [
               ('package/diy/luci-app-ota/luasrc/view/admin_system', 'package/diy/luci-app-ota/po/zh-cn/ota.po'),
               ('package/diy/luci-app-gowebdav/luasrc/view/gowebdav', 'package/diy/luci-app-gowebdav/po/zh-cn/gowebdav.po'),
+              ('package/diy/luci-app-vlmcsd/luasrc/view/vlmcsd', 'package/diy/luci-app-vlmcsd/po/zh-cn/vlmcsd.zh-cn.po'),
           ]
           for htm in sorted(Path('package/diy').rglob('*.htm')):
               s = htm.read_text(encoding='utf-8')
@@ -149,7 +150,12 @@ jobs:
                    package/diy/luci-theme-argon/htdocs/luci-static/argon/js/modern.js \
                    package/diy/luci-app-tailscale/htdocs/luci-static/resources/view/tailscale/setting.js \
                    package/diy/luci-app-quickstart/htdocs/luci-static/quickstart/index.js \
-                   package/diy/luci-app-istoreos-health/htdocs/luci-static/resources/view/istoreos-health/main.js; do
+                   package/diy/luci-app-istoreos-health/htdocs/luci-static/resources/view/istoreos-health/main.js \
+                   package/diy/luci-app-openlist/htdocs/luci-static/resources/view/openlist/config.js \
+                   package/diy/luci-app-openlist/htdocs/luci-static/resources/view/openlist/log.js \
+                   package/diy/luci-app-ddns-go/htdocs/luci-static/resources/view/ddns-go/config.js \
+                   package/diy/luci-app-ddns-go/htdocs/luci-static/resources/view/ddns-go/ddns-go.js \
+                   package/diy/luci-app-ddns-go/htdocs/luci-static/resources/view/ddns-go/log.js; do
             node --check "$f"
             echo "$f syntax OK"
           done
@@ -211,7 +217,7 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
-      - name: Prepare build tree (vlmcsd fix, UI patches, JS syntax gate)
+      - name: Prepare build tree (UI patches, JS syntax gate)
         run: bash .github/scripts/prepare-tree.sh
 
       - name: Apply custom config
@@ -375,6 +381,7 @@ jobs:
           sparse-checkout: |
             package/diy/openlist
             package/diy/tailscale
+            package/diy/ddns-go
 
       - name: Download image artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -419,14 +426,16 @@ jobs:
           shopt -s nullglob
           PIN_OPENLIST_VERSION=$(sed -n 's/^PKG_VERSION:=//p' package/diy/openlist/Makefile)
           PIN_TAILSCALE_VERSION=$(sed -n 's/^PKG_VERSION:=//p' package/diy/tailscale/Makefile)
-          [ -n "$PIN_OPENLIST_VERSION" ] && [ -n "$PIN_TAILSCALE_VERSION" ] || {
-            echo "::error::无法从 package/diy/{openlist,tailscale}/Makefile 读取期望版本号"
+          PIN_DDNSGO_VERSION=$(sed -n 's/^PKG_VERSION:=//p' package/diy/ddns-go/Makefile)
+          [ -n "$PIN_OPENLIST_VERSION" ] && [ -n "$PIN_TAILSCALE_VERSION" ] && [ -n "$PIN_DDNSGO_VERSION" ] || {
+            echo "::error::无法从 package/diy/{openlist,tailscale,ddns-go}/Makefile 读取期望版本号"
             exit 1
           }
           missing=0
           for m in bin/targets/x86/64/*.manifest; do
             echo "manifest: $m"
             for p in tailscale luci-app-tailscale ddns-go luci-app-ddns-go \
+                     vlmcsd luci-app-vlmcsd \
                      luci-app-ota luci-i18n-ota-zh-cn istoreos-ops \
                      luci-app-istoreos-health luci-app-quickstart \
                      luci-theme-argon openlist luci-app-openlist \
@@ -454,6 +463,10 @@ jobs:
             fi
             if ! grep -qF "tailscale - ${PIN_TAILSCALE_VERSION}-" "$m"; then
               echo "::error::manifest 中 tailscale 不是预期的 ${PIN_TAILSCALE_VERSION}（package/diy/tailscale 未覆盖 feeds）"
+              missing=1
+            fi
+            if ! grep -qF "ddns-go - ${PIN_DDNSGO_VERSION}-" "$m"; then
+              echo "::error::manifest 中 ddns-go 不是预期的 ${PIN_DDNSGO_VERSION}（package/diy/ddns-go 未覆盖 feeds）"
               missing=1
             fi
             grep -E '^(tailscale|openlist|ddns-go|fastnet|linkease-app-entry|luci-app-ota|istoreos-ops|luci-app-quickstart) ' "$m" || true

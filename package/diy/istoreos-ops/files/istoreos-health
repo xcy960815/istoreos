@@ -259,12 +259,43 @@ check_quickstart_traffic() {
 	fi
 }
 
+# ---- overlay/upper shadowing /rom after OTA: stale or downgraded packages ----
+check_overlay_shadow() {
+	[ -d /overlay/upper/usr/lib/opkg/info ] || return
+	[ -d /rom/usr/lib/opkg/info ] || return
+
+	local stale="" f pkg base ov_ver rom_ver
+	for f in /overlay/upper/usr/lib/opkg/info/*.control; do
+		[ -f "$f" ] || continue
+		pkg=$(basename "$f" .control)
+		if [ "${pkg#app-meta-}" != "$pkg" ]; then
+			base=${pkg#app-meta-}
+			if [ -f "/rom/usr/lib/opkg/info/$base.control" ] || [ -f "/rom/usr/lib/opkg/info/luci-app-$base.control" ]; then
+				stale="$stale $pkg(app-meta)"
+			fi
+		elif [ -f "/rom/usr/lib/opkg/info/$pkg.control" ]; then
+			ov_ver=$(awk -F': ' '/^Version:/{print $2; exit}' "$f")
+			rom_ver=$(awk -F': ' '/^Version:/{print $2; exit}' "/rom/usr/lib/opkg/info/$pkg.control")
+			if [ -n "$ov_ver" ] && [ -n "$rom_ver" ] && opkg compare-versions "$ov_ver" lt "$rom_ver"; then
+				stale="$stale $pkg($ov_ver<$rom_ver)"
+			fi
+		fi
+	done
+
+	if [ -n "$stale" ]; then
+		warn "stale overlay shadows /rom:$stale"
+	else
+		ok "no stale overlay packages shadowing /rom"
+	fi
+}
+
 check_tailscale
 check_fw4
 check_durable
 check_dns_poison
 check_openlist
 check_quickstart_traffic
+check_overlay_shadow
 
 line "----"
 RC=0

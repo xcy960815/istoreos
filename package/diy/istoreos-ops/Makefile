@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=istoreos-ops
 PKG_VERSION:=1.2.0
-PKG_RELEASE:=2
+PKG_RELEASE:=3
 PKG_LICENSE:=Apache-2.0
 PKG_MAINTAINER:=xcy960815 <xcy960815@users.noreply.github.com>
 
@@ -17,7 +17,7 @@ define Package/istoreos-ops
 endef
 
 define Package/istoreos-ops/description
-  Curated config backup before OTA flash, health checks (Tailscale/fw4/durable/DNS/OpenList/quickstart-trafficd),
+  Curated config backup before OTA flash, health checks (Tailscale/fw4/durable/DNS/OpenList/quickstart-trafficd/overlay shadow),
   and optional Telegram notify (Bot API via curl).
 endef
 
