@@ -9,7 +9,9 @@
 	--ui-accent: #006be6;
 	--ui-accent-soft: color-mix(in srgb, var(--ui-accent) 16%, transparent);
 	--ui-ok: #059669; --ui-warn: #d97706; --ui-danger: #e11d48;
-	--ui-border: #e5e8ec; --ui-muted: #6b7280; --ui-text: #14161a; --ui-card: #fff; --ui-soft: #f4f6f9;
+	--ui-border: #e5e8ec; --ui-muted: #5b6472; --ui-text: #14161a; --ui-card: #fff; --ui-soft: #f4f6f9;
+	/* Filled control surface (inputs, secondary buttons): lifted off the card in dark mode. */
+	--ui-input-bg: #fff;
 	--ui-ring: color-mix(in srgb, var(--ui-accent) 18%, transparent);
 	--ui-shadow: 0 1px 2px rgba(20, 22, 26, .05), 0 4px 14px rgba(20, 22, 26, .05);
 	--vb-canvas: #f4f6f9;
@@ -31,6 +33,7 @@
 :root[data-vb-dark="1"] {
 	--ui-accent-soft: color-mix(in srgb, var(--ui-accent) 32%, transparent);
 	--ui-border: #2a2e36; --ui-muted: #8b93a1; --ui-text: #e6e8eb; --ui-card: #1c1f26; --ui-soft: #23272f;
+	--ui-input-bg: #23272f;
 	--ui-ring: color-mix(in srgb, var(--ui-accent) 35%, transparent);
 	--ui-shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 4px 14px rgba(0, 0, 0, .3);
 	--vb-canvas: #14161a;
@@ -95,15 +98,21 @@ body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data
 /* 3. Standard CBI sections as clean cards */
 body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) :is(.cbi-section, fieldset.cbi-section) {
 	background: var(--ui-card); border: 1px solid var(--ui-border); border-radius: 10px; box-shadow: var(--ui-shadow);
-	padding: 18px 20px; margin: 0 0 14px; width: 100%; box-sizing: border-box;
+	padding: 18px 22px; margin: 0 0 14px; width: 100%; box-sizing: border-box;
 }
-body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) :is(.cbi-section > h3, fieldset.cbi-section > legend, .cbi-section-title) {
-	margin: 0 0 12px; padding: 0; background: transparent; background-color: transparent; box-shadow: none; border: 0; border-radius: 0; letter-spacing: 0;
-	font-size: 15px; font-weight: 600; line-height: 1.3; color: var(--ui-text);
+/* Single-row status strips sit directly on the canvas edge: keep them compact. */
+body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) :is(.cbi-section:has(> .cbi-section-node > .cbi-value:only-child), .cbi-section:has(> .cbi-value:only-child)) { padding: 12px 20px; }
+/* :first-child arms keep this at (0,2,2), above cascade/dark `.cbi-section>h3:first-child` (0,2,1). */
+body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) :is(.cbi-section > h3:first-child, .cbi-section > h3, fieldset.cbi-section > legend:first-child, fieldset.cbi-section > legend, .cbi-section > .cbi-section-title) {
+	width: auto; margin: 0 0 14px; padding: 0 0 12px; background: transparent; background-color: transparent; box-shadow: none; border: 0; border-bottom: 1px solid var(--ui-border); border-radius: 0; letter-spacing: 0;
+	font-size: 14.5px; font-weight: 600; line-height: 1.3; color: var(--ui-text);
 }
-body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) .cbi-section-descr {
+body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) :is(.cbi-section > h3:first-child, .cbi-section > h3, fieldset.cbi-section > legend:first-child, fieldset.cbi-section > legend, .cbi-section > .cbi-section-title):empty { display: none; }
+/* :not(:empty) arm matches cascade's `.cbi-section-descr:not(:empty)` padding. */
+body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) :is(.cbi-section-descr, .cbi-section-descr:not(:empty)) {
 	margin: 0 0 12px; padding: 0; font-size: 13px; line-height: 1.6; color: var(--ui-muted);
 }
+body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) :is(h3, legend) + :is(.cbi-section-descr, .cbi-section-descr:not(:empty)) { margin: -4px 0 12px; }
 body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) :is(.cbi-section-node, .cbi-section-node:nth-of-type(2n)) {
 	padding: 0; background: transparent; background-color: transparent;
 }
@@ -160,7 +169,7 @@ body #tabmenu ul.tabs > li.active > a { color: var(--ui-accent); font-weight: 60
 /* 5. Form rows & inputs */
 body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) .cbi-value,
 body[data-page="admin-network-dhcp"] .cbi-value {
-	display: flex; align-items: flex-start; gap: 16px; flex-wrap: wrap; padding: 12px 0; margin: 0; line-height: 1.5;
+	display: flex; align-items: flex-start; gap: 16px; flex-wrap: wrap; padding: 10px 0; margin: 0; line-height: 1.5;
 	border-top: 1px solid var(--ui-border); border-bottom: 0;
 }
 body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) .cbi-value:first-child,
@@ -169,13 +178,15 @@ body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data
 	width: 180px; flex-shrink: 0; margin: 0; padding: 7px 0 0; font-size: 13px; font-weight: 600; color: var(--ui-text); text-align: left;
 }
 body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) .cbi-value-field { flex: 1; min-width: 240px; text-align: left; }
-body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) .cbi-value-description { margin: 6px 0 0; font-size: 12px; line-height: 1.6; color: var(--ui-muted); }
+body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) .cbi-value-description { margin: 4px 0 0; font-size: 12px; line-height: 1.6; color: var(--ui-muted); }
 
 /* 5b. Toggle switches: pref drawer checkboxes + CBI checkboxes via appearance:none.
  * Knob is drawn with a radial-gradient background because ::before/::after
- * do not render on <input> elements. */
+ * do not render on <input> elements. 24.10 ui.Checkbox emits an unclassed
+ * <input> inside .cbi-checkbox (which owns the top offset); the hidden
+ * checkboxes inside .cbi-dropdown lists keep their native look. */
 input.vb-switch,
-body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) .cbi-input-checkbox {
+body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) :is(.cbi-input-checkbox, .cbi-checkbox > input[type="checkbox"]):not(:where(.cbi-dropdown *)) {
 	appearance: none; -webkit-appearance: none;
 	position: relative; top: 0; right: 0; box-sizing: border-box;
 	width: 36px !important; height: 20px !important; margin: 6px 0 0; padding: 0; flex: 0 0 auto;
@@ -187,32 +198,64 @@ body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data
 	transition: background-color .18s ease, background-position .18s ease;
 }
 input.vb-switch:checked,
-body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) .cbi-input-checkbox:checked {
+body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) :is(.cbi-input-checkbox, .cbi-checkbox > input[type="checkbox"]):not(:where(.cbi-dropdown *)):checked {
 	background-color: var(--ui-accent) !important;
 	background-image: radial-gradient(circle 8px at 10px 50%, #fff 97%, transparent) !important;
 	background-position: 16px 0 !important;
 	background-size: auto !important;
 }
 input.vb-switch:focus-visible,
-body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) .cbi-input-checkbox:focus-visible {
+body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) :is(.cbi-input-checkbox, .cbi-checkbox > input[type="checkbox"]):not(:where(.cbi-dropdown *)):focus-visible {
 	outline: 2px solid var(--ui-accent);
 }
 input.vb-switch:disabled,
-body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) .cbi-input-checkbox:disabled {
+body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) :is(.cbi-input-checkbox, .cbi-checkbox > input[type="checkbox"]):not(:where(.cbi-dropdown *)):disabled {
 	opacity: .5; cursor: not-allowed;
 }
+body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) .cbi-checkbox { display: inline-flex; align-items: center; margin: 4px 0 0; }
+body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) .cbi-checkbox > input[type="checkbox"] { margin: 0; }
 
-body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) .cbi-value-field :is(.cbi-input-text, .cbi-input-password, .cbi-input-select, select) {
-	width: 100%; max-width: 360px; box-sizing: border-box; padding: 8px 12px; border: 1px solid var(--ui-border); border-radius: 8px;
-	background: var(--ui-soft) !important; color: var(--ui-text); font-size: 13px; transition: border-color .15s ease, box-shadow .15s ease;
+/* 5c. Shadcn form controls: text, password, select and dropdown share one surface. */
+body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) .cbi-value-field :is(.cbi-input-text, .cbi-input-password, .cbi-input-select, select, .cbi-dropdown) {
+	width: 100%; max-width: 360px; min-width: 0; box-sizing: border-box;
+	height: 36px; min-height: 36px; padding: 0 12px; border: 1px solid var(--ui-border) !important; border-radius: 8px;
+	background: var(--ui-input-bg) !important; color: var(--ui-text) !important; font-size: 13px; box-shadow: 0 1px 2px rgba(20, 22, 26, .03);
+	transition: border-color .15s ease, box-shadow .15s ease;
 }
+body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) .cbi-value-field :is(select, .cbi-dropdown)[multiple] { height: auto; padding: 8px 10px; }
+body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) .cbi-value-field .cbi-dropdown { padding: 0 8px 0 10px !important; align-items: center; margin: 0 !important; }
+body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) .cbi-value-field .cbi-dropdown[open] > ul.dropdown {
+	background: var(--ui-card) !important; border: 1px solid var(--ui-border) !important; border-radius: 8px !important; box-shadow: var(--ui-shadow) !important;
+	padding: 4px; color: var(--ui-text) !important;
+}
+body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) .cbi-value-field .cbi-dropdown[open] > ul.dropdown > li {
+	border-bottom: 0 !important; border-radius: 6px; padding: 7px 10px !important; color: var(--ui-text) !important;
+}
+body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) .cbi-value-field .cbi-dropdown[open] > ul.dropdown > li:is([selected], .focus) {
+	background: var(--vb-side-active) !important; color: var(--ui-accent) !important;
+}
+/* Textareas: one surface everywhere; multi-line editors (rc.local, crontab, logs)
+ * keep full width, only fields next to a label are constrained. */
 body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) :is(.cbi-section textarea, .cbi-input-textarea) {
-	width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid var(--ui-border); border-radius: 10px;
-	background: var(--ui-soft); color: var(--ui-text); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.6;
+	width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--ui-border) !important; border-radius: 8px;
+	background: var(--ui-input-bg) !important; color: var(--ui-text); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.6;
 }
-body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) :is(.cbi-input-text, .cbi-input-password, .cbi-input-select, select, textarea):focus {
+body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) .cbi-value-field :is(textarea, .cbi-input-textarea) { max-width: 560px; min-height: 96px; }
+body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) :is(.cbi-input-text, .cbi-input-password, .cbi-input-select, select, .cbi-dropdown, textarea):focus {
 	border-color: var(--ui-accent) !important; outline: 0; box-shadow: 0 0 0 3px var(--ui-ring);
 }
+/* Joined input + reveal-button groups (password fields). */
+body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) .cbi-value-field .control-group { display: inline-flex; align-items: stretch; gap: 0; width: 100%; max-width: 360px; flex-wrap: nowrap; }
+body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) .cbi-value-field .control-group > input {
+	flex: 1 1 auto; min-width: 0; max-width: none; width: auto; height: 36px; margin: 0; border-radius: 8px 0 0 8px; border-right: 0 !important;
+}
+/* Untyped on purpose: LuCI flips the input to type="text" while the password is revealed.
+ * Outranks dark.css `.cbi-value input[type="password"] + .cbi-button-neutral` (#483d8b !important). */
+body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) .cbi-value-field .control-group > input + .cbi-button-neutral {
+	height: 36px; min-width: 38px; padding: 0 11px; margin: 0; border-radius: 0 8px 8px 0;
+	border: 1px solid var(--ui-border) !important; background: var(--ui-soft) !important; color: var(--ui-muted) !important; box-shadow: none !important;
+}
+body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) .cbi-value-field .control-group > input + .cbi-button-neutral:hover { color: var(--ui-text) !important; }
 /* 6. Tables (both native <table> and LuCI div.table) — minimal, no column rules */
 body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) :is(table.cbi-section-table, table.table) {
 	width: 100%; border-collapse: collapse; margin: 0 0 12px; background: transparent;
@@ -231,7 +274,10 @@ body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data
 	display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; margin-right: 4px;
 }
 
-/* 7. Page actions & standard buttons */
+/* 7. Page actions & in-page buttons: one Shadcn set — secondary by default,
+ * accent primary, soft danger; no Argon indigo or dark.css olive/orange.
+ * Package-manager controls, process-row actions, dropdowns and the shared
+ * .ui-linkbtn primitives keep their own styling. */
 body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) .cbi-page-actions {
 	display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 12px;
 	margin: 16px 0 0; padding: 0; border: 0; background: none; border-radius: 0; box-shadow: none;
@@ -239,24 +285,25 @@ body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data
 body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) .cbi-section .cbi-page-actions {
 	margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--ui-border);
 }
-body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) .cbi-page-actions :is(.cbi-button, .btn) {
-	min-width: 110px; height: 36px; padding: 0 18px; border-radius: 8px; font-size: 13px; font-weight: 600; margin: 0;
+body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) :is(.cbi-section, .cbi-map) :is(.cbi-button, .btn):not(:where(.cbi-dropdown, .proc-btn, #cbi-package-manager .pm-controls *, .ui-linkbtn)) {
+	height: 34px; padding: 0 14px; border-radius: 8px; font-size: 13px; font-weight: 500; box-shadow: none !important; text-transform: none;
 	cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all .15s ease;
+	background: var(--ui-input-bg) !important; border: 1px solid var(--ui-border) !important; color: var(--ui-text) !important;
 }
-body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) :is(.cbi-page-actions .cbi-button-apply, .cbi-page-actions .cbi-button-save, .cbi-button-add) {
-	background: var(--ui-accent) !important; border: 1px solid var(--ui-accent) !important; color: #fff !important; border-radius: 8px; box-shadow: 0 2px 6px var(--ui-accent-soft);
-}
-body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) :is(.cbi-page-actions .cbi-button-apply, .cbi-page-actions .cbi-button-save, .cbi-button-add):hover { filter: brightness(1.08); }
-body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) :is(.cbi-page-actions .cbi-button-reset, .cbi-button-remove, .cbi-button-negative) {
-	background: var(--ui-soft) !important; border: 1px solid var(--ui-border) !important; color: var(--ui-danger) !important; border-radius: 8px;
-}
-body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) :is(.cbi-button-remove, .cbi-button-negative):hover:not([disabled]) { border-color: var(--ui-danger) !important; }
-/* In-card action buttons (table rows etc.): secondary style, no legacy indigo block. */
-body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) .cbi-section :is(.cbi-button-action, .btn.cbi-button-action) {
-	background: var(--ui-soft) !important; border: 1px solid var(--ui-border) !important; color: var(--ui-text) !important; border-radius: 6px;
-}
-body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) .cbi-section :is(.cbi-button-action, .btn.cbi-button-action):hover:not([disabled]) {
+body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) :is(.cbi-section, .cbi-map) :is(.cbi-button, .btn):not(:where(.cbi-dropdown, .proc-btn, #cbi-package-manager .pm-controls *, .ui-linkbtn, .cbi-button-apply, .cbi-button-save, .cbi-button-add, .cbi-button-positive, .cbi-button-reset, .cbi-button-remove, .cbi-button-negative)):hover:not([disabled]) {
 	border-color: var(--ui-accent) !important; color: var(--ui-accent) !important;
+}
+body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) :is(.cbi-section, .cbi-map) :is(.cbi-button-apply, .cbi-button-save, .cbi-button-add, .cbi-button-positive) {
+	background: var(--ui-accent) !important; border: 1px solid var(--ui-accent) !important; color: #fff !important;
+}
+body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) :is(.cbi-section, .cbi-map) :is(.cbi-button-apply, .cbi-button-save, .cbi-button-add, .cbi-button-positive):hover:not([disabled]) { filter: brightness(1.08); }
+body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) :is(.cbi-section, .cbi-map) :is(.cbi-button-reset, .cbi-button-remove, .cbi-button-negative) {
+	background: var(--ui-soft) !important; border: 1px solid var(--ui-border) !important; color: var(--ui-danger) !important;
+}
+body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) :is(.cbi-section, .cbi-map) :is(.cbi-button-reset, .cbi-button-remove, .cbi-button-negative):hover:not([disabled]) { border-color: var(--ui-danger) !important; }
+/* Page-action buttons are the page's main CTA row: slightly larger. */
+body:where(:not(.node-main-login):not([data-page^="admin-quickstart"]):not([data-page^="admin-network_guide"]):not([data-page^="admin-network-interfaceconfig"]):not([data-page^="admin-services-openclash"]):not([data-page^="admin-store"])) .cbi-page-actions :is(.cbi-button, .btn) {
+	min-width: 104px; height: 36px; padding: 0 18px; font-weight: 600; margin: 0;
 }
 /* 8. Workbench shell: canvas, sidebar, top bar, tabs, overlays.
  * Applies to every logged-in page including the independent layouts. */
@@ -438,14 +485,16 @@ body header.vb-header::after { content: none; }
 	background: var(--ui-card); color: var(--ui-muted);
 	font-family: inherit; font-size: 11px; font-weight: 500; line-height: 1;
 }
-body .vb-header .status span {
-	display: inline-block; margin: 0 2px; padding: 3px 9px;
-	border-radius: 999px; box-shadow: none; text-shadow: none;
-	font-size: 11px; font-weight: 600; white-space: nowrap; text-transform: uppercase;
-	background: var(--ui-soft); color: var(--ui-muted);
+/* Quiet status pill (poll indicator) instead of Argon's solid green block. */
+#indicators > span {
+	display: inline-flex; align-items: center; gap: 6px;
+	height: 24px; padding: 0 9px; margin: 0;
+	border-radius: 999px; font-size: 11.5px; font-weight: 500; white-space: nowrap; text-transform: none;
+	background: var(--ui-soft) !important; border: 1px solid var(--ui-border) !important; color: var(--ui-muted) !important;
+	box-shadow: none !important; text-shadow: none;
 }
-body .vb-header .status span[data-style="active"] { background: var(--ui-soft); color: var(--ui-ok); }
-body .vb-header .status span[data-style="inactive"] { background: var(--ui-soft); color: var(--ui-muted); }
+#indicators > span::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ui-muted); }
+#indicators > span[data-style="active"]::before { background: var(--ui-ok); }
 .vb-breadcrumb {
 	display: flex; align-items: center; gap: 8px;
 	min-width: 0; overflow: hidden; white-space: nowrap;
@@ -695,11 +744,11 @@ body #search_result .float-list .search-tips { padding: 10px 12px; text-align: c
 	body .vb-search-trigger .vb-search-text,
 	body .vb-search-trigger .vb-kbd { display: none; }
 	body .vb-user-name { display: none; }
-	body .vb-header .status span { display: none; }
+	body .vb-header .status { display: none; }
 }
 /* 9. Shared status card primitives (openlist / ddns-go / tailscale) */
 .ui-status-wrap, .ui-status-wrap .cbi-section { padding: 0; border: 0; background: none; box-shadow: none; margin: 0; }
-.ui-status-card { background: var(--ui-card); border: 1px solid var(--ui-border); border-radius: 12px; box-shadow: var(--ui-shadow); padding: 16px 20px; margin: 0 0 16px; }
+.ui-status-card { background: var(--ui-card); border: 1px solid var(--ui-border); border-radius: 10px; box-shadow: var(--ui-shadow); padding: 12px 20px; margin: 0 0 14px; }
 .ui-status-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .ui-status-label { font-size: 13px; color: var(--ui-muted); }
 .ui-status-value { margin: 0; min-height: 1.5em; display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13px; color: var(--ui-muted); }
@@ -709,7 +758,7 @@ body #search_result .float-list .search-tips { padding: 10px 12px; text-align: c
 .ui-pill-off .ui-dot, .ui-pill-wait .ui-dot { background: var(--ui-warn); box-shadow: 0 0 0 4px rgba(251, 99, 64, .12); }
 .ui-linkbtn { display: inline-flex; align-items: center; margin-left: 12px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--ui-accent); background: var(--ui-accent) !important; color: #fff !important; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer; }
 .ui-linkbtn:hover { filter: brightness(1.06); color: #fff !important; text-decoration: none; }
-.ui-linkbtn-secondary { border-color: var(--ui-border) !important; background: var(--ui-card) !important; color: var(--ui-text) !important; }
+.ui-linkbtn-secondary { border-color: var(--ui-border) !important; background: var(--ui-input-bg) !important; color: var(--ui-text) !important; }
 .ui-linkbtn-secondary:hover { background: var(--ui-border) !important; color: var(--ui-text) !important; filter: none; }
 
 /* 10. Unified log viewers (syslog, dmesg, tailscale/log, openlist/log, ddns-go/log) */
@@ -750,9 +799,6 @@ body[data-page="admin-system-flash"] .cbi-section-node .cbi-value:not([data-widg
 body[data-page="admin-system-admin-password"] .cbi-value { align-items: center; }
 body[data-page="admin-system-admin-password"] .cbi-value-title { width: 140px; padding-top: 0; }
 body[data-page="admin-system-admin-password"] .cbi-value-field { display: block !important; }
-body[data-page="admin-system-admin-password"] .control-group { display: inline-flex; align-items: stretch; gap: 0; width: 100%; max-width: 360px; flex-wrap: nowrap; }
-body[data-page="admin-system-admin-password"] .control-group input { flex: 1; min-width: 0; max-width: none; height: 38px; margin: 0; border-radius: 8px 0 0 8px; border-right: 0; }
-body[data-page="admin-system-admin-password"] .control-group .cbi-button-neutral { height: 38px; min-width: 40px; padding: 0 12px; margin: 0; border-radius: 0 8px 8px 0; border: 1px solid var(--ui-border); background: var(--ui-soft) !important; color: var(--ui-muted) !important; box-shadow: none; }
 body[data-page="admin-system-admin-password"] .cbi-value-description span { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; margin-left: 6px; line-height: 1.4; }
 body[data-page="admin-system-admin-password"] .cbi-value-description span[style*="green"] { background: rgba(45, 206, 137, .12) !important; color: var(--ui-ok) !important; border: 1px solid rgba(45, 206, 137, .25); }
 body[data-page="admin-system-admin-password"] .cbi-value-description span[style*="orange"] { background: rgba(251, 99, 64, .12) !important; color: var(--ui-warn) !important; border: 1px solid rgba(251, 99, 64, .25); }
@@ -925,5 +971,11 @@ body[data-page="admin-services-tailscale-setting"] #login_status_div .ts-login-b
 
 /* health check actions */
 #cbi-health .health-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 16px 0 0; }
-#cbi-health .health-out { display: block; margin: 16px 0 0; padding: 12px 14px; max-height: 24em; overflow: auto; border: 1px solid var(--ui-border); border-radius: 10px; background: var(--ui-soft); color: var(--ui-text); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+#cbi-health .health-out { display: block; margin: 16px 0 0; padding: 14px 16px; max-height: 24em; overflow: auto; border: 1px solid #1e293b; border-radius: 10px; background: #0f172a; color: #e2e8f0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
 #cbi-health .health-out:empty { display: none; }
+
+/* 12. QuickStart writes inline color:white on its two header links. It follows
+ * body[theme], which modern.js keeps in sync with the --ui-* tokens, so the
+ * tokens resolve correctly in both modes. Nothing else inside QuickStart. */
+body[data-page^="admin-quickstart"] :is(a[href*="istoreos.com"], .model_btn) { color: var(--ui-muted) !important; transition: color .15s ease; }
+body[data-page^="admin-quickstart"] :is(a[href*="istoreos.com"], .model_btn):hover { color: var(--ui-text) !important; }

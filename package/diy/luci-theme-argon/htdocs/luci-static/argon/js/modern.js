@@ -253,7 +253,10 @@
 
 	/* ---- multi-tabs (sessionStorage) ---- */
 
-	var TABS_KEY = 'vb_tabs_v1',
+	/* Sub-tab names too generic to identify a tab on their own. */
+	var GENERIC_TAB = /^(设置|基本设置|全局设置|基础设置|配置|日志|状态|概览|列表|Settings|Config|Logs|Status|Overview)$/;
+
+	var TABS_KEY = 'vb_tabs_v2',
 		MAX_TABS = 12,
 		tabs = [];
 
@@ -401,12 +404,18 @@
 	function initTabs() {
 		loadTabs();
 		ensureHomePinned();
-		var crumbs = crumbData();
-		var title = crumbs.length ? crumbs.map(function (c) { return c.t; }).join(' / ')
-			: (function () {
-				var parts = (document.title || '').split(' - ');
-				return parts.length >= 3 ? parts[parts.length - 2] : (parts[0] || curPath());
-			})();
+		/* Leaf crumb alone names the tab; a generic sub-tab name borrows its parent. */
+		var crumbs = crumbData(),
+			title;
+		if (crumbs.length) {
+			var leaf = crumbs[crumbs.length - 1].t,
+				parent = crumbs.length >= 3 ? crumbs[crumbs.length - 2].t : '';
+			title = GENERIC_TAB.test(leaf) && parent !== leaf ? parent + ' · ' + leaf : leaf;
+		}
+		else {
+			var parts = (document.title || '').split(' - ');
+			title = parts.length >= 3 ? parts[parts.length - 2] : (parts[0] || curPath());
+		}
 		openTab(curPath(), title);
 		saveTabs();
 		renderTabs();
@@ -714,7 +723,7 @@
 			reset.addEventListener('click', function () {
 				['vb_theme', 'vb_sidebar', 'vb_accent', 'vb_collapsed', 'vb_tabs', 'vb_crumb', 'vb_compact']
 					.forEach(function (k) { lsSet(k, null); });
-				try { sessionStorage.removeItem('vb_tabs_v1'); } catch (e) { /* ignore */ }
+				try { sessionStorage.removeItem(TABS_KEY); } catch (e) { /* ignore */ }
 				location.reload();
 			});
 		}
