@@ -25,7 +25,7 @@
 ### 构建流水线与仓库底座
 - 修改 `.github/workflows/`、SER8 Runner 配置、`package/diy/{openlist,tailscale}/Makefile` 预编译版本/SHA256，或 `feeds.conf.default`。
 - 大范围收编外部包进树、推翻重做某模块或重构 `prepare-tree.sh` 调度架构。
-- 清理 `target/linux/` 下非 `x86` 架构目录或批量删除 `package/diy/` 历史包。
+- 批量删除 `package/diy/` 历史包或引入新的目标架构。
 
 ### 生产机与 Git 提交流程
 - 对 J4125（`192.168.100.1`）执行任何远程命令、热传文件、改配置或 OTA 刷机。

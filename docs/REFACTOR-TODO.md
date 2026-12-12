@@ -7,9 +7,9 @@
 
 ## 一、当前总览（更新于 2026-12-12）
 
-- **当前基线**：主分支 `main` @ `7122f72ba6`（已完成 `TODO-1`～`TODO-6` 与阶段 6～10：**`r77` 4/4 全绿发布**，已落地方向 A 全收尾共 26 个 `package/diy/` 一等包 + 方向 B Argon 原生化 + 方向 C 第一步 `luci-app-istoreos-health` 原生 JS 视图 + 方向 D 第一步 4 条 feeds 锁死精确 commit SHA + `istoreos-health` overlay 遮蔽巡检 + 默认免 ISO 上传瘦身）
+- **当前基线**：主分支 `main` @ `16a550b447`（已完成 `TODO-1`～`TODO-6` 与阶段 6～10：**`r77` 4/4 全绿发布**，已落地方向 A 全收尾共 26 个 `package/diy/` 一等包 + 方向 B Argon 原生化 + 方向 C 第一步 `luci-app-istoreos-health` 原生 JS 视图 + 方向 D 第一步 4 条 feeds 锁死精确 commit SHA + `istoreos-health` overlay 遮蔽巡检 + 默认免 ISO 上传瘦身）；阶段 11（方向 D 第二步清理 `target/linux/` 非 `x86` 架构目录）工作区已落地待提交与 `defconfig`/SER8 编译验证
 - **最新已发布固件**：**`r77`**（run `48906929938`，提交 `7122f72ba6`，SER8 纯编译 56m 36s，4/4 全绿发布；EFI 镜像 **125.5 MiB**；manifest 534 包）；J4125 生产机当前运行 `r76`（已完成旧商店 `/overlay/upper` 清理、3 条旧防火墙规则清除及本机 Chrome 11 页全绿验收），待用户手动 OTA 升 `r77`
-- **本轮重构累计收益**：全局 `argon-modern/` 替代 19 个纯换皮脚本与假预览，`pin-app-hub.sh` 合并重复克隆，SER8 16 核自建构建机落地，`config-custom.seed` 由 608 行 / 534 `=y` 收敛至 **224 行 / 167 `=y`**（固件展开 610 → 549 包，净减 61 包）；阶段 7 再收编 15 个外部固定包为 `package/diy/` 一等包并退场 23 个构建期胶水文件；阶段 10 收编 DDNS-Go/vlmcsd/luci-app-openlist 共 5 包（`package/diy/` 现共 26 包）并退场全部构建期应用级补丁，`feeds.conf.default` 由 7 条裁为 4 条并以 `^<sha>` 锁死 commit
+- **本轮重构累计收益**：全局 `argon-modern/` 替代 19 个纯换皮脚本与假预览，`pin-app-hub.sh` 合并重复克隆，SER8 16 核自建构建机落地，`config-custom.seed` 由 608 行 / 534 `=y` 收敛至 **224 行 / 167 `=y`**（固件展开 610 → 549 包，净减 61 包）；阶段 7 再收编 15 个外部固定包为 `package/diy/` 一等包并退场 23 个构建期胶水文件；阶段 10 收编 DDNS-Go/vlmcsd/luci-app-openlist 共 5 包（`package/diy/` 现共 26 包）并退场全部构建期应用级补丁，`feeds.conf.default` 由 7 条裁为 4 条并以 `^<sha>` 锁死 commit；阶段 11 再清理 `target/linux/` 下 43 个非 `x86` 目录（6,253 文件 / 35.1 MiB）
 - **重构纪律**：优先减少重复代码量、去掉多余防御代码、不写不会出现情况的分支；改 UI 不动 `config-custom.seed`；长构建运行期间禁止推送 `.github/workflows/` 改动
 
 ---
@@ -159,6 +159,13 @@
   - **巡检加固**：`istoreos-ops` 升为 `1.2.0-r3`，`istoreos-health` 新增 `check_overlay_shadow` 告警（检测 OTA 后 `/overlay/upper` 残留旧商店 `app-meta-*` 包或版本低于 `/rom` 的包遮蔽固件）。
 - **验收**：**`r77`（run `48906929938`）4/4 全绿发布**（前置 `lint` 14s、`Compile` 56m36s、`Upload images` 42m08s、`verify` 8s、`publish` 16s；manifest 实证 534 包，含 `ddns-go 6.18.2-r1`、`luci-app-ddns-go 1.5.4-r20250601`、`vlmcsd 1113-r2`、`luci-app-vlmcsd 1.0-r6`、`luci-app-openlist 1.0-r1`、`openlist 4.2.10-r1`、`tailscale 1.104.1-r1`、`istoreos-ops 1.2.0-r3`、`luci-app-istoreos-health 2.0.0-r1`、`luci-theme-argon 2.2.12.4-r20260813`；EFI 镜像 **125.5 MiB**）；**J4125 实机待用户手动 OTA 升 `r77`**。
 
+### [x] 阶段 11：方向 D 第二步——清理 target/linux/ 下 43 个非 x86 架构目录
+- **Commit**：待提交（工作区已删除待 SER8 `defconfig` / 编译验证）
+- **改动内容**：
+  - 删除 `target/linux/` 下除 `x86`、`generic`、`Makefile` 外的全部 **43** 个非 `x86` 架构目录（净删 **6,253** 个文件 / **35.1 MiB**）。
+  - 同步更新 `AGENTS.md`、`.agents/core/decision-gates.md`、`.agents/core/project-overview.md` 与本台账。
+- **验收**：静态核查 `target/linux/Makefile`、`scripts/config/lexer.l`（通配 `GLOB_NOMATCH` 保护）与全树交叉引用均无 `x86` 构建期依赖；**`defconfig` 与 SER8 `r78` 实编译待验证**。
+
 ### [x] TODO-6（P3 · 低优先级细节整理，已结案）
 - [x] **脱离上游并切为 `main` 独立维护**：已移除上游远端与本地 `istoreos-24.10` 分支，主分支重命名为 `main`，同步更新 CI/文档并放开树内源码直接修改约束。
 - [x] **拍板 `apply-mounts.py`**：已在 `TODO-2`（§七十五）随 19 个纯换皮脚本一并退场。
@@ -173,5 +180,5 @@
 - **方向 A · 消灭构建期魔改**（已收尾，阶段 7 + 阶段 10 落地并通过 `r77`）：原 5 组外部固定包 15 包与 `ddns-go`/`luci-app-ddns-go`、`vlmcsd`/`luci-app-vlmcsd`、`luci-app-openlist` 已全部收编为 `package/diy/` 一等源码（共 26 包），`pin-*.sh`/`pins.env`/`lib-pin.sh` 胶水与 `ddnsgo-ui/`、`openlist-status/`、`vlmcsd-status/`、`patch-vlmcsd-status.sh` 应用级补丁全部退场，构建期仅剩 feeds/luci 核心页面交互增强脚本。
 - **方向 B · Argon 主题原生化**（第 1 步已完成）：`luci-theme-argon` 已收编为 `package/diy/luci-theme-argon/` 一等包并退场 `patch-argon-theme.sh`/`argon-modern/` 覆写脚本；后续可评估将 `modern.css` 并入 `cascade.css`/`dark.css` 及去掉运行时 DOM 包装。
 - **方向 C · `package/diy/` 洁癖审计与死包清场**（进行中，第一步已落地）：死包（`ntfs3-mount`、`ntfsprogs`）已清理；`luci-app-istoreos-health` 已重做为原生 JS 视图（去掉 `luci-compat` 依赖），`luci-app-ota` 因涉及刷机确认暂保留 Lua/htm，后续逐包精简自研包脚本。
-- **方向 D · Feeds 锁定与底座瘦身**（第一步已落地，阶段 10）：`feeds.conf.default` 由 7 条裁为 4 条（移除零使用的 `routing`/`telephony` 与已入树的 `ddnsgo`），保留 feed 均以 `^<sha>` 锁死精确 commit；后续评估清理 `target/linux/` 下非 `x86` 目录。
+- **方向 D · Feeds 锁定与底座瘦身**（已收尾，阶段 10 + 阶段 11 落地）：`feeds.conf.default` 由 7 条裁为 4 条（移除零使用的 `routing`/`telephony` 与已入树的 `ddnsgo`）并以 `^<sha>` 锁死精确 commit；`target/linux/` 已清理 43 个非 `x86` 架构目录（6,253 文件 / 35.1 MiB），仅留 `x86`、`generic` 与 `Makefile`（待 SER8 `defconfig` / 实编译验通）。
 - **方向 E · 统一门禁与极简构建链路**：方向 A 收尾后 `prepare-tree.sh` 仅剩 UI 补丁 + 去 Bootstrap + JS 门禁；随剩余 5 个交互增强脚本入树，可进一步退场该脚本，让静态门禁直接校验一等源码。
