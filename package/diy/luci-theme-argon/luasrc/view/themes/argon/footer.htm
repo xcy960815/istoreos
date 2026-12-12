@@ -7,13 +7,13 @@
 	Have a bug? Please create an issue here on GitHub!
 	https://github.com/jerrykuku/luci-theme-argon/issues
 
-	luci-theme-material: 
+	luci-theme-material:
 	Copyright 2015 Lutty Yang <lutty@wcan.in>
-	
-	Agron Theme
-	https://demos.creative-tim.com/argon-dashboard/index.html 
 
-	Licensed to the public under the Apache License 2.0 
+	Argon Theme
+	https://demos.creative-tim.com/argon-dashboard/index.html
+
+	Licensed to the public under the Apache License 2.0
 -%>
 
 <% local ver = require "luci.version" %>
@@ -28,18 +28,67 @@
 </footer>
 </div>
 </div>
+<div id="vb-cmd-modal" class="vb-cmd-modal">
+	<div class="vb-cmd-card" role="dialog" aria-label="<%:Search Menu%>">
+		<div class="vb-cmd-head">
+			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+			<input id="menu_search" type="text" placeholder="<%:Search Menu%>" autocomplete="off">
+			<kbd class="vb-kbd">ESC</kbd>
+		</div>
+		<div id="search_result" style="display: none;">
+			<ul class="float-list"></ul>
+		</div>
+		<div class="vb-cmd-foot">
+			<span><kbd class="vb-kbd">↑</kbd><kbd class="vb-kbd">↓</kbd> <%:Navigate%></span>
+			<span><kbd class="vb-kbd">Enter</kbd> <%:Open%></span>
+			<span><kbd class="vb-kbd">Esc</kbd> <%:Close%></span>
+		</div>
+	</div>
+</div>
+<div id="vb-pref-mask" class="vb-pref-mask"></div>
+<div id="vb-pref-drawer" class="vb-pref-drawer" role="dialog" aria-label="<%:Preferences%>">
+	<div class="vb-pref-head"><%:Preferences%></div>
+	<div class="vb-pref-body">
+		<div class="vb-pref-group">
+			<div class="vb-pref-label"><%:Theme Mode%></div>
+			<div class="vb-seg" id="vb-pref-theme">
+				<button type="button" data-vb-val="light"><%:Light%></button>
+				<button type="button" data-vb-val="dark"><%:Dark%></button>
+				<button type="button" data-vb-val="auto"><%:Follow System%></button>
+			</div>
+		</div>
+		<div class="vb-pref-group">
+			<div class="vb-pref-label"><%:Sidebar Style%></div>
+			<div class="vb-seg" id="vb-pref-sidebar">
+				<button type="button" data-vb-val="light"><%:Light Sidebar%></button>
+				<button type="button" data-vb-val="dark"><%:Dark Sidebar%></button>
+			</div>
+		</div>
+		<div class="vb-pref-group">
+			<div class="vb-pref-label"><%:Accent Color%></div>
+			<div class="vb-dots" id="vb-pref-accent">
+				<button type="button" class="vb-dot" data-vb-color="#006be6" style="--dot:#006be6" aria-label="Cobalt Blue"></button>
+				<button type="button" class="vb-dot" data-vb-color="#18181b" style="--dot:#18181b" aria-label="Shadcn Black"></button>
+				<button type="button" class="vb-dot" data-vb-color="#6d28d9" style="--dot:#6d28d9" aria-label="Aurora Purple"></button>
+				<button type="button" class="vb-dot" data-vb-color="#059669" style="--dot:#059669" aria-label="Emerald Green"></button>
+				<button type="button" class="vb-dot" data-vb-color="#e11d48" style="--dot:#e11d48" aria-label="Rose Red"></button>
+				<button type="button" class="vb-dot" data-vb-color="#d97706" style="--dot:#d97706" aria-label="Amber Orange"></button>
+			</div>
+		</div>
+		<div class="vb-pref-group vb-pref-switches">
+			<label class="vb-switch-row"><span><%:Show Tabs Bar%></span><input type="checkbox" id="vb-pref-tabs" class="vb-switch"></label>
+			<label class="vb-switch-row"><span><%:Show Breadcrumb%></span><input type="checkbox" id="vb-pref-crumb" class="vb-switch"></label>
+			<label class="vb-switch-row"><span><%:Compact Density%></span><input type="checkbox" id="vb-pref-compact" class="vb-switch"></label>
+		</div>
+	</div>
+	<div class="vb-pref-foot">
+		<button type="button" id="vb-pref-reset" class="vb-btn"><%:Reset Preferences%></button>
+	</div>
+</div>
+</div>
 <script>
 	// thanks for Jo-Philipp Wich <jow@openwrt.org>
 	var luciLocation = <%= luci.http.write_json(luci.dispatcher.context.path) %>;
-	var winHeight = $(window).height();
-	$(window).resize(function () {
-		var winWidth = $(window).width()
-		if(winWidth < 600){
-			var newHeight = $(this).height();
-			var keyboradHeight = newHeight - winHeight;
-			$(".ftc").css("bottom", keyboradHeight + 30);
-		}
-	})
 </script>
 <script type="text/javascript">L.require('menu-argon', undefined, '<%# PKG_VERSION %>')</script>
 </body>

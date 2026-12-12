@@ -276,7 +276,8 @@ check_overlay_shadow() {
 		elif [ -f "/rom/usr/lib/opkg/info/$pkg.control" ]; then
 			ov_ver=$(awk -F': ' '/^Version:/{print $2; exit}' "$f")
 			rom_ver=$(awk -F': ' '/^Version:/{print $2; exit}' "/rom/usr/lib/opkg/info/$pkg.control")
-			if [ -n "$ov_ver" ] && [ -n "$rom_ver" ] && opkg compare-versions "$ov_ver" lt "$rom_ver"; then
+			# OpenWrt opkg uses << rather than dpkg's lt
+			if [ -n "$ov_ver" ] && [ -n "$rom_ver" ] && opkg compare-versions "$ov_ver" "<<" "$rom_ver"; then
 				stale="$stale $pkg($ov_ver<$rom_ver)"
 			fi
 		fi

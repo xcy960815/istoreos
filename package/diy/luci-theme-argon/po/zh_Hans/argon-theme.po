@@ -9,3 +9,126 @@ msgstr "输入为空"
 
 msgid "Not Found"
 msgstr "未找到"
+
+msgid "Toggle Sidebar"
+msgstr "切换侧栏"
+
+msgid "Refresh"
+msgstr "刷新"
+
+msgid "Health Check"
+msgstr "健康巡检"
+
+msgid "Toggle Dark Mode"
+msgstr "切换深色模式"
+
+msgid "Fullscreen"
+msgstr "全屏"
+
+msgid "Preferences"
+msgstr "偏好设置"
+
+msgid "Tabs Actions"
+msgstr "标签页操作"
+
+msgid "Administrator"
+msgstr "管理员"
+
+msgid "System Settings"
+msgstr "系统设置"
+
+msgid "Admin Password"
+msgstr "管理密码"
+
+msgid "OTA Upgrade"
+msgstr "OTA 升级"
+
+msgid "Backup & Flash"
+msgstr "备份与刷机"
+
+msgid "Theme Settings"
+msgstr "主题设置"
+
+msgid "Reboot"
+msgstr "重启"
+
+msgid "Logout"
+msgstr "注销"
+
+msgid "Light"
+msgstr "浅色"
+
+msgid "Dark"
+msgstr "深色"
+
+msgid "Follow System"
+msgstr "跟随系统"
+
+msgid "Light Sidebar"
+msgstr "浅色侧栏"
+
+msgid "Dark Sidebar"
+msgstr "深色侧栏"
+
+msgid "Theme Mode"
+msgstr "主题模式"
+
+msgid "Sidebar Style"
+msgstr "侧栏风格"
+
+msgid "Accent Color"
+msgstr "强调色"
+
+msgid "Show Tabs Bar"
+msgstr "显示标签栏"
+
+msgid "Show Breadcrumb"
+msgstr "显示面包屑"
+
+msgid "Compact Density"
+msgstr "紧凑密度"
+
+msgid "Reset Preferences"
+msgstr "重置偏好设置"
+
+msgid "Refresh Current"
+msgstr "刷新当前"
+
+msgid "Close Current"
+msgstr "关闭当前"
+
+msgid "Close Others"
+msgstr "关闭其他"
+
+msgid "Close Left"
+msgstr "关闭左侧"
+
+msgid "Close Right"
+msgstr "关闭右侧"
+
+msgid "Close All"
+msgstr "关闭全部"
+
+msgid "Navigate"
+msgstr "选择"
+
+msgid "Open"
+msgstr "打开"
+
+msgid "Close"
+msgstr "关闭"
+
+msgid "No password set!"
+msgstr "未设置密码！"
+
+msgid "There is no password set on this router. Please configure a root password to protect the web interface."
+msgstr "本路由器尚未设置密码。请配置 root 密码以保护 Web 界面。"
+
+msgid "Go to password configuration..."
+msgstr "前往密码配置..."
+
+msgid "JavaScript required!"
+msgstr "需要 JavaScript！"
+
+msgid "You must enable JavaScript in your browser or LuCI will not work properly."
+msgstr "必须在浏览器中启用 JavaScript，否则 LuCI 无法正常工作。"

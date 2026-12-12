@@ -9,46 +9,56 @@
 
 ## 0. 前提与边界
 
+全站已登录页面共享 Vben Admin v5 风格工作台外壳（50px 顶栏 + 38px 多标签栏 + 224px/56px 侧栏 + ⌘K 命令面板 + 偏好抽屉），由 `luci-theme-argon` 的 `header.htm` / `footer.htm` / `menu-argon.js` / `modern.js` / `modern.css` 实现。**6 类独立布局页（quickstart / network_guide / network-interfaceconfig / openclash / store / login）只共享外壳，内容区样式完全不被全局覆写层触碰**。页面级换皮仍按本文件的组件规范执行。
+
 FastNet 状态卡与蓝色「打开 Web 界面」按钮见 `CUSTOM-TRIMMING.md` §六十；来源是商店包 `fastnet/status.htm`，通过第 ⑨ 条例外投递。保留 `self.running` 和 `self.url`，不加轮询、不改打开路径。§六十一已按用户新要求把 FastNet / GoWebDav 默认内置，两个 pin 直接打包皮肤，兼容投递层继续保留。页标题与说明包进 `.fastnet-head` 白卡，状态和操作合并为一行，窄屏自动折行。
 
 | 约束 | 说明 |
 |---|---|
 | 主题 | 只装 Argon（Bootstrap 已在构建期移除，见 CUSTOM-TRIMMING §二十四）。不要写依赖 Bootstrap 的类名 |
-| 依赖 | **不新增任何前端依赖**（Bootstrap / jQuery / Tailwind / 图标库都不要）。CSS 写在模板内的 `<style>` 里，JS 用原生 + LuCI 自带 `XHR` |
-| 改哪里 | 页面模板（`luasrc/view/...`）、自己的 diy 包、或 `.github/scripts/patch-*.sh`（改 feeds 里的主题副本）。**不要为了 UI 动 `config-custom.seed`** |
+| 依赖 | **不新增任何前端依赖**（Bootstrap / jQuery / Tailwind / 图标库都不要）。CSS 写在模板内的 `<style>` 里，JS 用原生 + LuCI 自带 `XHR`；工作台 SVG 图标全部内联，无字体图标 |
+| 双模式 | 浅/深色 + 可选深色侧栏一律由 `html[data-vb-*]` 数据属性驱动 CSS 变量（`--ui-*` / `--vb-*`），**禁止在任何组件里写死 `#fff` / `#333` 等表面色** |
+| 改哪里 | 页面模板（`luasrc/view/...`）、自己的 diy 包、或主题包 `modern.css` / `modern.js`。**不要为了 UI 动 `config-custom.seed`** |
 | 不动什么 | 后端行为、元素 id、状态机、请求路径。UI 改造是**换皮**，不是重写业务 |
-| 作用域 | 所有选择器都挂在页面根容器 `#cbi-<功能>` 下，禁止写裸标签选择器或全局类名改（会把别的页面弄花） |
+| 作用域 | 页面级选择器挂在页面根容器 `#cbi-<功能>` 下；全局覆写层统一排除 6 类独立布局页（`body:where(:not(...))` 前缀），禁止裸全局选择器 |
 
 ## 1. 设计令牌（design tokens）
 
-用 CSS 变量定义在页面根容器上，深色模式只覆盖变量，不重复写规则。
+全局令牌定义在 `modern.css` 的 `:root`，深色只覆盖 `html[data-vb-dark="1"]` 下的同名变量，页面级组件直接引用，不允许再自带一套色值：
 
 ```css
-#cbi-ota {
-	--ota-accent: #5e72e4;   /* 主色：Argon 默认 primary，动作按钮 */
-	--ota-accent-2: #825ee4; /* 主色渐变第二段：进度条 */
-	--ota-ok: #2dce89;       /* 成功：完成态、apply 按钮 */
-	--ota-warn: #fb6340;     /* 警示/新版本/取消 */
-	--ota-border: #e9ecef;
-	--ota-muted: #8898aa;    /* 次要文字 */
-	--ota-text: #32325d;     /* 正文标题 */
-	--ota-card: #fff;
-	--ota-soft: #f7f9fc;     /* 行底、代码块底 */
+:root {
+	--ui-accent: #006be6;    /* 主色：Vben 钴蓝，动作按钮 / 激活态 / 强调色（偏好抽屉可换 6 色） */
+	--ui-ok: #059669;        /* 成功 */
+	--ui-warn: #d97706;      /* 警示 */
+	--ui-danger: #e11d48;    /* 危险 */
+	--ui-border: #e5e8ec;
+	--ui-muted: #6b7280;     /* 次要文字 */
+	--ui-text: #14161a;      /* 正文标题（Shadcn 墨黑） */
+	--ui-card: #fff;
+	--ui-soft: #f4f6f9;      /* 行底 / 输入框底 / hover 底 */
+	--vb-canvas: #f4f6f9;    /* 内容画布底 */
+	--vb-side-w: 224px;      /* 侧栏宽（data-vb-collapsed=1 时 56px） */
+	--vb-header-h: 50px;     /* 顶栏高 */
+	--vb-tabs-h: 38px;       /* 多标签栏高 */
 }
 ```
 
 | 元素 | 规格 |
 |---|---|
-| 卡片 | 圆角 `12px`、`1px solid var(--ota-border)`、`box-shadow: 0 2px 12px rgba(50,50,93,.06)`、内边距 `20px 22px`、卡片间距 `16px` |
-| 标题 | `18px / 600`，行高 1.3，颜色 `--ota-text` |
-| 说明文字 | `13px`，行高 1.6，颜色 `--ota-muted` |
-| 次要注释/步骤 | `12px`，`--ota-muted` |
-| 按钮 | 内边距 `8px 18px`、圆角 `8px`、`14px`，最小宽 `132px`（避免按钮宽度随文字跳动） |
-| 状态点 | `10px` 圆点 + `0 0 0 4px` 同色 12% 透明光环 |
-| 进度条 | 高 `10px`、`999px` 圆角、`linear-gradient(90deg, accent, accent-2)` |
-| 间距节奏 | 8 / 10 / 12 / 16 / 18 / 20 px，不要出现 13、17 这种随手值 |
+| 卡片 | 圆角 `10px`、`1px solid var(--ui-border)`、`box-shadow: var(--ui-shadow)`、内边距 `18px 20px`、卡片间距 `14px` |
+| 页头 `.ui-head` | **无框画布页头**：透明底无边框阴影，标题 `20px/600`，副标题 `13px` 灰字右对齐 |
+| 顶栏 | `50px`，sticky，`--vb-top-bg` 底 + 1px 底边；图标按钮 32×32、圆角 8px |
+| 多标签栏 | `38px`，sticky 紧贴顶栏；页签胶囊 26px 高、激活态主色底白字 |
+| 侧栏 | `224px`（折叠 56px 只留图标，hover 弹出 `.vb-flyout` 子菜单）；品牌区 50px 与顶栏齐平 |
+| 标题 | `20px / 600`，行高 1.3，颜色 `--ui-text` |
+| 说明文字 | `13px`，行高 1.6，颜色 `--ui-muted` |
+| 按钮 | 高 `36px`、内边距 `0 18px`、圆角 `8px`、`13px/600`，最小宽 `110px` |
+| 复选框 | `36×20px` 纯 CSS Toggle Switch（`appearance:none` + 径向渐变滑块），支持 `:checked` / `:disabled` / `:focus-visible` |
+| 表格 | 极简无竖线：表头透明底 + 灰字，行 hover `--ui-soft`，无斑马纹 |
+| 间距节奏 | 6 / 8 / 10 / 12 / 14 / 16 / 18 / 20 px，`data-vb-compact=1` 时整体降档 |
 
-颜色只从上面的变量取，不要在组件里写死 `#fff` / `#333`——否则深色模式必翻车。
+用户偏好全部落在 `localStorage`（`vb_theme` / `vb_sidebar` / `vb_accent` / `vb_collapsed` / `vb_tabs` / `vb_crumb` / `vb_compact`），由 `header.htm` 内联预加载脚本在首帧前写入 `html[data-vb-*]` 与 `--ui-accent`，无闪烁；多标签页序列存 `sessionStorage` 的 `vb_tabs_v1`。
 
 ## 2. 页面骨架
 
@@ -60,10 +70,10 @@ FastNet 状态卡与蓝色「打开 Web 界面」按钮见 `CUSTOM-TRIMMING.md` 
 -%>
 <div class="cbi-map" id="cbi-xxx">
 	<style>
-	#cbi-xxx { /* 令牌 */ }
+	#cbi-xxx { /* 页面专属令牌（如需） */ }
 	/* Argon 的 .cbi-section 自带白卡片，套在里面会“卡中卡”，先压平 */
 	#cbi-xxx.cbi-section, #cbi-xxx .cbi-section { padding:0; border:0; background:none; box-shadow:none; margin:0; }
-	/* 深色模式只覆盖变量 */
+	/* 页面级深色适配只覆盖页面变量（全局双模式已由 html[data-vb-dark] 驱动） */
 	body[theme="dark"] #cbi-xxx { /* ... */ }
 	@media (prefers-color-scheme: dark) { body[theme="normal"] #cbi-xxx { /* 同上 */ } }
 	</style>
@@ -134,13 +144,13 @@ CSS 里**唯一允许 `!important` 的地方**就是这套显隐：
 
 ## 5. 深色模式
 
-Argon 的 `header.htm` 会在 `<body theme="light|dark|normal">` 上输出模式，且 dark 只在 `dark` 或 `normal + prefers-color-scheme: dark` 时加载 `dark.css`。
+Argon 的 `header.htm` 在 `<html data-server-mode="light|dark|normal">` 与 `<body theme=...>` 上输出服务端模式；`dark.css` 以 `id="vb-dark-css"` 常驻加载、由 JS 按 `media` 开关。客户端偏好（`vb_theme`）可覆盖服务端模式，最终结果同步到 `html[data-vb-dark="1"]`（全局令牌层）与 `<body theme>`（页面模板的 `body[theme="dark"]` 变量覆盖仍生效）。
 
 所以页面只需两段变量覆盖（写法见 §2），并且：
 
 - 组件里**不要**出现 `background:#fff` / `color:#333` 这类硬编码；
 - 半透明底色用 `rgba(色, .08)` 这种，深浅底都成立；
-- 改完用 §7 的方法生成 `-dark.html` 预览对照，别只测浅色。
+- 工作台外壳（顶栏/侧栏/标签栏/弹层）一律引用 `--ui-*` / `--vb-*` 令牌，深浅色自动成立。
 
 本机（J4125）Argon 当前 `argon.@global[0].mode='light'`，深色模式属于**顺便支持**，不能成为回归理由。
 
