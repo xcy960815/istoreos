@@ -1,5 +1,5 @@
 local http = require "luci.http"
-local string = require "string"
+local fs = require "nixio.fs"
 
 module("luci.controller.quickstart", package.seeall)
 
@@ -16,7 +16,7 @@ function index()
             entry({"admin", "quickwifi"}, call("quickwifi_index"), "无线", 3)
             entry({"admin", "quickwifi", "pages"}, call("quickstart_index", {index={"admin", "quickwifi", "pages"}})).leaf = true
         end
-        if nixio.fs.access("/usr/lib/lua/luci/view/quickstart/main_dev.htm") then
+        if fs.access("/usr/lib/lua/luci/view/quickstart/main_dev.htm") then
             entry({"admin", "quickstart_dev"}, call("quickstart_dev", {index={"admin", "quickstart_dev"}})).leaf = true
         end
 
@@ -24,35 +24,17 @@ function index()
         entry({"admin", "nas", "quickstart", "auto_setup"}, post("auto_setup"))
         entry({"admin", "nas", "quickstart", "setup_result"}, call("setup_result"))
     end
-    if not nixio.fs.access("/usr/share/luci/menu.d/luci-app-dockerman.json") then
+    if not fs.access("/usr/share/luci/menu.d/luci-app-dockerman.json") then
         entry({"admin", "services", "dockerman"}, call("redirect_dockerman")).leaf = true
     end
 end
 
 function networkguide_index()
-    luci.http.redirect(luci.dispatcher.build_url("admin", "network_guide", "pages", "network"))
+    http.redirect(luci.dispatcher.build_url("admin", "network_guide", "pages", "network"))
 end
 
 function quickwifi_index()
-    luci.http.redirect(luci.dispatcher.build_url("admin", "quickwifi", "pages", "quickwifi"))
-end
-
-function redirect_fallback()
-    -- istoreos: never send 首页 to 状态→概况; try start daemon then render home
-    if luci.sys.call("pgrep quickstart >/dev/null") ~= 0 then
-        luci.sys.call("/etc/init.d/quickstart start >/dev/null 2>&1")
-    end
-    luci.template.render("quickstart/home", {})
-end
-
-local function starts_with(str, start)
-    return string.sub(str, 1, #start) == start
-end
-
-local function replace_first(str, pattern, replacement)
-    -- The third argument (1) limits the replacement to the first match
-    local result = str:gsub(pattern, replacement, 1)
-    return result
+    http.redirect(luci.dispatcher.build_url("admin", "quickwifi", "pages", "quickwifi"))
 end
 
 function redirect_dockerman(path, ...)
@@ -60,7 +42,7 @@ function redirect_dockerman(path, ...)
     if path ~= nil then
         newargs = {path == "configuration" and "config" or path, ...}
     end
-    luci.http.redirect(luci.dispatcher.build_url("admin", "docker", unpack(newargs)))
+    http.redirect(luci.dispatcher.build_url("admin", "docker", unpack(newargs)))
 end
 
 local function vue_lang()
@@ -81,34 +63,17 @@ function quickstart_dev(param)
 end
 
 function auto_setup()
-    local os   = require "os"
-    local fs   = require "nixio.fs"
-    local rshift  = nixio.bit.rshift
-
-    -- json style
-    -- local jsonc = require "luci.jsonc"
-    -- local json_parse = jsonc.parse
-    -- local req = json_parse(luci.http.content())
-    -- local pkgs = ""
-    -- for k, v in pairs(req.packages) do
-    --     pkgs = pkgs .. " " .. luci.util.shellquote(v)
-    -- end
-    
-    -- form style
-    local packages = luci.http.formvalue("packages")
+    local packages = http.formvalue("packages")
     local pkgs = ""
     if type(packages) == "table" then
         if #packages > 0 then
-            for k, v in pairs(packages) do
+            for _, v in pairs(packages) do
                 pkgs = pkgs .. " " .. luci.util.shellquote(v)
             end
         end
-    else
-        if packages ~= nil and packages ~= "" then
-            pkgs = luci.util.shellquote(packages)
-        end
+    elseif packages ~= nil and packages ~= "" then
+        pkgs = luci.util.shellquote(packages)
     end
-
 
     local ret
     if pkgs == "" then
@@ -130,82 +95,54 @@ function auto_setup()
         if r == 256 and e == "" then
             e = "os.execute exit code 1"
         end
-        r = rshift(r,8)
         ret = {
-            success = r,
+            success = nixio.bit.rshift(r, 8),
             scope = "taskd",
             error = e,
             detail = o,
         }
     end
-    luci.http.prepare_content("application/json")
-    luci.http.write_json(ret)
+    http.prepare_content("application/json")
+    http.write_json(ret)
 end
 
 function setup_result()
-    local fs   = require "nixio.fs"
-    local taskd = require "luci.model.tasks"
-    local packages = nil
-    local success = nil
-    local failed = nil
-    local status = taskd.status("auto_setup")
-    local ret = {
-    }
-    if status.running or status.exit_code ~= 404 then
-        local item
-        local po = fs.readfile("/var/log/auto_setup.input") or ""
-        for item in po:gmatch("[^\n]+") do
-            if packages then
-                packages[#packages+1] = item
-            else
-                packages = {item}
-            end
-        end
-        local so = fs.readfile("/var/log/auto_setup.success") or ""
-        for item in so:gmatch("[^\n]+") do
-            if success then
-                success[#success+1] = item
-            else
-                success = {item}
-            end
-        end
-        local fo = fs.readfile("/var/log/auto_setup.failed") or ""
-        for item in fo:gmatch("[^\n]+") do
-            if failed then
-                failed[#failed+1] = item
-            else
-                failed = {item}
-            end
-        end
-        ret.success = 0
-        ret.result = {
-            ongoing = status.running,
-            packages = packages,
-            success = success,
-            failed = failed,
-        }
-    else
-        ret.success = 404
-        ret.scope = "taskd"
-        ret.error = "task not found"
+    local status = require("luci.model.tasks").status("auto_setup")
+    http.prepare_content("application/json")
+    if not status.running and status.exit_code == 404 then
+        http.write_json({success = 404, scope = "taskd", error = "task not found"})
+        return
     end
-    luci.http.prepare_content("application/json")
-    luci.http.write_json(ret)
+
+    local function read_list(name)
+        local text = fs.readfile("/var/log/auto_setup." .. name) or ""
+        local items = {}
+        for item in text:gmatch("[^\n]+") do
+            items[#items + 1] = item
+        end
+        -- Keep absent and empty results out of the JSON response.
+        return #items > 0 and items or nil
+    end
+
+    http.write_json({
+        success = 0,
+        result = {
+            ongoing = status.running,
+            packages = read_list("input"),
+            success = read_list("success"),
+            failed = read_list("failed"),
+        },
+    })
 end
 
 function traffic_data()
-    local f = io.open("/var/run/quickstart-traffic.json", "r")
-    local body = f and f:read("*a") or nil
-    if f then f:close() end
-    local updated = body and tonumber(string.match(body, '"updated":(%d+)'))
+    local body = fs.readfile("/var/run/quickstart-traffic.json")
+    local updated = body and tonumber(body:match('"updated":(%d+)'))
     if not updated or math.abs(os.time() - updated) > 5 then
-        luci.http.status(503, "Service Unavailable")
-        luci.http.prepare_content("application/json")
-        luci.http.header("Cache-Control", "no-store")
-        luci.http.write('{"error":"collector not running"}\n')
-        return
+        http.status(503, "Service Unavailable")
+        body = '{"error":"collector not running"}\n'
     end
-    luci.http.prepare_content("application/json")
-    luci.http.header("Cache-Control", "no-store")
-    luci.http.write(body)
+    http.prepare_content("application/json")
+    http.header("Cache-Control", "no-store")
+    http.write(body)
 end

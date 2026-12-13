@@ -26,6 +26,15 @@
 	local boardinfo = util.ubus("system", "board")
 
 	local node = disp.context.dispatched
+	local page = table.concat(disp.context.requestpath, "-")
+	local skin = not (node and node.title == 'node-main-login')
+	for _, prefix in ipairs({ 'admin-quickstart', 'admin-network_guide',
+		'admin-network-interfaceconfig', 'admin-services-openclash', 'admin-store' }) do
+		if page:sub(1, #prefix) == prefix then
+			skin = false
+			break
+		end
+	end
 
 	local fs = require "nixio.fs"
 	local uci = require 'luci.model.uci'.cursor()
@@ -36,8 +45,9 @@
 	-- Custom settings
 	local mode = 'normal'
 	local bar_color = '#5e72e4'
-	local primary, dark_primary, blur_radius, blur_radius_dark, blur_opacity
-	if fs.access('/etc/config/argon') then
+	local primary, dark_primary, blur_radius, blur_radius_dark, blur_opacity, blur_opacity_dark
+	local configured = fs.access('/etc/config/argon')
+	if configured then
 		primary = uci:get_first('argon', 'global', 'primary')
 		dark_primary = uci:get_first('argon', 'global', 'dark_primary')
 		blur_radius = uci:get_first('argon', 'global', 'blur')
@@ -57,7 +67,7 @@
 <head>
     <meta charset="utf-8">
     <title>
-        <%=striptags( (boardinfo.hostname or "?") .. ( (node and node.title) and ' - ' .. translate(node.title) or '')) %>
+        <%=striptags( brand_name .. ( (node and node.title) and ' - ' .. translate(node.title) or '')) %>
         - LuCI</title>
     <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0" name="viewport" />
     <meta name="format-detection" content="telephone=no, email=no" />
@@ -69,8 +79,8 @@
     <meta name="browsermode" content="application">
     <meta name="msapplication-tap-highlight" content="no">
     <meta name="msapplication-TileColor" content="<%=bar_color%>">
-    <meta name="application-name" content="<%=striptags( (boardinfo.hostname or "?") ) %> - LuCI">
-    <meta name="apple-mobile-web-app-title" content="<%=striptags( (boardinfo.hostname or "?") ) %> - LuCI">
+    <meta name="application-name" content="<%=striptags( brand_name ) %> - LuCI">
+    <meta name="apple-mobile-web-app-title" content="<%=striptags( brand_name ) %> - LuCI">
     <link rel="apple-touch-icon" sizes="60x60" href="<%=media%>/icon/apple-icon-60x60.png">
     <link rel="apple-touch-icon" sizes="72x72" href="<%=media%>/icon/apple-icon-72x72.png">
     <link rel="apple-touch-icon" sizes="144x144" href="<%=media%>/icon/apple-icon-144x144.png">
@@ -83,9 +93,7 @@
     <meta name="theme-color" content="<%=bar_color%>">
     <script>
 	(function (d) {
-		var ls = null;
-		try { ls = window.localStorage; } catch (e) { ls = null; }
-		function get(k) { try { return ls ? ls.getItem(k) : null; } catch (e) { return null; } }
+		function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 		function flag(k, def) { var v = get(k); return v === '1' ? true : v === '0' ? false : def; }
 		var theme = get('vb_theme');
 		if (theme !== 'light' && theme !== 'dark' && theme !== 'auto') {
@@ -109,7 +117,7 @@
     <link rel="stylesheet" href="<%=media%>/css/dark.css" id="vb-dark-css" media="not all">
     <script>document.getElementById('vb-dark-css').media = document.documentElement.dataset.vbDark === '1' ? 'all' : 'not all';</script>
     <style title="text/css">
-        <% if fs.access('/etc/config/argon') then %>
+        <% if configured then %>
         :root {
             --primary: <%=primary%>;
             --dark-primary: <%=dark_primary%>;
@@ -120,7 +128,7 @@
         }
         <% end -%>
     </style>
-    <link rel="stylesheet" href="<%=media%>/css/modern.css?v=ada872d7">
+    <link rel="stylesheet" href="<%=media%>/css/modern.css?v=336f827f">
 	<link rel="shortcut icon" href="<%=media%>/favicon.ico">
 	<% if node and node.css then %>
 	<link rel="stylesheet" href="<%=resource%>/<%=node.css%>">
@@ -134,13 +142,13 @@
 	<script src="<%=url('admin/translations', luci.i18n.context.lang)%>?v=<%=ver.luciversion%>"></script>
 	<script src="<%=resource%>/cbi.js?v=<%=ver.luciversion%>"></script>
 	<script src="<%=media%>/js/jquery.min.js?v=3.5.1"></script>
-	<script defer src="<%=media%>/js/modern.js?v=2262ef9f"></script>
+	<script defer src="<%=media%>/js/modern.js?v=f4ca63a9"></script>
 </head>
 
 <body
 	theme="<%=mode%>"
-	class="lang_<%=luci.i18n.context.lang%> <% if node then %><%= striptags( node.title ) %><% end %> <% if luci.dispatcher.context.authsession then %>logged-in<% end %>"
-	data-page="<%= pcdata(table.concat(disp.context.requestpath, "-")) %>">
+	class="lang_<%=luci.i18n.context.lang%> <% if node then %><%= striptags( node.title ) %><% end %> <% if luci.dispatcher.context.authsession then %>logged-in<% end %><% if skin then %> ui-skin<% end %>"
+	data-page="<%= pcdata(page) %>">
 
 	<div class="main">
 		<div class="main-left" id="mainmenu" style="display:none">
@@ -249,7 +257,7 @@
 			<div class="darkMask"></div>
 			<div id="maincontent">
 				<div class="container">
-					<%- if luci.sys.process.info("uid") == 0 and luci.sys.user.getuser("root") and not luci.sys.user.getpasswd("root") then -%>
+					<%- if sys.process.info("uid") == 0 and sys.user.getuser("root") and not sys.user.getpasswd("root") then -%>
 					<div class="alert-message error">
 						<h4><%:No password set!%></h4>
 						<p><%:There is no password set on this router. Please configure a root password to protect the web interface.%>

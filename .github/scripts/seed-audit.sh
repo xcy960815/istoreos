@@ -34,8 +34,7 @@ comm -23 "$work/lost.txt" lost_hidden.txt > lost_dead.txt
 } | tee seed-audit.txt
 
 fail=0
-# dnsmasq 非 full 会与 dnsmasq-full 抢同一批文件（有保留包 select 了默认变体）；bootstrap 要先跑
-# drop-luci-theme-bootstrap.sh（§二十四/§三十一）；易有云只要经典版，不要 LinkEaseFull（§六十二）
+# dnsmasq-full 与 dnsmasq 冲突。主题只留 Argon，易有云只留经典版。
 for pkg in dnsmasq luci-theme-bootstrap luci-app-filetransfer \
            linkeasefull luci-app-linkeasefull luci-app-linkeasefull-embed; do
   if grep -qxF "CONFIG_PACKAGE_${pkg}=y" .config; then

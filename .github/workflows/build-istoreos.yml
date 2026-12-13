@@ -46,6 +46,7 @@ jobs:
           checked=0
           # 包括无 .sh 后缀的 OTA / 运维脚本和 rc.common 服务；只解析，不执行。
           while IFS= read -r -d '' file; do
+            [ -f "$file" ] || continue
             IFS= read -r shebang < "$file" || true
             case "$shebang" in
               '#!'*bash*) syntax=bash ;;
@@ -145,20 +146,7 @@ jobs:
           PY
 
       - name: Check in-tree LuCI JS syntax
-        run: |
-          for f in package/diy/luci-theme-argon/htdocs/luci-static/resources/menu-argon.js \
-                   package/diy/luci-theme-argon/htdocs/luci-static/argon/js/modern.js \
-                   package/diy/luci-app-tailscale/htdocs/luci-static/resources/view/tailscale/setting.js \
-                   package/diy/luci-app-quickstart/htdocs/luci-static/quickstart/index.js \
-                   package/diy/luci-app-istoreos-health/htdocs/luci-static/resources/view/istoreos-health/main.js \
-                   package/diy/luci-app-openlist/htdocs/luci-static/resources/view/openlist/config.js \
-                   package/diy/luci-app-openlist/htdocs/luci-static/resources/view/openlist/log.js \
-                   package/diy/luci-app-ddns-go/htdocs/luci-static/resources/view/ddns-go/config.js \
-                   package/diy/luci-app-ddns-go/htdocs/luci-static/resources/view/ddns-go/ddns-go.js \
-                   package/diy/luci-app-ddns-go/htdocs/luci-static/resources/view/ddns-go/log.js; do
-            node --check "$f"
-            echo "$f syntax OK"
-          done
+        run: bash .github/scripts/check-js.sh
 
   build:
     name: 构建固件

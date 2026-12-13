@@ -2,25 +2,9 @@
 (function () {
 	'use strict';
 
-	var EXCLUDED = [
-		'admin-quickstart',
-		'admin-network_guide',
-		'admin-network-interfaceconfig',
-		'admin-services-openclash',
-		'admin-store'
-	];
-
-	function isExcluded() {
-		var b = document.body;
-		if (!b || b.classList.contains('node-main-login'))
-			return true;
-		var page = b.getAttribute('data-page') || '';
-		for (var i = 0; i < EXCLUDED.length; i++) {
-			if (page.indexOf(EXCLUDED[i]) === 0)
-				return true;
-		}
-		return false;
-	}
+	// The template scopes both CSS and DOM changes. The workbench runs on all pages.
+	if (!document.body.classList.contains('ui-skin'))
+		return;
 
 	function findHost(main) {
 		var view = document.getElementById('view');
@@ -45,7 +29,7 @@
 	}
 
 	function wrapLooseBody(host, head) {
-		if (host.querySelector(':scope > .cbi-section, :scope > fieldset.cbi-section, :scope > .ui-body-card, :scope > #content_syslog, :scope > table.table'))
+		if (host.querySelector(':scope > .cbi-section, :scope > .ui-body-card, :scope > #content_syslog, :scope > table.table'))
 			return;
 		var nodes = [];
 		for (var el = head.nextElementSibling; el; el = el.nextElementSibling) {
@@ -64,14 +48,14 @@
 
 	function apply(main) {
 		if (main.querySelector('.ui-head, [class*="-head"]'))
-			return true;
+			return;
 		var host = findHost(main);
 		if (!host)
-			return false;
+			return;
 
 		var h2s = host.querySelectorAll(':scope > h2');
 		if (h2s.length !== 1)
-			return false;
+			return;
 		var h2 = h2s[0];
 
 		var descr = host.querySelector(':scope > .cbi-map-descr');
@@ -99,29 +83,15 @@
 		}
 
 		wrapLooseBody(host, head);
-		return true;
 	}
 
-	function init() {
-		if (isExcluded())
-			return;
-		var main = document.getElementById('maincontent');
-		if (!main)
-			return;
-		apply(main);
-		var view = document.getElementById('view');
-		if (!view || !window.MutationObserver)
-			return;
-		var mo = new MutationObserver(function () {
-			apply(main);
-		});
-		mo.observe(view, { childList: true });
-	}
-
-	if (document.readyState === 'loading')
-		document.addEventListener('DOMContentLoaded', init);
-	else
-		init();
+	var main = document.getElementById('maincontent');
+	if (!main)
+		return;
+	apply(main);
+	var view = document.getElementById('view');
+	if (view && window.MutationObserver)
+		new MutationObserver(function () { apply(main); }).observe(view, { childList: true });
 })();
 
 /* Workbench shell: top bar, breadcrumb, multi-tabs, command palette,
@@ -135,10 +105,6 @@
 
 	if (!body || body.classList.contains('node-main-login'))
 		return;
-
-	function lsGet(k) {
-		try { return localStorage.getItem(k); } catch (e) { return null; }
-	}
 
 	function lsSet(k, v) {
 		try {
@@ -155,8 +121,7 @@
 
 	function resolveDark() {
 		var t = html.dataset.vbTheme || 'auto';
-		return t === 'dark' ? true : t === 'light' ? false :
-			(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+		return t === 'dark' || (t === 'auto' && mql && mql.matches);
 	}
 
 	function applyDark() {
@@ -168,7 +133,7 @@
 		body.setAttribute('theme', dark ? 'dark' : (html.getAttribute('data-server-mode') || 'normal'));
 	}
 
-	var mql = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+	var mql = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
 	if (mql) {
 		if (mql.addEventListener)
 			mql.addEventListener('change', applyDark);
@@ -211,21 +176,20 @@
 		var lbl = a && a.querySelector('.vb-nav-label');
 		return {
 			path: normPath(a ? a.getAttribute('href') : '/cgi-bin/luci/admin/quickstart'),
-			title: (lbl || a ? (lbl || a).textContent : 'Home').trim()
+			title: a ? (lbl || a).textContent.trim() : 'Home'
 		};
 	}
 
-	function renderBreadcrumb() {
+	function renderBreadcrumb(crumbs, home) {
 		var nav = document.getElementById('vb-breadcrumb');
 		if (!nav)
 			return;
-		var crumbs = crumbData();
 		nav.innerHTML = '';
 		if (!crumbs.length) {
-			var home = document.createElement('a');
-			home.href = homeTab().path;
-			home.textContent = homeTab().title;
-			nav.appendChild(home);
+			var link = document.createElement('a');
+			link.href = home.path;
+			link.textContent = home.title;
+			nav.appendChild(link);
 			return;
 		}
 		crumbs.forEach(function (c, i) {
@@ -275,45 +239,17 @@
 		try { sessionStorage.setItem(TABS_KEY, JSON.stringify(tabs)); } catch (e) { /* see loadTabs */ }
 	}
 
-	function findTab(path) {
-		for (var i = 0; i < tabs.length; i++)
-			if (tabs[i].path === path)
-				return i;
-		return -1;
-	}
-
-	function ensureHomePinned() {
-		var home = homeTab(),
-			pin = -1;
-		for (var i = 0; i < tabs.length; i++)
-			if (tabs[i].pinned)
-				pin = i;
-		var entry = { path: home.path, title: home.title, pinned: true };
-		if (pin === -1)
-			tabs.unshift(entry);
-		else
-			tabs[pin] = entry;
-	}
-
 	function openTab(path, title) {
-		path = normPath(path);
-		var idx = findTab(path);
-		if (idx === -1) {
-			var unpinned = 0, drop = -1;
-			for (var i = 0; i < tabs.length; i++) {
-				if (!tabs[i].pinned) {
-					unpinned++;
-					if (drop === -1)
-						drop = i;
-				}
-			}
-			if (unpinned >= MAX_TABS && drop !== -1)
-				tabs.splice(drop, 1);
-			tabs.push({ path: path, title: title });
+		var tab = tabs.find(function (t) { return t.path === path; });
+		if (tab) {
+			if (!tab.pinned && title)
+				tab.title = title;
+			return;
 		}
-		else if (!tabs[idx].pinned && title) {
-			tabs[idx].title = title;
-		}
+		// Only unpinned tabs count towards the limit.
+		if (tabs.filter(function (t) { return !t.pinned; }).length >= MAX_TABS)
+			tabs.splice(tabs.findIndex(function (t) { return !t.pinned; }), 1);
+		tabs.push({ path: path, title: title });
 	}
 
 	function closeTab(i) {
@@ -337,19 +273,17 @@
 			return;
 		}
 		var cur = curPath(),
-			idx = findTab(cur);
-		if (act === 'close') {
-			if (idx !== -1)
-				closeTab(idx);
-			return;
-		}
+			idx = tabs.findIndex(function (t) { return t.path === cur; });
 		if (idx === -1)
 			return;
+		if (act === 'close')
+			return closeTab(idx);
 		if (act === 'all') {
 			tabs = tabs.filter(function (t) { return t.pinned; });
 			saveTabs();
-			if (cur !== homeTab().path)
-				location.assign(homeTab().path);
+			var home = homeTab();
+			if (cur !== home.path)
+				location.assign(home.path);
 			else
 				renderTabs();
 			return;
@@ -401,12 +335,18 @@
 		});
 	}
 
-	function initTabs() {
+	function initNavigation() {
+		var home = homeTab(), crumbs = crumbData();
 		loadTabs();
-		ensureHomePinned();
+		var pin = tabs.findIndex(function (t) { return t.pinned; });
+		home.pinned = true;
+		if (pin === -1)
+			tabs.unshift(home);
+		else
+			tabs[pin] = home;
+
 		/* Leaf crumb alone names the tab; a generic sub-tab name borrows its parent. */
-		var crumbs = crumbData(),
-			title;
+		var title;
 		if (crumbs.length) {
 			var leaf = crumbs[crumbs.length - 1].t,
 				parent = crumbs.length >= 3 ? crumbs[crumbs.length - 2].t : '';
@@ -419,6 +359,7 @@
 		openTab(curPath(), title);
 		saveTabs();
 		renderTabs();
+		renderBreadcrumb(crumbs, home);
 	}
 
 	/* ---- tabs context menu ---- */
@@ -566,9 +507,7 @@
 				closeTabsMenu();
 				if (ctxUser)
 					ctxUser.classList.remove('open');
-				var drawer = document.getElementById('vb-pref-drawer');
-				if (drawer)
-					closePref();
+				closePref();
 			}
 		});
 	}
@@ -577,13 +516,12 @@
 
 	var ctxUser = document.getElementById('vb-user-menu');
 
+	var drawer = document.getElementById('vb-pref-drawer'),
+		mask = document.getElementById('vb-pref-mask');
+
 	function closePref() {
-		var drawer = document.getElementById('vb-pref-drawer'),
-			mask = document.getElementById('vb-pref-mask');
-		if (drawer)
-			drawer.classList.remove('open');
-		if (mask)
-			mask.classList.remove('open');
+		drawer.classList.remove('open');
+		mask.classList.remove('open');
 	}
 
 	function bindHeaderButtons() {
@@ -628,21 +566,11 @@
 			});
 		}
 
-		var prefBtn = document.getElementById('vb-pref-btn');
-		if (prefBtn) {
-			prefBtn.addEventListener('click', function () {
-				var drawer = document.getElementById('vb-pref-drawer'),
-					mask = document.getElementById('vb-pref-mask');
-				if (drawer)
-					drawer.classList.add('open');
-				if (mask)
-					mask.classList.add('open');
-			});
-		}
-
-		var mask = document.getElementById('vb-pref-mask');
-		if (mask)
-			mask.addEventListener('click', closePref);
+		document.getElementById('vb-pref-btn').addEventListener('click', function () {
+			drawer.classList.add('open');
+			mask.classList.add('open');
+		});
+		mask.addEventListener('click', closePref);
 	}
 
 	/* ---- preference drawer ---- */
@@ -656,35 +584,21 @@
 	}
 
 	function bindPrefDrawer() {
-		var themeSeg = document.getElementById('vb-pref-theme'),
-			sideSeg = document.getElementById('vb-pref-sidebar'),
-			dots = document.getElementById('vb-pref-accent');
-
-		markActive(themeSeg, html.dataset.vbTheme || 'auto');
-		markActive(sideSeg, html.dataset.vbSidebar || 'light');
-
-		if (themeSeg) {
-			themeSeg.addEventListener('click', function (e) {
+		var dots = document.getElementById('vb-pref-accent');
+		[['theme', 'vbTheme'], ['sidebar', 'vbSidebar']].forEach(function (option) {
+			var group = document.getElementById('vb-pref-' + option[0]), key = option[1];
+			markActive(group, html.dataset[key]);
+			group.addEventListener('click', function (e) {
 				var b = e.target.closest('button[data-vb-val]');
 				if (!b)
 					return;
-				html.dataset.vbTheme = b.getAttribute('data-vb-val');
-				lsSet('vb_theme', html.dataset.vbTheme);
-				markActive(themeSeg, html.dataset.vbTheme);
-				applyDark();
+				html.dataset[key] = b.dataset.vbVal;
+				lsSet('vb_' + option[0], b.dataset.vbVal);
+				markActive(group, b.dataset.vbVal);
+				if (key === 'vbTheme')
+					applyDark();
 			});
-		}
-
-		if (sideSeg) {
-			sideSeg.addEventListener('click', function (e) {
-				var b = e.target.closest('button[data-vb-val]');
-				if (!b)
-					return;
-				html.dataset.vbSidebar = b.getAttribute('data-vb-val');
-				lsSet('vb_sidebar', html.dataset.vbSidebar);
-				markActive(sideSeg, html.dataset.vbSidebar);
-			});
-		}
+		});
 
 		if (dots) {
 			var cur = (html.style.getPropertyValue('--ui-accent') || '').trim().toLowerCase();
@@ -731,28 +645,15 @@
 
 	/* ---- boot ---- */
 
-	function onMenuReady(fn) {
-		if (document.querySelector('#mainmenu .nav > li'))
-			fn();
-		else
-			document.addEventListener('vb:menu-ready', fn, { once: true });
-	}
-
-	function initWorkbench() {
-		applyDark();
-		bindHeaderButtons();
-		bindPrefDrawer();
-		bindCmdModal();
-		bindTabsMenu();
-		bindSidebar();
-		onMenuReady(function () {
-			initTabs();
-			renderBreadcrumb();
-		});
-	}
-
-	if (document.readyState === 'loading')
-		document.addEventListener('DOMContentLoaded', initWorkbench);
+	// modern.js is deferred. LuCI may finish building the menu before or after it.
+	applyDark();
+	bindHeaderButtons();
+	bindPrefDrawer();
+	bindCmdModal();
+	bindTabsMenu();
+	bindSidebar();
+	if (document.querySelector('#mainmenu .nav > li'))
+		initNavigation();
 	else
-		initWorkbench();
+		document.addEventListener('vb:menu-ready', initNavigation, { once: true });
 })();
