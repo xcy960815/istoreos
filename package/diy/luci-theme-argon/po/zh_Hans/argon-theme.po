@@ -132,3 +132,27 @@ msgstr "需要 JavaScript！"
 
 msgid "You must enable JavaScript in your browser or LuCI will not work properly."
 msgstr "必须在浏览器中启用 JavaScript，否则 LuCI 无法正常工作。"
+
+msgid "Welcome back"
+msgstr "欢迎回来"
+
+msgid "Sign in to manage your router"
+msgstr "登录以管理你的路由器"
+
+msgid "Router Management Workbench"
+msgstr "路由器管理工作台"
+
+msgid "Username"
+msgstr "用户名"
+
+msgid "Password"
+msgstr "密码"
+
+msgid "Toggle Password"
+msgstr "显示或隐藏密码"
+
+msgid "Login"
+msgstr "登录"
+
+msgid "Invalid username and/or password! Please try again."
+msgstr "用户名和/或密码无效！请重试。"

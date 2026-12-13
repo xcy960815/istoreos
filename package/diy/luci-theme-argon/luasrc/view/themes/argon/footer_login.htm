@@ -7,38 +7,39 @@
 	Have a bug? Please create an issue here on GitHub!
 	https://github.com/jerrykuku/luci-theme-argon/issues
 
-	luci-theme-material:
-	Copyright 2015 Lutty Yang <lutty@wcan.in>
-
-	Agron Theme
-	https://demos.creative-tim.com/argon-dashboard/index.html
-
 	Licensed to the public under the Apache License 2.0
 -%>
-
 <% local ver = require "luci.version" %>
-</div>
-<footer>
-	<div>
-		<a class="luci-link" href="https://github.com/openwrt/luci">Powered by <%= ver.luciname %> (<%= ver.luciversion %>)</a> /
-						<a href="https://github.com/jerrykuku/luci-theme-argon">ArgonTheme <%# vPKG_VERSION %></a> /
-						<%= ver.distversion %>
-	</div>
-</footer>
-</div>
+		<footer class="vb-login-foot">Powered by <%= ver.luciname %> / <%= striptags(ver.distversion) %></footer>
+	</main>
 </div>
 <script>
-	// thanks for Jo-Philipp Wich <jow@openwrt.org>
 	var luciLocation = <%= luci.http.write_json(luci.dispatcher.context.path) %>;
-	var winHeight = $(window).height();
-	$(window).resize(function () {
-		var winWidth = $(window).width()
-		if(winWidth < 600){
-			var newHeight = $(this).height();
-			var keyboradHeight = newHeight - winHeight;
-			$(".ftc").css("bottom", keyboradHeight + 30);
+	(function (html) {
+		var user = document.getElementById('cbi-input-user');
+		var pass = document.getElementById('cbi-input-password');
+		(user.value ? pass : user).focus();
+
+		var toggle = document.getElementById('vb-pass-toggle');
+		toggle.addEventListener('click', function () {
+			var show = pass.type === 'password';
+			pass.type = show ? 'text' : 'password';
+			toggle.classList.toggle('is-shown', show);
+		});
+
+		var mq = window.matchMedia('(prefers-color-scheme: dark)');
+		function applyDark() {
+			html.dataset.vbDark = (html.dataset.vbTheme === 'dark' || (html.dataset.vbTheme === 'auto' && mq.matches)) ? '1' : '0';
 		}
-	})
+		document.getElementById('vb-login-theme').addEventListener('click', function () {
+			html.dataset.vbTheme = html.dataset.vbDark === '1' ? 'light' : 'dark';
+			try { localStorage.setItem('vb_theme', html.dataset.vbTheme); } catch (e) {}
+			applyDark();
+		});
+		mq.addEventListener('change', function () {
+			if (html.dataset.vbTheme === 'auto') applyDark();
+		});
+	})(document.documentElement);
 </script>
 </body>
 </html>

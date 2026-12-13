@@ -1,0 +1,149 @@
+/* Self-contained Vben-style split login. The only stylesheet on the login page
+ * (header_login.htm, ?v=<sha8>): cascade.css / dark.css / jQuery are not loaded.
+ * Tokens mirror modern.css; the pre-paint inline script applies vb_accent. */
+:root {
+	--ui-accent: #006be6;
+	--ui-accent-soft: color-mix(in srgb, var(--ui-accent) 16%, transparent);
+	--ui-ring: color-mix(in srgb, var(--ui-accent) 18%, transparent);
+	--ui-border: #e5e8ec; --ui-muted: #5b6472; --ui-text: #14161a;
+	--ui-card: #fff; --ui-soft: #f4f6f9; --ui-input-bg: #fff;
+	--ui-danger: #e11d48;
+	--ui-shadow: 0 1px 2px rgba(20, 22, 26, .05), 0 4px 14px rgba(20, 22, 26, .05);
+	--vb-canvas: #f4f6f9;
+	--vb-showcase: var(--vb-canvas);
+}
+:root[data-vb-dark="1"] {
+	--ui-accent-soft: color-mix(in srgb, var(--ui-accent) 32%, transparent);
+	--ui-ring: color-mix(in srgb, var(--ui-accent) 35%, transparent);
+	--ui-border: #2a2e36; --ui-muted: #8b93a1; --ui-text: #e6e8eb;
+	--ui-card: #1c1f26; --ui-soft: #23272f; --ui-input-bg: #23272f;
+	--ui-danger: #fb7185;
+	--ui-shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 4px 14px rgba(0, 0, 0, .3);
+	--vb-canvas: #14161a;
+	--vb-showcase: #0f1117;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body.vb-login-body {
+	margin: 0; font-size: 14px; line-height: 1.5; color: var(--ui-text); background: var(--vb-canvas);
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans", sans-serif;
+	-webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent;
+}
+button, input { font: inherit; color: inherit; }
+.vb-login { display: flex; min-height: 100vh; }
+
+/* 1. Showcase panel (desktop only): dot grid + accent glow over the canvas. */
+.vb-login-showcase {
+	flex: 1 1 58%; position: relative; display: flex; flex-direction: column; justify-content: space-between;
+	padding: 36px 48px; overflow: hidden;
+	background-color: var(--vb-showcase);
+	background-image:
+		radial-gradient(circle at 28% 22%, color-mix(in srgb, var(--ui-accent) 16%, transparent), transparent 58%),
+		radial-gradient(var(--ui-border) 1px, transparent 1px);
+	background-size: auto, 22px 22px;
+}
+.vb-brand { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 15px; font-weight: 600; }
+.vb-brand-badge {
+	flex: 0 0 auto; width: 32px; height: 32px; border-radius: 8px;
+	background: var(--ui-accent); color: #fff;
+	display: inline-flex; align-items: center; justify-content: center;
+}
+.vb-brand-badge svg { width: 19px; height: 19px; }
+.vb-brand-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vb-login-hero { max-width: 440px; margin: auto; text-align: center; }
+.vb-login-emblem { display: block; width: 200px; height: 200px; margin: 0 auto 28px; }
+.vb-login-hero h2 { margin: 0; font-size: 26px; font-weight: 600; line-height: 1.25; }
+.vb-login-hero p { margin: 6px 0 14px; font-size: 15px; color: var(--ui-muted); }
+.vb-login-ver {
+	display: inline-flex; padding: 3px 10px; border-radius: 999px;
+	background: var(--ui-accent-soft); color: var(--ui-accent);
+	font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+
+/* 2. Auth panel */
+.vb-login-panel {
+	flex: 0 0 42%; min-width: 440px; max-width: 560px; position: relative;
+	display: flex; flex-direction: column; justify-content: space-between;
+	padding: 28px 48px; background: var(--ui-card); border-left: 1px solid var(--ui-border);
+}
+.vb-login-top { display: flex; justify-content: flex-end; }
+.vb-icon-btn {
+	display: inline-flex; align-items: center; justify-content: center;
+	width: 34px; height: 34px; padding: 0; margin: 0;
+	border: 0; border-radius: 8px; background: transparent;
+	color: var(--ui-muted); cursor: pointer;
+	transition: background-color .15s ease, color .15s ease;
+}
+.vb-icon-btn:hover { background: var(--ui-soft); color: var(--ui-text); }
+.vb-icon-btn svg { width: 18px; height: 18px; }
+#vb-login-theme .vb-ico-moon { display: none; }
+:root[data-vb-dark="1"] #vb-login-theme .vb-ico-moon { display: block; }
+:root[data-vb-dark="1"] #vb-login-theme .vb-ico-sun { display: none; }
+
+.vb-login-box { width: 100%; max-width: 360px; margin: auto; }
+.vb-login-brand { display: none; margin: 0 0 24px; }
+.vb-login-box h1 { margin: 0; font-size: 24px; font-weight: 600; line-height: 1.25; }
+.vb-login-sub { margin: 6px 0 22px; font-size: 14px; color: var(--ui-muted); }
+.vb-login-err {
+	display: flex; align-items: center; gap: 10px;
+	margin: 0 0 16px; padding: 10px 12px; border-radius: 8px;
+	background: color-mix(in srgb, var(--ui-danger) 10%, transparent);
+	border: 1px solid color-mix(in srgb, var(--ui-danger) 35%, transparent);
+	color: var(--ui-danger); font-size: 13px;
+}
+.vb-login-err svg { flex: 0 0 auto; width: 16px; height: 16px; }
+.vb-login-form { margin: 0; }
+.vb-field-label { display: block; margin: 0 0 6px; font-size: 13px; font-weight: 500; }
+.vb-input-wrap {
+	display: flex; align-items: center; height: 42px;
+	margin: 0 0 16px; padding: 0 6px 0 12px;
+	border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-input-bg);
+	transition: border-color .15s ease, box-shadow .15s ease;
+}
+.vb-input-wrap:focus-within { border-color: var(--ui-accent); box-shadow: 0 0 0 3px var(--ui-ring); }
+.vb-input-wrap > svg { flex: 0 0 auto; width: 16px; height: 16px; margin-right: 10px; color: var(--ui-muted); }
+.vb-input-wrap input {
+	flex: 1 1 auto; min-width: 0; height: 100%; padding: 0;
+	border: 0; outline: 0; background: transparent; color: var(--ui-text); font-size: 14px;
+}
+.vb-input-wrap input::placeholder { color: var(--ui-muted); opacity: .8; }
+.vb-pass-btn {
+	display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+	width: 30px; height: 30px; padding: 0; margin: 0;
+	border: 0; border-radius: 6px; background: transparent;
+	color: var(--ui-muted); cursor: pointer;
+}
+.vb-pass-btn:hover { color: var(--ui-text); }
+.vb-pass-btn svg { width: 17px; height: 17px; }
+.vb-pass-btn .vb-ico-eye-off { display: none; }
+.vb-pass-btn.is-shown .vb-ico-eye-off { display: block; }
+.vb-pass-btn.is-shown .vb-ico-eye { display: none; }
+.vb-login-submit {
+	display: block; width: 100%; height: 42px; margin: 8px 0 0; padding: 0;
+	border: 0; border-radius: 8px; background: var(--ui-accent); color: #fff;
+	font-size: 14px; font-weight: 600; letter-spacing: 0; cursor: pointer;
+	transition: opacity .15s ease, box-shadow .15s ease;
+}
+.vb-login-submit:hover { opacity: .9; box-shadow: 0 0 0 3px var(--ui-ring); }
+.vb-login-foot {
+	padding-top: 16px; font-size: 12px; color: var(--ui-muted); text-align: center;
+	white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* 3. Mobile: showcase hidden, auth box becomes a card on the canvas. */
+@media (max-width: 959px) {
+	.vb-login-showcase { display: none; }
+	.vb-login-panel {
+		flex: 1 1 auto; max-width: none; min-width: 0;
+		padding: 20px; border-left: 0; background: transparent;
+	}
+	.vb-login-box {
+		padding: 28px 24px;
+		background: var(--ui-card); border: 1px solid var(--ui-border); border-radius: 14px;
+		box-shadow: var(--ui-shadow);
+	}
+	.vb-login-brand { display: flex; }
+	.vb-login-foot { white-space: normal; line-height: 1.5; }
+	/* 16px keeps iOS from zooming the form on focus. */
+	.vb-input-wrap input { font-size: 16px; }
+}
