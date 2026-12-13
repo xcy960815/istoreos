@@ -789,12 +789,23 @@ body[data-page="admin-system-startup"] .ui-body-card [data-tab] > p:first-child 
 body[data-page="admin-system-startup"] .table .td > div { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end; }
 body[data-page="admin-system-startup"] .table .btn { height: 30px; padding: 0 12px; border-radius: 6px; font-size: 12px; font-weight: 600; min-width: 64px; margin: 0; }
 
-body[data-page="admin-system-flash"] .cbi-section[data-tab="actions"] { background: none; border: 0; box-shadow: none; padding: 0; margin: 0; }
-body[data-page="admin-system-flash"] .cbi-section[data-tab="actions"] > h3 { display: none; }
-body[data-page="admin-system-flash"] .cbi-value[data-widget="CBI.ContainerValue"] { display: block; padding: 0; margin: 0 0 16px; border: 0; }
-body[data-page="admin-system-flash"] .cbi-value[data-widget="CBI.ContainerValue"]:last-child { margin-bottom: 0; }
-body[data-page="admin-system-flash"] .cbi-value[data-name="editlist"] { display: block; }
-body[data-page="admin-system-flash"] .cbi-section-node .cbi-value:not([data-widget="CBI.ContainerValue"]) { padding: 12px 0; }
+/* Backup / flash: flatten the loose-body card, the tab wrappers and the SectionValue frames;
+   only the inner cards (backup, restore, flash) render as Vben cards. */
+body[data-page="admin-system-flash"] .ui-body-card { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0; }
+body[data-page="admin-system-flash"] .cbi-tabmenu { margin: 0 0 14px; }
+body[data-page="admin-system-flash"] .cbi-map-tabbed > .cbi-section:not([data-tab-active="true"]) { display: none !important; }
+body[data-page="admin-system-flash"] .cbi-map-tabbed > .cbi-section:has(#cbi-json-actions) { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
+body[data-page="admin-system-flash"] .cbi-map-tabbed > .cbi-section:has(#cbi-json-actions) > h3 { display: none; }
+body[data-page="admin-system-flash"] #cbi-json-actions > .cbi-value { display: block; padding: 0; margin: 0 0 14px; border: 0; }
+body[data-page="admin-system-flash"] #cbi-json-actions > .cbi-value:last-child { margin-bottom: 0; }
+body[data-page="admin-system-flash"] #cbi-json-actions .cbi-section { padding: 18px 22px; margin: 0; }
+body[data-page="admin-system-flash"] .cbi-map-tabbed > .cbi-section:has(#cbi-json-config)[data-tab-active="true"] { padding: 18px 22px !important; margin: 0; }
+body[data-page="admin-system-flash"] #cbi-json-config .cbi-value:not([data-name="editlist"]) { padding: 10px 0; }
+body[data-page="admin-system-flash"] #cbi-json-config .cbi-value[data-name="editlist"] { display: block; }
+body[data-page="admin-system-flash"] #cbi-json-config .cbi-value[data-name="editlist"] > .cbi-value-field { display: block; width: 100%; }
+body[data-page="admin-system-flash"] #cbi-json-config .cbi-value[data-name="editlist"] textarea { max-width: none; }
+body[data-page="admin-system-flash"] .cbi-button-action.important { background: var(--ui-accent) !important; border-color: var(--ui-accent) !important; color: #fff !important; }
+body[data-page="admin-system-flash"] .cbi-button-action.important:hover:not([disabled]) { border-color: var(--ui-accent) !important; color: #fff !important; filter: brightness(1.08); }
 
 body[data-page="admin-system-admin-password"] .cbi-value { align-items: center; }
 body[data-page="admin-system-admin-password"] .cbi-value-title { width: 140px; padding-top: 0; }

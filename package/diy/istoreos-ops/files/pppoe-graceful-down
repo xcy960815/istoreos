@@ -1,0 +1,33 @@
+#!/bin/sh /etc/rc.common
+# Bring PPPoE interfaces down (LCP TermReq + PADT) before reboot/shutdown/OTA
+# tears up the NIC, so the ISP BRAS releases the old session immediately.
+
+START=99
+STOP=05
+
+start() {
+	:
+}
+
+collect_pppoe() {
+	config_get proto "$1" proto
+	[ "$proto" = "pppoe" ] && pppoe="$pppoe $1"
+}
+
+stop() {
+	local pppoe=""
+	config_load network
+	config_foreach collect_pppoe interface
+	[ -n "$pppoe" ] || return 0
+
+	for iface in $pppoe; do
+		ifdown "$iface" >/dev/null 2>&1 || true
+	done
+
+	i=0
+	while [ "$i" -lt 3 ]; do
+		pidof pppd >/dev/null 2>&1 || break
+		sleep 1
+		i=$((i + 1))
+	done
+}

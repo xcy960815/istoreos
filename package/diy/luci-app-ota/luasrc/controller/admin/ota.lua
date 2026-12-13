@@ -117,7 +117,7 @@ function action_ota()
         .. bak_note,
       addr  = (#keep > 0) and "192.168.1.1" or nil
     })
-    fork_exec("sleep 1; /sbin/sysupgrade %s %q" %{ keep, image_tmp })
+    fork_exec("sleep 1; [ -x /etc/init.d/pppoe-graceful-down ] && /etc/init.d/pppoe-graceful-down stop >/dev/null 2>&1 || true; /sbin/sysupgrade %s %q" %{ keep, image_tmp })
   else
     luci.template.render("admin_system/ota")
   end

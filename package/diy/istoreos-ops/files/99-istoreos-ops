@@ -18,4 +18,11 @@ if ! grep -qF 'istoreos-health' "$CRON_FILE" 2>/dev/null; then
 	echo "$LINE" >>"$CRON_FILE"
 	[ -x /etc/init.d/cron ] && /etc/init.d/cron reload >/dev/null 2>&1 || true
 fi
+
+# PPPoE: send PADT before reboot/shutdown/OTA; stagger redial after power loss.
+[ -x /etc/init.d/pppoe-graceful-down ] && /etc/init.d/pppoe-graceful-down enable >/dev/null 2>&1 || true
+if [ "$(uci -q get network.wan.proto)" = "pppoe" ] && [ -z "$(uci -q get network.wan.holdoff)" ]; then
+	uci -q set network.wan.holdoff='15'
+	uci -q commit network
+fi
 exit 0

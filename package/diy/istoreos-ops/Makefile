@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=istoreos-ops
 PKG_VERSION:=1.2.0
-PKG_RELEASE:=4
+PKG_RELEASE:=5
 PKG_LICENSE:=Apache-2.0
 PKG_MAINTAINER:=xcy960815 <xcy960815@users.noreply.github.com>
 
@@ -32,10 +32,11 @@ define Build/Compile
 endef
 
 define Package/istoreos-ops/install
-	$(INSTALL_DIR) $(1)/usr/sbin $(1)/etc/config $(1)/etc/uci-defaults
+	$(INSTALL_DIR) $(1)/usr/sbin $(1)/etc/config $(1)/etc/init.d $(1)/etc/uci-defaults
 	$(INSTALL_BIN) ./files/istoreos-bak $(1)/usr/sbin/istoreos-bak
 	$(INSTALL_BIN) ./files/istoreos-health $(1)/usr/sbin/istoreos-health
 	$(INSTALL_BIN) ./files/istoreos-health-notify $(1)/usr/sbin/istoreos-health-notify
+	$(INSTALL_BIN) ./files/pppoe-graceful-down $(1)/etc/init.d/pppoe-graceful-down
 	$(INSTALL_DATA) ./files/istoreos-health.config $(1)/etc/config/istoreos-health
 	$(INSTALL_DATA) ./files/99-istoreos-ops $(1)/etc/uci-defaults/99-istoreos-ops
 endef
