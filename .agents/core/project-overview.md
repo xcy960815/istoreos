@@ -15,7 +15,7 @@
 - `feeds.conf.default`：外部 feed 源清单（4 条：`packages`/`luci`/`store`/`third`，均以 `^<sha>` 锁死精确 commit；`routing`/`telephony` 与已入树的 `ddnsgo` 已移除）。
 - `package/diy/`：树内一等包共 26 个：自研运维 5 包（`luci-app-ota`、`istoreos-ops`、`luci-app-istoreos-health`、`dkml`、`grub-conf`）+ 方向 A 收编 21 包——原 5 组 pin 固定包 15 个（`tailscale`/`luci-app-tailscale`、`openlist`、`gowebdav`/`luci-app-gowebdav`、`fastnet`/`luci-app-fastnet`、`quickstart`/`luci-app-quickstart` 及 linkease 系 6 包）、Argon 主题、收尾批次的 `ddns-go`（6.18.2 官方 amd64 预编译）+ `luci-app-ddns-go`、`vlmcsd`（内置 `CC="$(TARGET_CC_NOCACHE)"`）+ `luci-app-vlmcsd`、`luci-app-openlist`；其中 `tailscale`、`openlist`、`ddns-go`、`luci-theme-argon` 同名覆盖 feeds 源码包。
 - `target/linux/`：已清理 43 个非 `x86` 架构目录，仅保留 `x86`、`generic` 与 `Makefile`（`target/linux/x86/64/` 目前仅定制 `base-files/lib/upgrade/ota.sh`）。
-- `.github/scripts/`：构建期残留胶水仅剩 `prepare-tree.sh`（feeds 页面 UI 补丁 + 去 Bootstrap + JS 门禁）、`ui_skin.py`、`seed-audit.sh`、`drop-luci-theme-bootstrap.sh`、`patch-overview-linkease-entry.sh` 与 5 个 feeds/luci 核心系统/终端页面交互增强脚本（`system`/`sshkeys`/`package-manager`/`processes`/`ttyd`）；构建期包固定（`pin-*`）、Argon 覆写（`argon-modern/`）与应用级补丁（`ddnsgo-ui/`、`openlist-status/`、`vlmcsd-status/`、`patch-vlmcsd-status.sh`）均已退场。
+- `.github/scripts/` 下的 `prepare-tree.sh` 调用 `prepare-luci.py` 和 `check-js.sh`。`luci/` 存放系统、SSH 密钥、软件包、进程、终端的定制视图。`seed-audit.sh` 校验选包。
 - `.github/workflows/`：仅保留 `build-istoreos.yml`（手动触发 4-job：`lint` → `build` → `verify` → `publish`），日常 `push` 不触发 Actions。
 - `docs/`：`SPEC.md`（现行规格）、`REFACTOR-TODO.md`（重构台账）、`UI-STYLE.md`（UI 设计规范）、`CUSTOM-TRIMMING.md`（历史归档）。
 
@@ -23,7 +23,7 @@
 
 ```text
 feeds update/install
-  -> .github/scripts/prepare-tree.sh (vlmcsd 修复 + feeds UI 补丁 + node --check)
+  -> .github/scripts/prepare-tree.sh (安装 LuCI 视图 + 去 Bootstrap + node --check)
   -> cp config-custom.seed .config + make defconfig + seed-audit.sh
   -> make download (扫日志拦截退出码 0 假绿)
   -> make -j$(nproc) (SER8 本地 ccache 加速)
@@ -36,7 +36,7 @@ feeds update/install
 
 ### 方向 A · 消灭构建期魔改，收编为一等源码（已收尾）
 - **第 1 步已完成**：原 5 组构建期外部固定包（Tailscale / OpenList / GoWebDav / FastNet+易有云 / QuickStart 共 15 包）已全部收编为 `package/diy/` 一等包，`pin-*.sh`、`pins.env`、`lib-pin.sh` 与 `*-durable/`、`quickstart-traffic/` 构建期胶水全部退场。
-- **第 2 步已完成（收尾）**：`ddns-go`（6.18.2 官方 amd64 预编译）+ `luci-app-ddns-go`、`vlmcsd`（内置 `CC="$(TARGET_CC_NOCACHE)"`）+ `luci-app-vlmcsd`、`luci-app-openlist` 已收编，`ddnsgo-ui/`、`openlist-status/`、`vlmcsd-status/`、`patch-vlmcsd-status.sh` 全部退场，方向 A 构建期应用级补丁清零；`prepare-tree.sh` 仅留 feeds 页面 UI 补丁、去 Bootstrap 与 JS 门禁。
+- **第 2 步已完成（收尾）**：`ddns-go`（6.18.2 官方 amd64 预编译）+ `luci-app-ddns-go`、`vlmcsd`（内置 `CC="$(TARGET_CC_NOCACHE)"`）+ `luci-app-vlmcsd`、`luci-app-openlist` 已收编，`ddnsgo-ui/`、`openlist-status/`、`vlmcsd-status/`、`patch-vlmcsd-status.sh` 全部退场，方向 A 构建期应用级补丁清零；`prepare-tree.sh` 仅留 安装 LuCI 视图、去 Bootstrap 与 JS 门禁。
 
 ### 方向 B · Argon 主题原生化，终结三层样式折腾
 - **第 1 步已完成**：`luci-theme-argon` 已收编为 `package/diy/luci-theme-argon/` 一等树内包（同名覆盖 `feeds/third/luci-theme-argon`），`modern.css`/`modern.js`、`header.htm`（含 `?v=<sha8>`）与侧栏搜索修复全部原生固化，构建期覆写脚本 `patch-argon-theme.sh` 与 `argon-modern/` 已退场（保留 `--ui-*` 令牌与 6 类独立页排除边界）。
@@ -50,4 +50,4 @@ feeds update/install
 - **第 2 步已完成**：已清理 `target/linux/` 下 43 个非 `x86` 架构目录（移除 6,253 个无关文件 / 35.1 MiB），仅保留 `x86`、`generic` 与 `Makefile`（待 SER8 `defconfig` / 实编译验证）。
 
 ### 方向 E · 统一静态门禁与极简构建链路
-方向 A 收尾后 `prepare-tree.sh` 已瘦身为「feeds 页面 UI 补丁 + 去 Bootstrap + JS 门禁」；后续随剩余 5 个交互增强脚本逐步入树，可进一步退场该脚本，让 Shell / Python / JS / CSS / YAML 静态门禁直接校验树内一等源码，配合 SER8 `ccache` 缩短迭代周期。
+`lint` 和 `build` 共用 `check-js.sh`。`prepare-luci.py` 负责将树内视图装入固定版本的 LuCI 并检查最终 JS。

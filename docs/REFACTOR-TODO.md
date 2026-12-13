@@ -5,12 +5,11 @@
 
 ---
 
-## 一、当前总览（更新于 2026-12-12）
+## 一、当前总览（2026-12-14）
 
-- **当前基线**：主分支 `main` @ `8a93098886`（已完成 `TODO-1`～`TODO-6` 与阶段 6～11：**`r78` 4/4 全绿发布**，已落地方向 A 全收尾共 26 个 `package/diy/` 一等包 + 方向 B Argon 原生化 + 方向 C 第一步 `luci-app-istoreos-health` 原生 JS 视图 + 方向 D 全收尾（4 条 feeds 锁死精确 commit SHA + `target/linux/` 清理 43 个非 `x86` 架构目录）+ `istoreos-health` overlay 遮蔽巡检 + 默认免 ISO 上传瘦身）；阶段 12（`istoreos-ops` `lt-><<` 修复 + Argon Vben v5 工作台 UI 重构）正在仓库中推进，待后续触发 `r79`
-- **最新已发布固件**：**`r78`**（run `48920033050`，提交 `8a93098886`，SER8 编译 4/4 全绿发布）；J4125 生产机当前运行 `r78`（通过 SSH + 本机 Chrome 11 页全绿验收，`ddns-go 6.18.2` 正常运行；实机发现 `check_overlay_shadow` 的 `lt` 操作符报错，已转入阶段 12 修复）
-- **本轮重构累计收益**：全局 `argon-modern/` 替代 19 个纯换皮脚本与假预览，`pin-app-hub.sh` 合并重复克隆，SER8 16 核自建构建机落地，`config-custom.seed` 由 608 行 / 534 `=y` 收敛至 **224 行 / 167 `=y`**（固件展开 610 → 549 包，净减 61 包）；阶段 7 再收编 15 个外部固定包为 `package/diy/` 一等包并退场 23 个构建期胶水文件；阶段 10 收编 DDNS-Go/vlmcsd/luci-app-openlist 共 5 包（`package/diy/` 现共 26 包）并退场全部构建期应用级补丁，`feeds.conf.default` 由 7 条裁为 4 条并以 `^<sha>` 锁死 commit；阶段 11 再清理 `target/linux/` 下 43 个非 `x86` 目录（6,253 文件 / 35.1 MiB）
-- **重构纪律**：优先减少重复代码量、去掉多余防御代码、不写不会出现情况的分支；改 UI 不动 `config-custom.seed`；长构建运行期间禁止推送 `.github/workflows/` 改动
+- **已发布** [r83](https://github.com/xcy960815/istoreos/releases/tag/r83)，对应 `main` 提交 `330e91015e`。近期发布记录见阶段 12。阶段 13 记录本轮精简，发布结果见 [Actions](https://github.com/xcy960815/istoreos/actions/workflows/build-istoreos.yml)。
+- **实机验收** 最近一次有记录的是 J4125 上的 `r78`。后续版本的构建结果与设备运行版本分开记录。
+- **工程现状** 仅保留 x86 目标和 generic 公共目录，4 条 feeds 固定提交，26 个树内定制包。选包与定制机制见[现行规格](SPEC.md)，构建和发布步骤见[构建指南](../BUILD-CUSTOM.md)。
 
 ---
 
@@ -71,9 +70,7 @@
 
 ---
 
-## 三、待做清单（TODO Roadmap）
-
-按 **风险由低到高 / 收益由高到低** 排序，后续任意会话可直接按顺序认领：
+## 三、重构任务与验收记录
 
 ### [x] TODO-1（P0 · 验证闭环）：跑一次完整云端固件构建（`r70`），验证全链路出包
 - **验收结果**：2026-12-11 run `48698782806`（提交 `56801807c7`）5/5 job（Shell/Python 检查 → `build` → `verify` → `publish`）一次全绿并发布 `r70` Release，证明统一构建入口、27/27 `ui_skin.py` 换皮、29 个 JS `node --check` 与 `pins.env` 版本断言闭环无误。
@@ -166,11 +163,27 @@
   - 同步更新 `AGENTS.md`、`.agents/core/decision-gates.md`、`.agents/core/project-overview.md` 与本台账。
 - **验收**：静态核查 `target/linux/Makefile`、`scripts/config/lexer.l`（通配 `GLOB_NOMATCH` 保护）与全树交叉引用均无 `x86` 构建期依赖；**`r78`（run `48920033050`）4/4 全绿发布并通过 J4125 实机升级验收**（实机发现 `check_overlay_shadow` 使用 dpkg 的 `lt` 操作符被 OpenWrt `opkg` 报 `Unknown operator: lt.`，已转入阶段 12 修复）。
 
-### [ ] 阶段 12：`istoreos-ops` 修复 + Argon 升级为 Vben Admin v5 现代后台工作台（Commit 待提交，待 `r79` 编译验证）
-- **改动内容**：
-  - `package/diy/istoreos-ops/files/istoreos-health` `check_overlay_shadow()` 修复版本比较操作符：dpkg 的 `lt` 改为 OpenWrt `opkg` 的 `<<`（实机报 `Unknown operator: lt.`），`PKG_RELEASE` 升为 4。
-  - `luci-theme-argon` 升级为 Vben Admin v5 风格现代后台工作台 UI 重构（进行中）。
-- **验收**：`sh -n` 语法自检通过；**待 `r79` SER8 编译与 J4125 实机验证**。
+### [x] 阶段 12（代码与发布） Argon 工作台、巡检修复与 PPPoE 下线
+
+| 日期 | 提交 | 构建与发布 | 变更 |
+|---|---|---|---|
+| 2026-12-12 | `f54b672daa` | [r79](https://github.com/xcy960815/istoreos/actions/runs/48945535674) 已发布 | Argon 改为 Vben v5 风格工作台。巡检的 `opkg compare-versions` 改用 `<<` 判断旧版本 |
+| 2026-12-12 | `12a8aa37f5` | [r80](https://github.com/xcy960815/istoreos/actions/runs/48974684884) 已发布 | 调整表单控件、卡片标题、标签页和 OTA 页头 |
+| 2026-12-13 | `389eb016f1` | [第 81 次运行](https://github.com/xcy960815/istoreos/actions/runs/49058222190) 失败，未发布 | 分栏登录页，随 r82 发布 |
+| 2026-12-13 | `059d6c908d` | [r82](https://github.com/xcy960815/istoreos/actions/runs/49086777575) 已发布 | 镜像 artifact 上传失败时重试一次 |
+| 2026-12-13 | `330e91015e` | [r83](https://github.com/xcy960815/istoreos/actions/runs/49104447227) 已发布 | 重启、关机及 LuCI OTA 刷写前主动断开 PPPoE，调整「备份与升级」卡片布局 |
+
+**待实机验收**
+
+- [ ] 核对巡检中的旧包版本比较、登录页和工作台在浅色、深色及窄屏下的显示。
+- [ ] 核对重启与 OTA 后的 PPPoE 重拨。在测试环境检查主动下线后升级中止时的联网恢复。
+
+### [x] 阶段 13 精简 LuCI 定制、QuickStart 与 CI
+
+- 提交 `67c91c29b0` 涉及 25 个文件，增加 599 行、删除 1,202 行，净减 603 行。选包、CI 触发方式、权限和四阶段流程不变。
+- 将 5 个页面的渲染逻辑从 Python 字符串移到 6 份 JS 源码。统一安装和检查入口，跳过指向目录的符号链接。删除易有云重复概况入口和未安装的 aria2 脚本。
+- Argon 在页头统一标记 `ui-skin`，简化工作台菜单和偏好设置。QuickStart 合并任务日志解析和流量读取。
+- 固定 LuCI 提交 `b28d7f1d` 上连续安装两次结果一致，5 个页面的 JS 与 r83 逐字节一致。通过工作流静态检查、47 组 QuickStart 模拟对比和 18 对 Chrome 离线页面对比。J4125 实机待验收。
 
 ### [x] TODO-6（P3 · 低优先级细节整理，已结案）
 - [x] **脱离上游并切为 `main` 独立维护**：已移除上游远端与本地 `istoreos-24.10` 分支，主分支重命名为 `main`，同步更新 CI/文档并放开树内源码直接修改约束。
@@ -184,7 +197,7 @@
 > 已脱离上游并切换为 `main` 独立维护，后续重做思路与洁癖铁律详见 [`.agents/core/project-overview.md`](../.agents/core/project-overview.md) 与 [`.agents/standards/code-and-redesign.md`](../.agents/standards/code-and-redesign.md)：
 
 - **方向 A · 消灭构建期魔改**（已收尾，阶段 7 + 阶段 10 落地并通过 `r77`）：原 5 组外部固定包 15 包与 `ddns-go`/`luci-app-ddns-go`、`vlmcsd`/`luci-app-vlmcsd`、`luci-app-openlist` 已全部收编为 `package/diy/` 一等源码（共 26 包），`pin-*.sh`/`pins.env`/`lib-pin.sh` 胶水与 `ddnsgo-ui/`、`openlist-status/`、`vlmcsd-status/`、`patch-vlmcsd-status.sh` 应用级补丁全部退场，构建期仅剩 feeds/luci 核心页面交互增强脚本。
-- **方向 B · Argon 主题原生化**（第 1 步已完成，第 2 步进行中）：`luci-theme-argon` 已收编为 `package/diy/luci-theme-argon/` 一等包并退场 `patch-argon-theme.sh`/`argon-modern/` 覆写脚本；第 2 步升级为 Vben Admin v5 现代后台工作台 UI 重构正在阶段 12 推进（待 `r79` 验证）。
+- **方向 B · Argon 主题原生化**（已发布）阶段 8 收编主题源码，阶段 12 完成工作台、登录页及控件调整。页面边界和样式入口见 [UI 规范](UI-STYLE.md)。
 - **方向 C · `package/diy/` 洁癖审计与死包清场**（进行中，第一步已落地）：死包（`ntfs3-mount`、`ntfsprogs`）已清理；`luci-app-istoreos-health` 已重做为原生 JS 视图（去掉 `luci-compat` 依赖），`luci-app-ota` 因涉及刷机确认暂保留 Lua/htm，后续逐包精简自研包脚本。
-- **方向 D · Feeds 锁定与底座瘦身**（已收尾，阶段 10 + 阶段 11 落地）：`feeds.conf.default` 由 7 条裁为 4 条（移除零使用的 `routing`/`telephony` 与已入树的 `ddnsgo`）并以 `^<sha>` 锁死精确 commit；`target/linux/` 已清理 43 个非 `x86` 架构目录（6,253 文件 / 35.1 MiB），仅留 `x86`、`generic` 与 `Makefile`（待 SER8 `defconfig` / 实编译验通）。
-- **方向 E · 统一门禁与极简构建链路**：方向 A 收尾后 `prepare-tree.sh` 仅剩 UI 补丁 + 去 Bootstrap + JS 门禁；随剩余 5 个交互增强脚本入树，可进一步退场该脚本，让静态门禁直接校验一等源码。
+- **方向 D · Feeds 锁定与底座瘦身**（已收尾，阶段 10 + 阶段 11 落地）：`feeds.conf.default` 由 7 条裁为 4 条（移除零使用的 `routing`/`telephony` 与已入树的 `ddnsgo`）并以 `^<sha>` 锁死精确 commit；`target/linux/` 已清理 43 个非 `x86` 架构目录（6,253 文件 / 35.1 MiB），仅留 `x86`、`generic` 与 `Makefile`（已通过 `r78` 构建与实机验收）。
+- **方向 E · 统一门禁与极简构建链路** 已在阶段 13 合并 JS 校验清单。升级 LuCI feed 时仍需复测 5 个定制页面。

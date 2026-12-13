@@ -27,4 +27,4 @@
 
 - `package/diy/` 全量 `.htm` 模板中所有 `<%` 与 `%>` 必须严格成对；输出变量使用 `<%=expr%>` 自动转义。
 - `<%:msgid%>` 必须在对应 `po/zh-cn/*.po` 中存在对应 `msgid` 条目；门禁覆盖 `luci-app-ota`、`luci-app-gowebdav` 两组（由本地静态检查及 `build-istoreos.yml` 前置 `lint` job 拦截）。
-- 原生 JS 视图（`luci-app-istoreos-health` 的 `main.js`）中 `_('...')` 文案必须在对应 `po/zh_Hans/*.po` 存在 `msgid`，且 `main.js` 受 `node --check` 门禁检查（lint job 与 `prepare-tree.sh` `PATCHED_JS` 双覆盖）。
+- 原生 JS 视图（`luci-app-istoreos-health` 的 `main.js`）中 `_('...')` 文案必须在对应 `po/zh_Hans/*.po` 存在 `msgid`，且 `main.js` 受 `node --check` 门禁检查（lint job 与 `prepare-tree.sh` 共用 `check-js.sh`）。

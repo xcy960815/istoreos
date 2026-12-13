@@ -1,17 +1,14 @@
 # LuCI 界面改造风格指南（Argon / 无 Bootstrap）
 
-> 面向后续 AI：本 fork 的 LuCI 页面如果要「变好看」，**按这份指南改**，不要各写一套。
-> 首个落地样例是 OTA 页（`package/diy/luci-app-ota/luasrc/view/admin_system/ota.htm`，
-> 变更记录见 `docs/CUSTOM-TRIMMING.md` §四十五）。同规范续作：`ota_flashing.htm`、健康巡检
-> `actions.htm`、上游 vlmcsd 状态条（构建期补丁）见 §四十六；WoL / 重启 / 备份更新外壳 /
-> OpenList 状态 / Tailscale 登录状态局部换皮见 §四十七；DDNS-Go / 系统与内核日志 /
-> Tailscale 设置表单与接口日志见 §五十一；**授权登录用 `.ts-login-btn` 蓝色按钮样式链接，保留 AuthURL / 新标签打开；左侧统一为「登录状态」，以 CUSTOM-TRIMMING §五十九为准**。**注销用原生 `.ts-logout-btn` 按钮（淡橙底、细边框），见 §五十八**；两者均为 34px 高、8px 圆角，不要恢复 button 套 a 或套用 `cbi-button`。**整行上下居中见 §五十七：外层 `.cbi-value[data-name="login_status"]` 与内层登录区都要居中，并取消该行标签的 float / padding-top；只改 `#login_status_div` 无法对齐左侧标签**。用户名与注销保持左右排列，勿裸 `<br>`、勿 `.ts-login-bound`。健康巡检 Map 顶栏 / 易有云状态卡 / vlmcsd 标题行见 §五十三。改任何页面前先读本文件和该页的原始模板。
-
 ## 0. 前提与边界
 
-全站已登录页面共享 Vben Admin v5 风格工作台外壳（50px 顶栏 + 38px 多标签栏 + 224px/56px 侧栏 + ⌘K 命令面板 + 偏好抽屉），由 `luci-theme-argon` 的 `header.htm` / `footer.htm` / `menu-argon.js` / `modern.js` / `modern.css` 实现。**6 类独立布局页（quickstart / network_guide / network-interfaceconfig / openclash / store / login）只共享外壳，内容区样式完全不被全局覆写层触碰**。页面级换皮仍按本文件的组件规范执行。
+工作台和登录页都在 [Argon 主题包](../package/diy/luci-theme-argon/) 中维护。全局内容样式排除登录页和五类独立布局页面。
 
-FastNet 状态卡与蓝色「打开 Web 界面」按钮见 `CUSTOM-TRIMMING.md` §六十；来源是商店包 `fastnet/status.htm`，通过第 ⑨ 条例外投递。保留 `self.running` 和 `self.url`，不加轮询、不改打开路径。§六十一已按用户新要求把 FastNet / GoWebDav 默认内置，两个 pin 直接打包皮肤，兼容投递层继续保留。页标题与说明包进 `.fastnet-head` 白卡，状态和操作合并为一行，窄屏自动折行。
+- **工作台** 用 `header.htm`、`footer.htm`、`menu-argon.js`、`modern.js` 和 `modern.css` 实现顶栏、标签栏、侧栏、命令面板和偏好抽屉。`quickstart`、`network_guide`、`network-interfaceconfig`、`openclash`、`store` 共享工作台外壳，各自管理内容区。
+- **登录页** 使用独立的 `header_login.htm`、`sysauth.htm`、`footer_login.htm` 和 `login.css`，沿用 `vb_theme` 和 `vb_accent`。桌面分栏，宽度不超过 959px 时隐藏展示区。修改 `login.css` 后同步更新 `header_login.htm` 中的 `?v=<sha8>`。
+- **升级页面** 在 `ota.htm` 中保留透明页头和独立操作卡片。「备份与升级」由 `modern.css` 的 `admin-system-flash` 规则压平外层容器，保留备份、恢复和刷写各自的卡片。
+- **Tailscale** 登录用 `.ts-login-btn` 链接在新标签打开 AuthURL，注销用原生 `.ts-logout-btn` 按钮。两者高 34px、圆角 8px。保持「登录状态」标签和操作区垂直居中，用户名与注销按钮左右排列。
+- **FastNet** 在 [status.htm](../package/diy/luci-app-fastnet/luasrc/view/fastnet/status.htm) 中维护状态卡与打开入口，保留 `self.running` 和 `self.url`。状态和操作同排，窄屏折行。
 
 | 约束 | 说明 |
 |---|---|
@@ -20,7 +17,7 @@ FastNet 状态卡与蓝色「打开 Web 界面」按钮见 `CUSTOM-TRIMMING.md` 
 | 双模式 | 浅/深色 + 可选深色侧栏一律由 `html[data-vb-*]` 数据属性驱动 CSS 变量（`--ui-*` / `--vb-*`），**禁止在任何组件里写死 `#fff` / `#333` 等表面色** |
 | 改哪里 | 页面模板（`luasrc/view/...`）、自己的 diy 包、或主题包 `modern.css` / `modern.js`。**不要为了 UI 动 `config-custom.seed`** |
 | 不动什么 | 后端行为、元素 id、状态机、请求路径。UI 改造是**换皮**，不是重写业务 |
-| 作用域 | 页面级选择器挂在页面根容器 `#cbi-<功能>` 下；全局覆写层统一排除 6 类独立布局页（`body:where(:not(...))` 前缀），禁止裸全局选择器 |
+| 作用域 | 页面级选择器挂在页面根容器 `#cbi-<功能>` 下；全局覆写层统一排除 6 类独立布局页（`header.htm` 统一判定，CSS 使用 `body:where(.ui-skin)`），禁止裸全局选择器 |
 
 ## 1. 设计令牌（design tokens）
 
@@ -33,7 +30,7 @@ FastNet 状态卡与蓝色「打开 Web 界面」按钮见 `CUSTOM-TRIMMING.md` 
 	--ui-warn: #d97706;      /* 警示 */
 	--ui-danger: #e11d48;    /* 危险 */
 	--ui-border: #e5e8ec;
-	--ui-muted: #6b7280;     /* 次要文字 */
+	--ui-muted: #5b6472;     /* 次要文字 */
 	--ui-text: #14161a;      /* 正文标题（Shadcn 墨黑） */
 	--ui-card: #fff;
 	--ui-soft: #f4f6f9;      /* 行底 / 输入框底 / hover 底 */
@@ -58,7 +55,7 @@ FastNet 状态卡与蓝色「打开 Web 界面」按钮见 `CUSTOM-TRIMMING.md` 
 | 表格 | 极简无竖线：表头透明底 + 灰字，行 hover `--ui-soft`，无斑马纹 |
 | 间距节奏 | 6 / 8 / 10 / 12 / 14 / 16 / 18 / 20 px，`data-vb-compact=1` 时整体降档 |
 
-用户偏好全部落在 `localStorage`（`vb_theme` / `vb_sidebar` / `vb_accent` / `vb_collapsed` / `vb_tabs` / `vb_crumb` / `vb_compact`），由 `header.htm` 内联预加载脚本在首帧前写入 `html[data-vb-*]` 与 `--ui-accent`，无闪烁；多标签页序列存 `sessionStorage` 的 `vb_tabs_v1`。
+用户偏好全部落在 `localStorage`（`vb_theme` / `vb_sidebar` / `vb_accent` / `vb_collapsed` / `vb_tabs` / `vb_crumb` / `vb_compact`），由 `header.htm` 内联预加载脚本在首帧前写入 `html[data-vb-*]` 与 `--ui-accent`，无闪烁；多标签页序列存 `sessionStorage` 的 `vb_tabs_v2`。
 
 ## 2. 页面骨架
 
@@ -95,7 +92,7 @@ FastNet 状态卡与蓝色「打开 Web 界面」按钮见 `CUSTOM-TRIMMING.md` 
 | 类名 | 用途 |
 |---|---|
 | `.ota-card` | 白/深色卡片容器，所有内容都放在卡片里 |
-| `.<功能>-head`（如 `.ddnsgo-head` / `.ts-head` / `.openlist-head` / `.wol-head` / `.gowebdav-head` / `.health-head` / `.linkease-head` / `.vlmcsd-head`） | **页标题行白卡**：把 map 级 `h2` + `.cbi-map-descr` 包进弹性行（标题左、说明右对齐基线），背景用 `--*-card`（不是 `--*-soft`），边框/圆角/阴影与普通卡片一致；窄屏 `flex-wrap` 折行后说明仍靠右。CBI/`m.render()` 页在 `then` 里 wrap；纯 `E()` 树直接产出；Lua 模板页可页尾短脚本 wrap。**不要**让标题/说明裸落在 Argon 页灰底上 |
+| `.ui-head` / `.ota-head` | 标准页头和 OTA 页头使用透明背景。标题与说明左右排列，窄屏折行。保留已有独立页的自定义页头，避免重复包裹 |
 | `.ota-title` / `.ota-sub` / `.ota-cur` | 页标题 / 一句话说明 / 当前状态行（`当前系统: iStoreOS 24.10.8 r46`） |
 | `.ota-state` | 状态块的上间距 |
 | `.ota-empty` + `.ota-empty-mark` | 空态：居中、圆形淡底图标、主按钮、步骤说明 |
@@ -152,7 +149,7 @@ Argon 的 `header.htm` 在 `<html data-server-mode="light|dark|normal">` 与 `<b
 - 半透明底色用 `rgba(色, .08)` 这种，深浅底都成立；
 - 工作台外壳（顶栏/侧栏/标签栏/弹层）一律引用 `--ui-*` / `--vb-*` 令牌，深浅色自动成立。
 
-本机（J4125）Argon 当前 `argon.@global[0].mode='light'`，深色模式属于**顺便支持**，不能成为回归理由。
+验收时分别检查浅色、深色和跟随系统模式，确认登录页与工作台的主题偏好一致。
 
 ## 6. 安全与多语言
 
@@ -176,10 +173,10 @@ Argon 的 `header.htm` 在 `<html data-server-mode="light|dark|normal">` 与 `<b
 2. 模板 `<%` 与 `%>` 数量相等。
 3. 所有元素 `id` / `name` 与旧模板逐一对照，**没有丢失**。
 4. JS 逻辑 diff 为空（只允许改与样式相关的 class）。
-5. 深色模式：`body[theme="dark"]` 与 `prefers-color-scheme` 两段都在。
+5. 检查 `html[data-vb-dark="1"]` 下的令牌和已有 `body[theme="dark"]` 局部覆盖。
 6. i18n：`<%:...%>` 的 msgid 全部存在于 `po/zh-cn/*.po`（脚本见下）。
 7. 没有新增前端依赖、没有全局选择器、没有写死颜色。
-8. 真机或预览二选一都过一遍；有条件就真机截图。
+8. 在可用的测试环境核对界面。未经授权不得操作生产机，未验证的部分在交付时说明。
 9. 同一次提交更新 `docs/CUSTOM-TRIMMING.md`（功能视角 + 包名明细），seed 行数不变要写明「无变化」。
 
 msgid 自查：
@@ -214,6 +211,10 @@ print([i for i in sorted(ids) if f'msgid "{i}"' not in po])
 - 局部变量前缀同上（`--ota-accent`）。
 - 提交信息写清「哪个页面 + 什么变化 + §章节」，例：`fix(ota): 当前版本未知——解析 DISTRIB_DESCRIPTION 行尾 rNN；页面重排为卡片式（§四十五）`。
 - 文档两层记录：功能视角（用户看到什么变化、不能做什么）+ 包名/文件明细。**不留记录的界面改造视同未完成。**
+
+## 11. 历史记录
+
+以下为当时的实现记录。逐页换皮脚本和静态预览生成器已陆续退场，现行入口见 §0 与[规格书](SPEC.md)。
 
 2026-11-13（§六十二）：GoWebDav 菜单和 status RPC 移到 admin/services/gowebdav，首页直接入口同步。模板保留按当前路径兼容旧商店 NAS 页面。经典易有云默认包直接烘焙已有 linkease_status.htm，投递层仍兼容旧商店安装；不改认证和 procd。
 

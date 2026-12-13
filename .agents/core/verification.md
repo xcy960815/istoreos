@@ -8,7 +8,7 @@
 |---|---|---|
 | 纯文档 / `.agents/` 规则 | `git status -s`、`git diff --stat`、交叉引用死链检索 | 不需跑代码 lint |
 | Shell 脚本（`.github/scripts/`、`package/diy/`） | `bash -n` / `sh -n`（含无后缀 init/运维脚本） | 只解析不执行；新脚本首次落库须本地过语法检查 |
-| Python 补丁脚本 | `compile()` + AST 不可达语句/空 `if` 检查 | 若修改了 `apply-*.py`，须对真实目标 JS 跑首次 + 二次幂等 + `node --check` |
+| Python 补丁脚本 | `compile()` + AST 不可达语句/空 `if` 检查 | 若修改了 `prepare-luci.py` 或 `luci/*.js`，须对真实目标 JS 跑首次 + 二次幂等 + `node --check` |
 | 树内主题层（`package/diy/luci-theme-argon/`） | `node --check` 校验 `htdocs/luci-static/argon/js/modern.js` 与 `htdocs/luci-static/resources/menu-argon.js`；核对 `header.htm` 中 `?v=<sha8>` 与两份 JS 内容哈希一致（CI `lint` 兜底） | 树内定制 JS（`package/diy/luci-app-tailscale/.../setting.js`、`package/diy/luci-app-quickstart/.../index.js`）同须 `node --check`；视觉与暗黑模式样式变更，如未上 J4125 实机校验须标注“实机 UI 未验证” |
 | `package/diy/` `.htm` 模板与 i18n | `package/diy/` 全量 `.htm` 的 `<%` / `%>` 配对校验 + `<%:msgid%>` 与 `po/zh-cn/*.po` 一致性校验（门禁覆盖 `luci-app-ota`/`luci-app-istoreos-health`/`luci-app-gowebdav`） | 改了 Lua/Shell 运维逻辑需过 `sh -n` 或语法检查 |
 | `.github/workflows/*.yml` | `yaml.safe_load` 解析 + 确认当前无长构建运行 | 真实 CI 效果需推送后由 `Build iStoreOS trimmed` 验证 |

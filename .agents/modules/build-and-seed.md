@@ -5,7 +5,7 @@
 - `config-custom.seed`：分类裁剪意图清单（当前 `=y` 167 项，`make defconfig` 展开 549 包）。功能增删必须在此体现，并同步更新 `docs/SPEC.md` 与 `docs/CUSTOM-TRIMMING.md`。
 - `feeds.conf.default`：外部 feed 源（4 条：`packages`/`luci`/`store`/`third`，均以 `^<sha>` 锁死精确 commit；`routing`/`telephony` 与已入树的 `ddnsgo` 已移除）。禁止为拉取个别应用把整个 `istoreos-app-hub` 或 `nas-packages` 加进 `feeds.conf.default`。
 - `package/diy/`（共 26 包）：预编译包 `ddns-go`（6.18.2 官方 amd64 静态预编译）、`openlist`（4.2.10 musl-amd64 静态预编译）、`tailscale`（1.104.1 amd64 官方预编译）版本/SHA256 的单一事实源在各自 `Makefile`，同名覆盖 feeds 源码包；其余收编包（`vlmcsd` + `luci-app-vlmcsd`、`luci-app-openlist`、`luci-app-ddns-go`、GoWebDav/FastNet/易有云/QuickStart/Tailscale LuCI/Argon 主题等）同为 `package/diy/` 一等包。
-- `.github/scripts/prepare-tree.sh`：`feeds install` 之后、`make defconfig` 之前的唯一构建树准备入口，串联 feeds 页面 UI 补丁（`system`/`sshkeys`/`package-manager`/`processes`/`ttyd` 5 个交互增强脚本；`vlmcsd`/`openlist`/`ddns-go` 已入树不再补丁）、去 Bootstrap 与全量 LuCI JS `node --check`（构建期包固定 Pin 阶段与应用级补丁已随收编退场）。
+- `.github/scripts/prepare-tree.sh` 是 `feeds install` 之后、`make defconfig` 之前的唯一构建树准备入口。`prepare-luci.py` 安装 5 个定制页面、校验生成的 JS 并去除 Bootstrap 依赖。`check-js.sh` 与 lint 共用树内 JS 清单。
 - `.github/scripts/seed-audit.sh`：校验 `config-custom.seed` 所有项都在 `.config` 中生效，已移除白名单兜底，任何未生效行一律硬失败。
 - `.github/workflows/build-istoreos.yml`：仅手动触发（`workflow_dispatch`）的 4-job（`lint` → `build` → `verify` → `publish`）检查编译发布流；日常 `push` 不自动触发 Actions。
 

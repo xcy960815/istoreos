@@ -2,7 +2,9 @@
 
 这是衍生自 [istoreos/istoreos](https://github.com/istoreos/istoreos)（24.10）并独立维护的定制仓库（不再同步上游）。主分支 `main` 给家里的 **J4125 四口 2.5G（i226-V）** 编纯网关固件：Docker / NAS 已迁走，路由器只做路由、Tailscale 入口和公网 DDNS。
 
-当前最新已发布镜像：**r70**（2026-12-11，构建提交 `56801807c7`）；最新分支已完成全局 Argon 皮肤覆写层（§七十五）、零刻 SER8 16 核自建构建机接入与 `config-custom.seed` 瘦身（`=y` **167** 项、展开 **549** 包，§七十六），详见 [`docs/REFACTOR-TODO.md`](docs/REFACTOR-TODO.md)。J4125 配置备份见维护机 `~/Documents/j4125-backup-20261018/`（还原用 1019 那份，不要整包灌）。J4125 是生产机，未经用户明确同意不要远程动它。
+[最新固件](https://github.com/xcy960815/istoreos/releases/latest) 由 CI 发布。2026-12-13 发布的 [r83](https://github.com/xcy960815/istoreos/releases/tag/r83) 对应提交 `330e91015e`。近期更新包括 Argon 工作台与分栏登录页、巡检版本比较修复，以及重启和 OTA 前主动断开 PPPoE。各版本构建结果与实机验收记录分列在[重构台账](docs/REFACTOR-TODO.md)。
+
+J4125 是生产机，未经用户明确同意不要远程操作。[系统规格](docs/SPEC.md)列有配置备份位置和还原注意事项。
 
 镜像：[Releases](https://github.com/xcy960815/istoreos/releases)（tag `r<构建号>`）。刷 **EFI img**：解压 `*-squashfs-combined-efi.img.gz` 后整盘 `dd`。默认账号 `root`、空密码。
 
@@ -58,9 +60,9 @@ QuickStart 首页（存储服务只留 WebDAV、家长控制常显、磁盘信�
 
 ## 构建
 
-功能选包集中在 `config-custom.seed`，已独立维护并允许直接修改树内源码；树内一等包与现行构建期脚本清单见 [`docs/SPEC.md`](docs/SPEC.md) §3（由 `.github/scripts/prepare-tree.sh` 调度剩余主题与 feeds UI 补丁）。
+功能选包集中在 `config-custom.seed`，已独立维护并允许直接修改树内源码；树内一等包与现行构建期脚本清单见 [`docs/SPEC.md`](docs/SPEC.md) §3（`.github/scripts/prepare-tree.sh` 安装 LuCI 视图、去除 Bootstrap 依赖并检查 JS）。
 
-云端：GitHub Actions 工作流 `Build iStoreOS trimmed`（手动触发，push 不自动运行）。本地步骤、刷机注意见 [`BUILD-CUSTOM.md`](BUILD-CUSTOM.md)。
+手动触发 GitHub Actions 工作流 `Build iStoreOS trimmed`，默认由 SER8 编译，可切换到云端 Ubuntu。构建步骤和刷机注意事项见 [`BUILD-CUSTOM.md`](BUILD-CUSTOM.md)。
 
 分支：唯一主分支为 `main`（已脱离上游独立维护）；推送到 `origin` 需明确指令。
 
@@ -71,7 +73,7 @@ QuickStart 首页（存储服务只留 WebDAV、家长控制常显、磁盘信�
 | [`AGENTS.md`](AGENTS.md) + [`.agents/`](.agents/) | AI 助手入口目录与协作纪律、红线 |
 | [`docs/SPEC.md`](docs/SPEC.md) | 现行产品规格与需求基线 |
 | [`docs/REFACTOR-TODO.md`](docs/REFACTOR-TODO.md) | 架构重构 Changelog 与待做清单 |
-| [`docs/UI-STYLE.md`](docs/UI-STYLE.md) | LuCI 界面设计规范与本地预览 |
+| [`docs/UI-STYLE.md`](docs/UI-STYLE.md) | LuCI 界面设计规范与检查清单 |
 | [`docs/CUSTOM-TRIMMING.md`](docs/CUSTOM-TRIMMING.md) | 历史裁剪与排障归档（改 seed 必同步更新） |
 | [`BUILD-CUSTOM.md`](BUILD-CUSTOM.md) | 构建、刷机 |
 

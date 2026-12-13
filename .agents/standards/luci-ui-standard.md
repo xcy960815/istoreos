@@ -6,10 +6,10 @@
 
 - **只换皮，不动业务**：不改后端 RPC / UCI 读写、元素 `id` / `name`、状态机逻辑与请求路径；不得为了改 UI 动 `config-custom.seed`。
 - **优先走全局主题层（已原生化入树）**：全站通用样式与标准 CBI 卡片化统一维护在树内一等包 `package/diy/luci-theme-argon/htdocs/luci-static/argon/{css/modern.css,js/modern.js}`，经 `luasrc/view/themes/argon/header.htm` 引入（带 `?v=<sha8>`，改 `modern.css`/`modern.js` 后记得同步刷新）；**禁止为纯样式换皮新增逐页 `apply-*.py` 补丁**。
-- **仅交互/DOM/状态卡增强才留页面脚本**：保留脚本（如 `processes`、`system`、`sshkeys`、`package-manager`、`ttyd`、`openlist`、`ddns-go`、`tailscale`）直接复用全局 `:root` 变量 `--ui-*` 与 `.ui-status-card`/`.ui-pill`/`.ui-dot`/`.ui-linkbtn`，共享辅助函数在 `.github/scripts/ui_skin.py`（`css_to_js`、`ensure_po_entry`）。
+- **仅交互/DOM/状态卡增强才留页面脚本**：保留脚本（如 `processes`、`system`、`sshkeys`、`package-manager`、`ttyd`、`openlist`、`ddns-go`、`tailscale`）直接复用全局 `:root` 变量 `--ui-*` 与 `.ui-status-card`/`.ui-pill`/`.ui-dot`/`.ui-linkbtn`。外部 feed 的定制视图在 `.github/scripts/luci/`。
 - **严格作用域隔离**：
   - 全局覆写层统一排除 6 类非标准/独立布局页：`.node-main-login`、`admin-quickstart*`、`admin-network_guide*`、`admin-network-interfaceconfig*`、`admin-services-openclash*`、`admin-store*`。
-  - 基础规则挂在 `body:where(:not(...))` 下保持低特异性 `(0,0,1)`，避免压过 diy/状态 `.htm` 模板中的 `#cbi-* .cbi-section` 压平规则。
+  - 基础规则挂在 `body:where(.ui-skin)` 下保持低特异性 `(0,0,1)`，避免压过 diy/状态 `.htm` 模板中的 `#cbi-* .cbi-section` 压平规则。
   - 页面局部补丁一律挂在 `#cbi-<功能>` 或精确 `body[data-page="..."]` 下，禁止写裸全局选择器。
 - **不新增外部依赖 & 双模式安全**：只用原生 JS / LuCI `E()` / `XHR` 与 CSS；无 Bootstrap；禁止硬编码 `#fff`/`#333` 覆盖暗黑模式；LuCI 模板用 `<%=expr%>` 自动转义，文案写英文 msgid 并在 `po/zh-cn/*.po` 同步补中文。
 
@@ -26,7 +26,7 @@
 
 ## 3. 提交前必检清单
 
-1. 若改了 `package/diy/luci-theme-argon/` 下 JS（`modern.js`、`menu-argon.js`）：跑 `node --check`，并同步刷新 `header.htm` 中的 `?v=<sha8>`；若改了保留的 `apply-*.py`：用真实目标文件跑**首次 + 二次幂等 + `node --check`**。
+1. 若改了 `package/diy/luci-theme-argon/` 下 JS（`modern.js`、`menu-argon.js`）：跑 `node --check`，并同步刷新 `header.htm` 中的 `?v=<sha8>`；若改了 `prepare-luci.py` 或 `luci/*.js`：用真实目标文件跑**首次 + 二次幂等 + `node --check`**。
 2. 若改了 `package/diy/*.htm`：确认 `<%` 与 `%>` 配对，所有 `<%:msgid%>` 在对应 `po/zh-cn/*.po` 中存在。
 3. 跑全套 Shell（`bash -n` / `sh -n`）、Python AST 与 Workflow YAML 校验。
 4. 真机调样式时可临时 `scp` `package/diy/luci-theme-argon/htdocs/luci-static/argon/{css/modern.css,js/modern.js}` 到路由 `/www/luci-static/argon/{css,js}/` 热验证（须经用户明确同意）。

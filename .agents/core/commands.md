@@ -7,6 +7,7 @@
 ```bash
 # 1. Shell 语法检查（覆盖 .github/scripts 与 package/diy 无后缀脚本）
 while IFS= read -r -d '' f; do
+  [ -f "$f" ] || continue
   IFS= read -r sb < "$f" || true
   case "$sb" in '#!'*bash*) bash -n "$f" ;; '#!/bin/sh'*) sh -n "$f" ;; esac
 done < <(git ls-files -z -- .github/scripts package/diy)
@@ -56,11 +57,7 @@ for mid in set(re.findall(r"_\('([^']+)'", js)) | set(re.findall(r'_\("([^"]+)"'
 PY
 
 # 4. 树内主题与定制 LuCI JS 语法检查
-node --check package/diy/luci-theme-argon/htdocs/luci-static/argon/js/modern.js
-node --check package/diy/luci-theme-argon/htdocs/luci-static/resources/menu-argon.js
-node --check package/diy/luci-app-tailscale/htdocs/luci-static/resources/view/tailscale/setting.js
-node --check package/diy/luci-app-quickstart/htdocs/luci-static/quickstart/index.js
-node --check package/diy/luci-app-istoreos-health/htdocs/luci-static/resources/view/istoreos-health/main.js
+bash .github/scripts/check-js.sh
 ```
 
 ## GitHub Actions 与构建
