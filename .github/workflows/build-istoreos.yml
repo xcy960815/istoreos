@@ -335,7 +335,9 @@ jobs:
           if-no-files-found: warn
 
       - name: Upload images
+        id: upload_images
         if: success()
+        continue-on-error: true
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: istoreos-x86_64-trimmed-r${{ github.run_number }}
@@ -348,6 +350,22 @@ jobs:
           retention-days: 14
           compression-level: 0
           if-no-files-found: error
+
+      - name: Upload images (retry)
+        if: success() && steps.upload_images.outcome == 'failure'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: istoreos-x86_64-trimmed-r${{ github.run_number }}
+          path: |
+            bin/targets/x86/64/*squashfs-combined-efi.img.gz
+            bin/targets/x86/64/*squashfs-combined.img.gz
+            bin/targets/x86/64/sha256sums
+            bin/targets/x86/64/*.manifest
+            ${{ inputs.include_iso && 'bin/targets/x86/64/*.iso' || '!bin/targets/x86/64/*.iso' }}
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+          overwrite: true
 
       - name: Report disk usage
         if: always()
