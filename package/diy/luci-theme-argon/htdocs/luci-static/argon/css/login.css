@@ -30,6 +30,8 @@ body.vb-login-body {
 	-webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent;
 }
 button, input { font: inherit; color: inherit; }
+/* Inline SVG icons sit on the text baseline by default, leaving a descender gap. */
+.vb-brand-badge svg, .vb-icon-btn svg, .vb-login-err svg, .vb-input-wrap > svg, .vb-pass-btn svg { display: block; }
 .vb-login { display: flex; min-height: 100vh; }
 
 /* 1. Showcase panel (desktop only): dot grid + accent glow over the canvas. */
