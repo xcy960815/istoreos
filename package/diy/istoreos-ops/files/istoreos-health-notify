@@ -1,116 +1,64 @@
 #!/bin/sh
 # Telegram notify after istoreos-health. Secrets never go to logger/stdout.
-# Transport: Telegram Bot API via curl.
-# See docs/CUSTOM-TRIMMING.md §三十九.
 
 LOGTAG=istoreos-health-notify
 UCI_SEC=istoreos-health.notify
 
 log() { logger -t "$LOGTAG" "$*"; }
-
 uci_get() { uci -q get "$UCI_SEC.$1"; }
+hostname_s() { uci -q get system.@system[0].hostname 2>/dev/null || cat /proc/sys/kernel/hostname 2>/dev/null || echo istoreos; }
 
-# Keep secrets out of world-readable mode (LuCI/uci may rewrite as 644).
-harden_cfg() {
-	[ -f /etc/config/istoreos-health ] || return 0
-	chmod 600 /etc/config/istoreos-health 2>/dev/null || true
-}
-harden_cfg
-
-usage() {
-	cat <<USAGE
-usage: istoreos-health-notify {after-health <rc> [report]|test-telegram|harden}
-USAGE
-}
-
-hostname_s() {
-	uci -q get system.@system[0].hostname 2>/dev/null || cat /proc/sys/kernel/hostname 2>/dev/null || echo istoreos
-}
+[ -f /etc/config/istoreos-health ] && chmod 600 /etc/config/istoreos-health 2>/dev/null || true
 
 send_telegram() {
-	local text=$1 token chat cfg resp url ec
+	local text=$1 token chat cfg resp ec=1
 	token=$(uci_get tg_token)
 	chat=$(uci_get tg_chat_id)
 	[ -n "$token" ] && [ -n "$chat" ] || { echo "telegram: skip (token/chat_id empty)"; return 1; }
 
 	cfg=$(mktemp /tmp/istoreos-notify.XXXXXX) || return 1
-	# curl 被信号打断时也要清掉带 token 的配置文件和响应
+	resp=$(mktemp /tmp/istoreos-tg-resp.XXXXXX) || { rm -f "$cfg"; return 1; }
 	trap 'rm -f "$cfg" "$resp"' EXIT INT TERM
-	resp=$(mktemp /tmp/istoreos-tg-resp.XXXXXX) || return 1
 	chmod 600 "$cfg" "$resp"
-	url="https://api.telegram.org/bot${token}/sendMessage"
-	{
-		echo "url = \"$url\""
-		echo "silent"
-		echo "show-error"
-		echo "connect-timeout = 15"
-		echo "max-time = 60"
-	} >"$cfg"
-
-	ec=0
-	if curl -K "$cfg" -X POST \
-		--data-urlencode "chat_id=${chat}" \
-		--data-urlencode "text=${text}" \
-		-o "$resp" >/dev/null 2>/dev/null; then
+	cat >"$cfg" <<EOF
+url = "https://api.telegram.org/bot${token}/sendMessage"
+silent
+show-error
+connect-timeout = 15
+max-time = 60
+EOF
+	if curl -K "$cfg" -X POST --data-urlencode "chat_id=${chat}" --data-urlencode "text=${text}" -o "$resp" >/dev/null 2>&1; then
 		if jsonfilter -i "$resp" -e '@.ok' 2>/dev/null | grep -q true; then
-			echo "telegram: ok"
-			log "telegram: ok"
-			ec=0
+			echo "telegram: ok"; log "telegram: ok"; ec=0
 		else
-			echo "telegram: api rejected (see device log, no secrets)"
-			log "telegram: api rejected"
-			ec=1
+			echo "telegram: api rejected (see device log, no secrets)"; log "telegram: api rejected"
 		fi
 	else
-		echo "telegram: curl failed"
-		log "telegram: curl failed"
-		ec=1
+		echo "telegram: curl failed"; log "telegram: curl failed"
 	fi
 	rm -f "$cfg" "$resp"
 	return "$ec"
 }
 
 do_after_health() {
-	local rc=${1:-1} report=${2:-/tmp/istoreos-health.report}
-	local when enabled host subject body snippet
-
-	enabled=$(uci_get enabled)
-	[ "$enabled" = 1 ] || { echo "notify: disabled"; return 0; }
-
+	local rc=${1:-1} report=${2:-/tmp/istoreos-health.report} when host subject
+	[ "$(uci_get enabled)" = 1 ] || { echo "notify: disabled"; return 0; }
 	[ "$(uci_get telegram)" = 1 ] || { echo "notify: telegram channel off"; return 0; }
 
 	when=$(uci_get when); when=${when:-fail}
-	case "$when" in
-		always) ;;
-		fail|*)
-			[ "$rc" = 0 ] && { echo "notify: skip (when=fail, health ok)"; return 0; }
-			;;
-	esac
+	[ "$when" != "always" ] && [ "$rc" = 0 ] && { echo "notify: skip (when=fail, health ok)"; return 0; }
 
 	host=$(hostname_s)
-	if [ "$rc" = 0 ]; then
-		subject="[istoreos-health] OK on $host"
-	else
-		subject="[istoreos-health] FAIL on $host"
-	fi
-	snippet=$(head -c 3500 "$report" 2>/dev/null || echo "(no report)")
-	body=$(printf '%s\nrc=%s\n\n%s\n' "$subject" "$rc" "$snippet")
-	send_telegram "$body"
-}
-
-do_test_telegram() {
-	local host body
-	host=$(hostname_s)
-	body="istoreos-health Telegram test from $host at $(date '+%Y-%m-%d %H:%M:%S %z')"
-	send_telegram "$body"
+	[ "$rc" = 0 ] && subject="[istoreos-health] OK on $host" || subject="[istoreos-health] FAIL on $host"
+	send_telegram "$(printf '%s\nrc=%s\n\n%s\n' "$subject" "$rc" "$(head -c 3500 "$report" 2>/dev/null || echo '(no report)')")"
 }
 
 cmd=${1:-}
 shift 2>/dev/null || true
 case "$cmd" in
 	after-health) do_after_health "$@" ;;
-	test-telegram) do_test_telegram ;;
+	test-telegram) send_telegram "istoreos-health Telegram test from $(hostname_s) at $(date '+%Y-%m-%d %H:%M:%S %z')" ;;
 	harden) ;;
-	""|-h|--help|help) usage; exit 0 ;;
-	*) usage; exit 1 ;;
+	""|-h|--help|help) echo "usage: istoreos-health-notify {after-health <rc> [report]|test-telegram|harden}" ;;
+	*) echo "usage: istoreos-health-notify {after-health <rc> [report]|test-telegram|harden}" >&2; exit 1 ;;
 esac

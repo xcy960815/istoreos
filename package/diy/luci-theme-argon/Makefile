@@ -9,7 +9,7 @@
 include $(TOPDIR)/rules.mk
 
 LUCI_TITLE:=Argon Theme
-LUCI_DEPENDS:=+curl +jsonfilter
+LUCI_DEPENDS:=
 PKG_VERSION:=2.2.12.4-r20260813
 PKG_RELEASE:=
 

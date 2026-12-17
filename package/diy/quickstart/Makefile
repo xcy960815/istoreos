@@ -23,6 +23,14 @@ PKG_USE_MIPS16:=0
 
 include $(INCLUDE_DIR)/package.mk
 
+define Download/manuf
+  FILE:=quickstart-manuf-c82c458b.txt
+  URL:=https://raw.githubusercontent.com/linkease/nas-packages/c82c458b61e531d85524099c6864b0641e7e866a/network/services/quickstart/files/
+  URL_FILE:=manuf
+  HASH:=bc9bbae2223207dd705c4c0dd37fa07cd1c8a5851f82531be08a6dd92daa45d9
+endef
+$(eval $(call Download,manuf))
+
 define Package/$(PKG_NAME)
 	SECTION:=net
 	CATEGORY:=Network
@@ -71,7 +79,7 @@ define Package/$(PKG_NAME)/install
 	$(INSTALL_DIR) $(1)/etc/hotplug.d/iface
 	$(INSTALL_BIN) ./files/startdhns.hotplug $(1)/etc/hotplug.d/iface/21-startdhns
 	$(INSTALL_DIR) $(1)/usr/share/quickstart
-	$(INSTALL_DATA) ./files/manuf $(1)/usr/share/quickstart/manuf
+	$(INSTALL_DATA) $(DL_DIR)/quickstart-manuf-c82c458b.txt $(1)/usr/share/quickstart/manuf
 endef
 
 $(eval $(call BuildPackage,$(PKG_NAME)))

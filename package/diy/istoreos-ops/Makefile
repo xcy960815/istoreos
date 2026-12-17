@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=istoreos-ops
 PKG_VERSION:=1.2.0
-PKG_RELEASE:=5
+PKG_RELEASE:=6
 PKG_LICENSE:=Apache-2.0
 PKG_MAINTAINER:=xcy960815 <xcy960815@users.noreply.github.com>
 

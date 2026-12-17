@@ -1,8 +1,7 @@
 #!/bin/sh
 # OTA for this fork's GitHub Releases (NOT koolcenter / official iStoreOS).
-# Repo default: xcy960815/istoreos  — override via uci ota.github.owner / ota.github.repo
-# Flow: check → download (.img.gz) → sha256 verify → gunzip → /tmp/firmware.img
-# Flash is always a separate LuCI confirm (never auto).
+# Flow: check -> download (.img.gz) -> sha256 verify -> gunzip -> /tmp/firmware.img
+# Flash is always triggered separately after explicit user confirmation.
 
 WRLOCK=/var/lock/ota_background.lock
 STLOCK=/var/lock/ota_status.lock
@@ -14,10 +13,10 @@ PROG=/tmp/firmware.img.progress
 SUMFILE=/tmp/firmware.img.sha256sum
 META=$STATE_DIR/release.meta
 SHA256SUMS=$STATE_DIR/sha256sums
+PIDFILE=$STATE_DIR/download.pid
 
 owner=$(uci -q get ota.github.owner 2>/dev/null); owner=${owner:-xcy960815}
 repo=$(uci -q get ota.github.repo 2>/dev/null); repo=${repo:-istoreos}
-# Prefer EFI combined image (J4125 GPT). Override with full basename if needed.
 asset_suffix=$(uci -q get ota.github.asset_suffix 2>/dev/null)
 asset_suffix=${asset_suffix:-squashfs-combined-efi.img.gz}
 
@@ -27,58 +26,30 @@ shift 2>/dev/null || true
 
 case $action in
 	check|download)
-		[ "$(uci -q get ota.network.ipv4)" = 1 ] && OTA_CURL_OPTS="--ipv4"
+		[ "$(uci -q get ota.network.ipv4 2>/dev/null)" = 1 ] && OTA_CURL_OPTS="--ipv4"
 	;;
 esac
 # shellcheck disable=SC2086
 alias fcurl="curl $OTA_CURL_OPTS -fsSL --connect-timeout 15 --max-time 600"
 
-sha256() {
-	sha256sum "$1" | cut -d' ' -f1
-}
+sha256() { sha256sum "$1" | cut -d' ' -f1; }
+meta_get() { grep "^$1=" "$META" 2>/dev/null | head -1 | cut -d= -f2-; }
+tag_num() { echo "$1" | sed -E 's/^r([0-9]+).*/\1/'; }
 
-ota_init() {
-	mkdir -p "$STATE_DIR" >/dev/null 2>&1 || true
-}
-
-# Current trimmed build id: 先认 DISTRIB_REVISION 的纯 rNN，再认 DISTRIB_DESCRIPTION 行尾的 rNN。
-# 注意：DISTRIB_REVISION 来自 scripts/getver.sh（git describe），实际是 r0-<sha>；
-# CI 写的 CONFIG_VERSION_CODE（rNN）进的是 DISTRIB_DESCRIPTION 末尾。
-# 两处都看：r46 固件上 DISTRIB_REVISION='r0-31a76e4'、DISTRIB_DESCRIPTION='iStoreOS 24.10.8 r46'，
-# 只认前者会显示「当前版本: 未知」，于是明明最新还提示可升级。
 current_tag() {
-	local rev desc tag
-	rev=$(grep 'DISTRIB_REVISION=' /etc/openwrt_release 2>/dev/null | sed -E "s/.*'(.+)'.*/\1/")
+	local rev desc
+	rev=$(sed -nE "s/^DISTRIB_REVISION='([^']+)'.*/\1/p" /etc/openwrt_release 2>/dev/null)
 	case "$rev" in
 		r[0-9]|r[0-9][0-9]|r[0-9][0-9][0-9]|r[0-9][0-9][0-9][0-9]|r[0-9][0-9][0-9][0-9][0-9])
-			echo "$rev"; return 0
-		;;
+			echo "$rev"; return 0 ;;
 	esac
-	desc=$(grep 'DISTRIB_DESCRIPTION=' /etc/openwrt_release 2>/dev/null | sed -E "s/.*'(.+)'.*/\1/")
-	# 只认行尾的 rNN；r0-<sha> 这种带后缀的不算
-	tag=$(printf '%s\n' "$desc" | sed -nE 's/.*[[:space:]](r[0-9]+)$/\1/p')
-	echo "$tag"
+	desc=$(sed -nE "s/^DISTRIB_DESCRIPTION='([^']+)'.*/\1/p" /etc/openwrt_release 2>/dev/null)
+	printf '%s\n' "$desc" | sed -nE 's/.*[[:space:]](r[0-9]+)$/\1/p'
 }
 
-# 最小 HTML 转义，meta 里的文件名/链接都来自 GitHub API
-hesc() {
-	printf '%s' "$1" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g; s/"/\&quot;/g'
-}
-
-tag_num() {
-	echo "$1" | sed -E 's/^r([0-9]+).*/\1/'
-}
-
-# Resolve latest release into $META:
-# TAG=r33
-# ASSET=istoreos-...-squashfs-combined-efi.img.gz
-# SHA256=...
-# BROWSER_URL=https://github.com/.../download/...
-# HTML_URL=https://github.com/.../releases/tag/r33
 fetch_latest_meta() {
 	local json tag asset sum sums_url browser html tmp name
 	json=$STATE_DIR/release.json
-	# GitHub API (jsonfilter is in seed)
 	if ! fcurl -o "$json" \
 		-H "Accept: application/vnd.github+json" \
 		-H "User-Agent: istoreos-trim-ota" \
@@ -90,10 +61,8 @@ fetch_latest_meta() {
 	html=$(jsonfilter -i "$json" -e '@.html_url' 2>/dev/null)
 	[ -n "$tag" ] || { echo "No tag_name in GitHub response" >&2; return 255; }
 
-	# Prefer CI-uploaded ota.meta if present
 	browser=$(jsonfilter -i "$json" -e "@.assets[@.name='ota.meta'].browser_download_url" 2>/dev/null)
 	if [ -n "$browser" ]; then
-		# 未校验的内容绝不落到 $META：先下到同一 tmpfs 的临时文件，全部通过后再 mv
 		tmp=$(mktemp "$STATE_DIR/ota.meta.XXXXXX")
 		if fcurl -o "$tmp" "$browser" \
 			&& grep -qE '^TAG=r[0-9]+$' "$tmp" \
@@ -109,10 +78,8 @@ fetch_latest_meta() {
 		rm -f "$tmp"
 	fi
 
-	# Pick asset by suffix; get sha256sums asset
 	asset=""
 	sums_url=""
-	# jsonfilter list of names
 	for name in $(jsonfilter -i "$json" -e '@.assets[*].name' 2>/dev/null); do
 		case "$name" in
 			*"$asset_suffix")
@@ -124,21 +91,11 @@ fetch_latest_meta() {
 			;;
 		esac
 	done
-	[ -n "$asset" ] && [ -n "$browser" ] || {
-		echo "No release asset matching *$asset_suffix" >&2
-		return 255
-	}
+	[ -n "$asset" ] && [ -n "$browser" ] || { echo "No release asset matching *$asset_suffix" >&2; return 255; }
 	[ -n "$sums_url" ] || { echo "Release has no sha256sums asset" >&2; return 255; }
 	fcurl -o "$SHA256SUMS" "$sums_url" || { echo "Failed to download sha256sums" >&2; return 255; }
-	# sha256sums: binary "<hash> *<file>" or text "<hash>  <file>"
-	# Strip leading * from field 2 so both forms match (same bug class as CI r36).
-	sum=$(awk -v f="$asset" '
-		{
-			name=$2
-			sub(/^\*/, "", name)
-			if (name == f) { print $1; exit }
-		}
-	' "$SHA256SUMS")
+
+	sum=$(awk -v f="$asset" '{ n=$2; sub(/^\*/, "", n); if (n == f) { print $1; exit } }' "$SHA256SUMS")
 	printf '%s\n' "$sum" | grep -qE '^[0-9a-fA-F]{64}$' \
 		&& case "$browser" in "https://github.com/${owner}/${repo}/releases/"*) true ;; *) false ;; esac || {
 		echo "No valid SHA256/URL for $asset in release" >&2
@@ -151,51 +108,35 @@ SHA256=$sum
 BROWSER_URL=$browser
 HTML_URL=$html
 EOF
-	return 0
-}
-
-meta_get() {
-	grep "^$1=" "$META" 2>/dev/null | head -1 | cut -d= -f2-
 }
 
 prepare_check() {
-	local latest=0
-	local cur remote cur_n remote_n
+	local latest=0 cur remote cur_n remote_n
 	if find "$STATE_DIR/check.status" -mmin -5 2>/dev/null | grep -q .; then
-		latest=$(cat "$STATE_DIR/check.status")
-		return "$latest"
+		return "$(cat "$STATE_DIR/check.status")"
 	fi
 	fetch_latest_meta || return 255
 	cur=$(current_tag)
 	remote=$(meta_get TAG)
-	: >"$STATE_DIR/ota.log"
-	{
-		echo '<div class="ota-meta">'
-		printf '<div class="ota-meta-row"><span class="ota-meta-k">GitHub</span><span class="ota-meta-v">%s</span></div>\n' "$(hesc "${owner}/${repo}")"
-		printf '<div class="ota-meta-row"><span class="ota-meta-k">当前版本</span><span class="ota-meta-v">%s</span></div>\n' "$(hesc "${cur:-未知}")"
-		printf '<div class="ota-meta-row"><span class="ota-meta-k">最新版本</span><span class="ota-meta-v"><b>%s</b> <code>%s</code></span></div>\n' "$(hesc "$remote")" "$(hesc "$(meta_get ASSET)")"
-		printf '<div class="ota-meta-row"><span class="ota-meta-k">SHA256</span><span class="ota-meta-v"><code>%s</code></span></div>\n' "$(hesc "$(meta_get SHA256)")"
-		if [ -n "$(meta_get HTML_URL)" ]; then
-			printf '<div class="ota-meta-row"><span class="ota-meta-k">发布说明</span><span class="ota-meta-v"><a href="%s" target="_blank" rel="noopener">在 GitHub 查看</a></span></div>\n' "$(hesc "$(meta_get HTML_URL)")"
-		fi
-		echo '</div>'
-		echo '<p class="ota-note">校验通过后，请在下一步确认是否保留设置并手动刷写，系统不会自动刷写。</p>'
-	} >>"$STATE_DIR/ota.log"
-
+	cat >"$STATE_DIR/ota.log" <<EOF
+REPO=${owner}/${repo}
+CURRENT=${cur}
+TAG=${remote}
+ASSET=$(meta_get ASSET)
+SHA256=$(meta_get SHA256)
+HTML_URL=$(meta_get HTML_URL)
+EOF
 	if [ -n "$cur" ] && [ "$cur" = "$remote" ]; then
 		latest=1
 	elif [ -n "$cur" ]; then
 		cur_n=$(tag_num "$cur")
 		remote_n=$(tag_num "$remote")
-		if [ -n "$cur_n" ] && [ -n "$remote_n" ] && [ "$cur_n" -ge "$remote_n" ] 2>/dev/null; then
-			latest=1
-		fi
+		[ -n "$cur_n" ] && [ -n "$remote_n" ] && [ "$cur_n" -ge "$remote_n" ] 2>/dev/null && latest=1
 	fi
 	echo "$latest" >"$STATE_DIR/check.status"
 	return "$latest"
 }
 
-# 0: newer found, 1: already latest, 2: download in progress, *: err
 do_check() {
 	local ret=0
 	exec 200>$WRLOCK
@@ -203,18 +144,18 @@ do_check() {
 		prepare_check
 		ret=$?
 		flock -u 200 >/dev/null 2>&1
-	elif [ -f "$PROG" -o -f "$SUMFILE" ]; then
+	elif [ -f "$PROG" ] || [ -f "$SUMFILE" ]; then
 		ret=2
 	else
 		echo "lock failed!" >&2
 		return 255
 	fi
-	[ "$ret" -eq 0 -o "$ret" -eq 1 -o "$ret" -eq 2 ] && cat "$STATE_DIR/ota.log"
-	return $ret
+	[ "$ret" -eq 0 ] || [ "$ret" -eq 1 ] || [ "$ret" -eq 2 ] && [ -f "$STATE_DIR/ota.log" ] && cat "$STATE_DIR/ota.log"
+	return "$ret"
 }
 
 download() {
-	local url sum name
+	local url sum name pid ecode
 	[ -f "$META" ] || { echo "do check first" >&2; return 254; }
 	url=$(meta_get BROWSER_URL)
 	sum=$(meta_get SHA256)
@@ -224,7 +165,7 @@ download() {
 	exec 300>$STLOCK
 	flock 300
 	touch "$IMG_PART"
-	echo >/tmp/firmware.img.progress
+	echo >"$PROG"
 	rm -f "$SUMFILE" "$IMG"
 	flock -u 300
 
@@ -240,22 +181,17 @@ download() {
 		curl $OTA_CURL_OPTS -L --fail --show-error --connect-timeout 15 \
 			--progress-bar -o "$IMG_PART" "$url" 2>>"$PROG" &
 		pid=$!
-		echo "$pid" >/var/run/ota/download.pid
+		echo "$pid" >"$PIDFILE"
 		flock -u 300
 		wait "$pid"
 		ecode=$?
+		rm -f "$PIDFILE"
 		if [ "$ecode" -ne 0 ]; then
-			rm -f /var/run/ota/download.pid
 			echo >>"$PROG"
-			if [ "$ecode" -eq 143 ]; then
-				echo "Canceled!" >>"$PROG"
-			else
-				echo "Download failed!" >>"$PROG"
-			fi
+			[ "$ecode" -eq 143 ] && echo "Canceled!" >>"$PROG" || echo "Download failed!" >>"$PROG"
 			rm -f "$IMG_PART"
 			return 1
 		fi
-		rm -f /var/run/ota/download.pid
 		echo "Verifying SHA256..." >"$PROG"
 		if [ "$(sha256 "$IMG_PART")" != "$sum" ]; then
 			echo "Checksum failed!" >>"$PROG"
@@ -271,18 +207,16 @@ download() {
 		rm -f "$IMG"
 		return 1
 	fi
-	# Keep gz for resume; mark done with expected sum (of gz, as in release)
 	exec 300>$STLOCK
 	flock 300
 	echo "$sum" >"$SUMFILE"
 	rm -f "$PROG" "$IMG_PART"
 	flock -u 300
-	# Soft pre-OTA backup after verified download (istoreos-ops). Never fail the download.
+
 	if [ -x /usr/sbin/istoreos-bak ]; then
 		/usr/sbin/istoreos-bak backup --reason=ota-download >/tmp/istoreos-bak-ota.out 2>/tmp/istoreos-bak-ota.err \
 			|| logger -t ota "istoreos-bak soft-fail (disk full?) — OTA download still OK"
 	fi
-	return 0
 }
 
 lock_download() {
@@ -294,11 +228,10 @@ lock_download() {
 
 do_download() {
 	[ -f "$META" ] || { echo "do check first" >&2; return 254; }
-	lock_download &
+	lock_download </dev/null >/dev/null 2>&1 &
 	return 0
 }
 
-# 0 done, 1 downloading, 2 canceled, 3 failed, 254 wrong state
 do_progress() {
 	local sum line
 	sum=$(meta_get SHA256 2>/dev/null)
@@ -309,11 +242,10 @@ do_progress() {
 		echo "Canceled"
 		return 2
 	fi
-	if grep -Fq 'Checksum failed!' "$PROG" 2>/dev/null || grep -Fq 'gunzip failed' "$PROG" 2>/dev/null || grep -Fq 'Download failed!' "$PROG" 2>/dev/null; then
+	if grep -qE 'Checksum failed!|gunzip failed|Download failed!' "$PROG" 2>/dev/null; then
 		tr '\r' '\n' <"$PROG" | grep -v '^$' | tail -n1
 		return 3
 	fi
-	# Still downloading or decompressing — keep UI in progress (code 1)
 	line=$(tr '\r' '\n' <"$PROG" | grep -v '^$' | tail -n1)
 	echo "${line:-Working...}"
 	return 1
@@ -326,12 +258,13 @@ do_progress_locked() {
 	do_progress
 	ret=$?
 	flock -u 300
-	return $ret
+	return "$ret"
 }
 
 do_cancel() {
-	if [ -f /var/run/ota/download.pid ]; then
-		pid=$(cat /var/run/ota/download.pid)
+	local pid
+	if [ -f "$PIDFILE" ]; then
+		pid=$(cat "$PIDFILE")
 		if [ -n "$pid" ]; then
 			kill -TERM "$pid" 2>/dev/null
 			while kill -0 "$pid" >/dev/null 2>&1; do
@@ -339,28 +272,41 @@ do_cancel() {
 			done
 		fi
 	fi
+}
+
+do_flash() {
+	local mode=${1:-keep} keep_arg=""
+	[ -f "$IMG" ] && sysupgrade -T "$IMG" >/dev/null 2>&1 || { echo "invalid_image"; return 1; }
+	if [ -x /usr/sbin/istoreos-bak ]; then
+		if /usr/sbin/istoreos-bak backup --reason=ota-flash >/tmp/istoreos-bak-ota.out 2>/tmp/istoreos-bak-ota.err; then
+			echo "bak=ok"
+		else
+			echo "bak=fail"
+		fi
+	fi
+	[ "$mode" = "nokeep" ] && keep_arg="-n"
+	(
+		sleep 1
+		[ -x /etc/init.d/pppoe-graceful-down ] && /etc/init.d/pppoe-graceful-down stop >/dev/null 2>&1 || true
+		# shellcheck disable=SC2086
+		exec /sbin/sysupgrade $keep_arg "$IMG"
+	) </dev/null >/dev/null 2>&1 &
 	return 0
 }
 
-usage() {
-	echo "usage: ota sub-command"
-	echo "  check | download | progress | cancel"
-	echo "GitHub OTA: ${owner}/${repo} (*${asset_suffix})"
-}
-
-ota_init || exit 255
+mkdir -p "$STATE_DIR" >/dev/null 2>&1 || exit 255
 
 case $action in
-	"" )
-		usage
-		exit 0
-	;;
+	"")
+		echo "usage: ota {check|download|progress|cancel|flash [keep|nokeep]}"
+		;;
 	check) do_check ;;
 	download) do_download ;;
 	progress) do_progress_locked ;;
 	cancel) do_cancel ;;
+	flash) do_flash "$@" ;;
 	*)
-		usage
+		echo "usage: ota {check|download|progress|cancel|flash [keep|nokeep]}" >&2
 		exit 1
-	;;
+		;;
 esac

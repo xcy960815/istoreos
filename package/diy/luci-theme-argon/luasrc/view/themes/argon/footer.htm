@@ -1,31 +1,17 @@
 <%#
-	Argon is a clean HTML5 theme for LuCI. It is based on luci-theme-material Argon Template
-
-	luci-theme-argon
-	Copyright 2020 Jerrykuku <jerrykuku@qq.com>
-
-	Have a bug? Please create an issue here on GitHub!
-	https://github.com/jerrykuku/luci-theme-argon/issues
-
-	luci-theme-material:
-	Copyright 2015 Lutty Yang <lutty@wcan.in>
-
-	Argon Theme
-	https://demos.creative-tim.com/argon-dashboard/index.html
-
-	Licensed to the public under the Apache License 2.0
+	Argon Theme (Vben v5 Workbench) — Licensed under Apache License 2.0
 -%>
-
 <% local ver = require "luci.version" %>
 </div>
 <footer class="mobile-hide">
 	<div>
 		<a class="luci-link" href="https://github.com/openwrt/luci">Powered by <%= ver.luciname %> (<%= ver.luciversion %>)</a> /
-						<a href="https://github.com/jerrykuku/luci-theme-argon">ArgonTheme <%# vPKG_VERSION %></a> /
-						<%= ver.distversion %>
+		<a href="https://github.com/jerrykuku/luci-theme-argon">ArgonTheme</a> /
+		<%= ver.distversion %>
 		<ul class="breadcrumb pull-right" id="modemenu" style="display:none"></ul>
 	</div>
 </footer>
+</div>
 </div>
 </div>
 <div id="vb-cmd-modal" class="vb-cmd-modal">
@@ -85,11 +71,7 @@
 		<button type="button" id="vb-pref-reset" class="vb-btn"><%:Reset Preferences%></button>
 	</div>
 </div>
-</div>
-<script>
-	// thanks for Jo-Philipp Wich <jow@openwrt.org>
-	var luciLocation = <%= luci.http.write_json(luci.dispatcher.context.path) %>;
-</script>
-<script type="text/javascript">L.require('menu-argon', undefined, '<%# PKG_VERSION %>')</script>
+<script>var luciLocation = <%= luci.http.write_json(luci.dispatcher.context.path) %>;</script>
+<script>L.require('menu-argon', undefined, '<%# PKG_VERSION %>')</script>
 </body>
 </html>

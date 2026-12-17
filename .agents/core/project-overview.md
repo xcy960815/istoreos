@@ -1,27 +1,28 @@
 # 项目地图与演进方向
 
-本仓库（`xcy960815/istoreos`，主分支 `main`）是从 iStoreOS 24.10 脱离上游独立维护的裁剪版 `x86_64` 固件工程，唯一服务对象为家庭生产主路由 J4125。
+本仓库（`xcy960815/istoreos`，主分支 `main`）是面向家庭生产主路由 J4125 的 `x86_64` **Overlay 极简固件工程**：仓库仅保存定制层，构建时由 `.github/scripts/assemble-buildroot.sh` 拉取锁死 commit 的上游底座（`istoreos/istoreos@fb971407`）并叠加编译。
 
 ## 硬件与网络拓扑
 
 - **生产主路由（J4125）**：四口 2.5G（i226-V，`kmod-igc`），LAN IP `192.168.100.1`，网段 `192.168.100.0/24`。职责为无无线纯网关 + Tailscale Exit Node + 公网 DDNS-Go + VLAN 分段 + 轻量文件/工具服务（OpenList / GoWebDav / FastNet / 经典易有云）。
-- **应用服务器与自建构建机（SER8）**：零刻 AZW SER8（8745HS 16 核 / Ubuntu 24.04），IP `192.168.100.243`。承接 Docker、重型文件存储/NAS、二级域名反代（J4125 仅对外做 80/443 DNAT），同时常驻 GitHub self-hosted runner（`ser8`），本地持久化 `/data/istoreos-runner/{dl,ccache}`（`ccache` 限额 10G）。
+- **应用服务器与自建构建机（SER8）**：零刻 AZW SER8（8745HS 16 核 / Ubuntu 24.04），IP `192.168.100.243`。承接 Docker、重型文件存储/NAS、二级域名反代（J4125 仅对外做 80/443 DNAT），同时常驻 GitHub self-hosted runner（`ser8`），本地持久化 `/data/istoreos-runner/{dl,ccache,istoreos-base.git}`（`ccache` 限额 10G）。
 - **日常维护机**：Apple Silicon M1 Max，仅做代码编辑、静态检查与远程编排，**不本地编译 x86 固件树**。
 
 ## 仓库目录地图
 
 - `config-custom.seed`：分类裁剪意图清单（`=y` 共 167 项，`make defconfig` 展开 549 包）。
-- `feeds.conf.default`：外部 feed 源清单（4 条：`packages`/`luci`/`store`/`third`，均以 `^<sha>` 锁死精确 commit；`routing`/`telephony` 与已入树的 `ddnsgo` 已移除）。
-- `package/diy/`：树内一等包共 26 个：自研运维 5 包（`luci-app-ota`、`istoreos-ops`、`luci-app-istoreos-health`、`dkml`、`grub-conf`）+ 方向 A 收编 21 包——原 5 组 pin 固定包 15 个（`tailscale`/`luci-app-tailscale`、`openlist`、`gowebdav`/`luci-app-gowebdav`、`fastnet`/`luci-app-fastnet`、`quickstart`/`luci-app-quickstart` 及 linkease 系 6 包）、Argon 主题、收尾批次的 `ddns-go`（6.18.2 官方 amd64 预编译）+ `luci-app-ddns-go`、`vlmcsd`（内置 `CC="$(TARGET_CC_NOCACHE)"`）+ `luci-app-vlmcsd`、`luci-app-openlist`；其中 `tailscale`、`openlist`、`ddns-go`、`luci-theme-argon` 同名覆盖 feeds 源码包。
-- `target/linux/`：已清理 43 个非 `x86` 架构目录，仅保留 `x86`、`generic` 与 `Makefile`（`target/linux/x86/64/` 目前仅定制 `base-files/lib/upgrade/ota.sh`）。
-- `.github/scripts/` 下的 `prepare-tree.sh` 调用 `prepare-luci.py` 和 `check-js.sh`。`luci/` 存放系统、SSH 密钥、软件包、进程、终端的定制视图。`seed-audit.sh` 校验选包。
-- `.github/workflows/`：仅保留 `build-istoreos.yml`（手动触发 4-job：`lint` → `build` → `verify` → `publish`），日常 `push` 不触发 Actions。
+- `feeds.conf.default`：外部 feed 源清单（4 条：`packages`/`luci`/`store`/`third`，均以 `^<sha>` 锁死精确 commit）。
+- `package/diy/`：树内一等包共 26 个：自研运维 5 包（`luci-app-ota`、`istoreos-ops`、`luci-app-istoreos-health`、`dkml`、`grub-conf`）+ 收编 21 包（Tailscale/OpenList/GoWebDav/FastNet/QuickStart/linkease 系、Argon 主题、DDNS-Go、vlmcsd）。其中 `quickstart/files/manuf` 改用 OpenWrt `Download/manuf` 按锁死 SHA256 拉取；`luci-app-tailscale` 改从 `/rom` 自愈而非保留重复 `.keep` 副本。
+- `target/linux/x86/64/base-files/lib/upgrade/ota.sh`：唯一需要覆盖底座的系统文件（其余未改动的 OpenWrt 底座已在阶段 14 退场）。
+- `.github/scripts/`：`assemble-buildroot.sh`（拼装上游底座与本仓定制层）、`prepare-tree.sh`、`prepare-luci.py`（5 个 LuCI 定制视图 + 去 Bootstrap）、`check-js.sh`、`seed-audit.sh`、`lint.py`（统一静态门禁）。
+- `.github/workflows/build-istoreos.yml`：手动触发 4-job（`lint` → `build` → `verify` → `publish`），日常 `push` 不触发 Actions。
 - `docs/`：`SPEC.md`（现行规格）、`REFACTOR-TODO.md`（重构台账）、`UI-STYLE.md`（UI 设计规范）、`CUSTOM-TRIMMING.md`（历史归档）。
 
 ## 端到端构建与发布链路
 
 ```text
-feeds update/install
+assemble-buildroot.sh (upstream fb971407 + overlay)
+  -> feeds update/install
   -> .github/scripts/prepare-tree.sh (安装 LuCI 视图 + 去 Bootstrap + node --check)
   -> cp config-custom.seed .config + make defconfig + seed-audit.sh
   -> make download (扫日志拦截退出码 0 假绿)
@@ -31,22 +32,8 @@ feeds update/install
   -> J4125 LuCI「系统 -> OTA」手动确认拉取升级
 ```
 
-## 独立维护后五大演进方向（候选池，待用户拍板立项）
+## 演进与精简状态（阶段 14 已落地）
 
-### 方向 A · 消灭构建期魔改，收编为一等源码（已收尾）
-- **第 1 步已完成**：原 5 组构建期外部固定包（Tailscale / OpenList / GoWebDav / FastNet+易有云 / QuickStart 共 15 包）已全部收编为 `package/diy/` 一等包，`pin-*.sh`、`pins.env`、`lib-pin.sh` 与 `*-durable/`、`quickstart-traffic/` 构建期胶水全部退场。
-- **第 2 步已完成（收尾）**：`ddns-go`（6.18.2 官方 amd64 预编译）+ `luci-app-ddns-go`、`vlmcsd`（内置 `CC="$(TARGET_CC_NOCACHE)"`）+ `luci-app-vlmcsd`、`luci-app-openlist` 已收编，`ddnsgo-ui/`、`openlist-status/`、`vlmcsd-status/`、`patch-vlmcsd-status.sh` 全部退场，方向 A 构建期应用级补丁清零；`prepare-tree.sh` 仅留 安装 LuCI 视图、去 Bootstrap 与 JS 门禁。
-
-### 方向 B · Argon 主题原生化，终结三层样式折腾
-- **第 1 步已完成**：`luci-theme-argon` 已收编为 `package/diy/luci-theme-argon/` 一等树内包（同名覆盖 `feeds/third/luci-theme-argon`），`modern.css`/`modern.js`、`header.htm`（含 `?v=<sha8>`）与侧栏搜索修复全部原生固化，构建期覆写脚本 `patch-argon-theme.sh` 与 `argon-modern/` 已退场（保留 `--ui-*` 令牌与 6 类独立页排除边界）。
-- **后续**：可进一步评估将 `modern.css` 并入 `cascade.css`/`dark.css` 及去掉 `modern.js` 的运行时 DOM 包装，实现零闪烁与样式代码瘦身。
-
-### 方向 C · `package/diy/` 洁癖审计与树内死包清场
-死包清场已完成（`ntfs3-mount`、`ntfsprogs` 已删）；旧 Lua CBI 页重做正在推进：`luci-app-istoreos-health` 已重做为 OpenWrt 24.10 原生 JS 视图（`main.js` + `menu.d` + `acl.d` + `po/zh_Hans`，去掉 `+luci-compat`），`luci-app-ota` 因涉及刷机确认流程暂保留 Lua/htm。
-
-### 方向 D · Feeds 锁定与仓库底座瘦身（已收尾）
-- **第 1 步已完成**：`feeds.conf.default` 由 7 条裁为 4 条（移除零使用的 `routing`/`telephony` 与已入树的 `ddnsgo`），保留的 `packages`/`luci`/`store`/`third` 均以 `^<sha>` 锁死精确 commit，消灭外部漂移。
-- **第 2 步已完成**：已清理 `target/linux/` 下 43 个非 `x86` 架构目录（移除 6,253 个无关文件 / 35.1 MiB），仅保留 `x86`、`generic` 与 `Makefile`（待 SER8 `defconfig` / 实编译验证）。
-
-### 方向 E · 统一静态门禁与极简构建链路
-`lint` 和 `build` 共用 `check-js.sh`。`prepare-luci.py` 负责将树内视图装入固定版本的 LuCI 并检查最终 JS。
+- **Overlay 极简仓**：清除未改动 OpenWrt/iStoreOS 底座及非运行时死重，仓库体积与行数压减 98%+，由 `assemble-buildroot.sh` 锁死上游 `fb971407` 复现。
+- **Argon 三层合一原生化**：`luci-theme-argon` 废除 `cascade.css`/`dark.css`/`jquery.min.js`/死字体与背景图，统一为单份 `modern.css` + 无 jQuery `menu-argon.js`/`modern.js`。
+- **24.10 原生 JS 视图收口**：`luci-app-istoreos-health` 与 `luci-app-ota` 均已重写为 OpenWrt 24.10 原生 JS 视图 + `menu.d` + `rpcd/acl.d`，完全摆脱 `+luci-compat`。

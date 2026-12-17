@@ -1,8 +1,6 @@
 #!/bin/sh
 # Health inspection for trimmed iStoreOS fork.
 # Exit 0 = all required checks pass; non-zero = one or more failures.
-# Soft-skip checks when optional packages (OpenClash) are absent.
-# See docs/CUSTOM-TRIMMING.md §三十八.
 
 LOGTAG=istoreos-health
 REPORT="${ISTOREOS_HEALTH_REPORT:-/tmp/istoreos-health.report}"
@@ -19,28 +17,15 @@ warn() { line "WARN $*"; WARN=$((WARN + 1)); }
 line "istoreos-health $(date '+%Y-%m-%d %H:%M:%S %z')"
 line "----"
 
-# ---- Tailscale: logged in + 100.x on iface ----
 check_tailscale() {
-	if ! command -v tailscale >/dev/null 2>&1; then
-		fail "tailscale binary missing"
-		return
-	fi
-	if ! pgrep -f '[t]ailscaled' >/dev/null 2>&1; then
-		fail "tailscaled not running"
-		return
-	fi
+	command -v tailscale >/dev/null 2>&1 || { fail "tailscale binary missing"; return; }
+	pgrep -f '[t]ailscaled' >/dev/null 2>&1 || { fail "tailscaled not running"; return; }
 
 	local st backend ip4 iface
 	st=$(tailscale status --json 2>/dev/null)
-	if [ -z "$st" ]; then
-		fail "tailscale status --json failed (not logged in?)"
-		return
-	fi
+	[ -n "$st" ] || { fail "tailscale status --json failed (not logged in?)"; return; }
 	backend=$(echo "$st" | jsonfilter -e '@.BackendState' 2>/dev/null)
-	case "$backend" in
-		Running) ok "Tailscale BackendState=$backend" ;;
-		*) fail "Tailscale BackendState=${backend:-unknown} (want Running)" ;;
-	esac
+	[ "$backend" = "Running" ] && ok "Tailscale BackendState=$backend" || fail "Tailscale BackendState=${backend:-unknown} (want Running)"
 
 	ip4=$(tailscale ip -4 2>/dev/null | head -1)
 	case "$ip4" in
@@ -49,23 +34,14 @@ check_tailscale() {
 	esac
 
 	iface=""
-	if command -v ip >/dev/null 2>&1; then
-		iface=$(ip -o -4 addr show 2>/dev/null | awk '$4 ~ /^100\./ { print $2; exit }')
-	fi
-	if [ -z "$iface" ]; then
-		# busybox ifconfig fallback
-		iface=$(ifconfig 2>/dev/null | awk '
-			/^[a-zA-Z0-9]/ { iface=$1; sub(/:$/, "", iface) }
-			/inet addr:100\./ || /inet 100\./ { print iface; exit }
-		')
-	fi
+	command -v ip >/dev/null 2>&1 && iface=$(ip -o -4 addr show 2>/dev/null | awk '$4 ~ /^100\./ { print $2; exit }')
+	[ -z "$iface" ] && iface=$(ifconfig 2>/dev/null | awk '/^[a-zA-Z0-9]/ { i=$1; sub(/:$/, "", i) } /inet addr:100\./ || /inet 100\./ { print i; exit }')
 	case "$iface" in
 		tailscale*|tun*) ok "100.x on iface=$iface" ;;
 		"") fail "no iface carrying 100.x" ;;
 		*) warn "100.x on unexpected iface=$iface" ;;
 	esac
 
-	# Durable: netifd must not own network.tailscale
 	if uci -q get network.tailscale >/dev/null 2>&1; then
 		fail "uci network.tailscale exists (netifd must not own Tailscale addrs)"
 	else
@@ -73,197 +49,106 @@ check_tailscale() {
 	fi
 }
 
-# ---- fw4 clean ----
 check_fw4() {
-	if ! command -v fw4 >/dev/null 2>&1; then
-		warn "fw4 not installed — skip"
-		return
-	fi
-	local out ec
-	out=$(fw4 check 2>&1)
-	ec=$?
-	if [ "$ec" -eq 0 ]; then
-		ok "fw4 check clean"
-	else
-		fail "fw4 check exit=$ec: $(echo "$out" | tr '\n' ' ' | cut -c1-200)"
-	fi
-	# Duplicate zone names are a known Tailscale footgun
-	if echo "$out" | grep -qiE 'duplicate|redefined|conflicting'; then
-		fail "fw4 reports duplicate/conflict (see above)"
-	fi
-	# Soft: zone device binding if tszone present
+	command -v fw4 >/dev/null 2>&1 || { warn "fw4 not installed — skip"; return; }
+	local out ec dev
+	out=$(fw4 check 2>&1); ec=$?
+	[ "$ec" -eq 0 ] && ok "fw4 check clean" || fail "fw4 check exit=$ec: $(echo "$out" | tr '\n' ' ' | cut -c1-200)"
+	echo "$out" | grep -qiE 'duplicate|redefined|conflicting' && fail "fw4 reports duplicate/conflict (see above)"
+
 	if [ "$(uci -q get firewall.tszone.name)" = "tailscale" ]; then
-		local dev
 		dev=$(uci -q get firewall.tszone.device)
 		case "$dev" in
 			*tailscale0*) ok "firewall.tszone.device includes tailscale0" ;;
 			"")
-				if uci -q get firewall.tszone.network >/dev/null 2>&1; then
-					fail "firewall.tszone still uses network= (want device=tailscale0)"
-				else
-					warn "firewall.tszone.device empty"
-				fi
+				uci -q get firewall.tszone.network >/dev/null 2>&1 \
+					&& fail "firewall.tszone still uses network= (want device=tailscale0)" \
+					|| warn "firewall.tszone.device empty"
 				;;
 			*) warn "firewall.tszone.device='$dev'" ;;
 		esac
 	fi
 }
 
-# ---- durable helper / ensure present ----
+check_marker() {
+	local file=$1 marker=$2 label=$3
+	if [ -f "$file" ] && grep -qF "$marker" "$file" 2>/dev/null; then
+		ok "$label patched"
+	elif [ -f "$file" ]; then
+		fail "$label missing patched marker"
+	else
+		warn "$label missing"
+	fi
+}
+
 check_durable() {
-	local helper=/usr/sbin/tailscale_helper
-	local keep=/etc/tailscale/tailscale_helper.keep
-	local ensure=/etc/tailscale/ensure-helper-fix.sh
-	local marker="netifd skip: Tailscale owns addrs"
-
-	if [ -f "$keep" ]; then
-		ok "durable keep present: $keep"
-	else
-		fail "missing $keep (pin-tailscale durable overlay)"
-	fi
-
-	if [ -x "$ensure" ]; then
-		ok "ensure-helper-fix present"
-	else
-		# may live only as init script calling inline — still check init
-		warn "missing $ensure"
-	fi
-
-	if [ -f "$helper" ] && grep -qF "$marker" "$helper" 2>/dev/null; then
-		ok "tailscale_helper has durable marker"
-	elif [ -f "$helper" ]; then
-		fail "tailscale_helper missing durable marker (stock asvow?)"
-	else
-		warn "tailscale_helper missing (Tailscale LuCI not installed?)"
-	fi
+	[ -x /etc/tailscale/ensure-helper-fix.sh ] && ok "ensure-helper-fix present" || warn "missing /etc/tailscale/ensure-helper-fix.sh"
+	check_marker /usr/sbin/tailscale_helper "netifd skip: Tailscale owns addrs" "tailscale_helper"
+	check_marker /etc/init.d/tailscale "running --cleanup against a live instance strips tailscale0." "tailscale init"
+	check_marker /etc/hotplug.d/iface/40-tailscale "do not re-run start (and its --cleanup) while tailscaled is up." "tailscale hotplug"
 
 	if [ -x /etc/init.d/tailscale-fixup ]; then
-		if /etc/init.d/tailscale-fixup enabled 2>/dev/null; then
-			ok "tailscale-fixup enabled"
-		else
-			fail "tailscale-fixup installed but not enabled"
-		fi
+		/etc/init.d/tailscale-fixup enabled 2>/dev/null && ok "tailscale-fixup enabled" || fail "tailscale-fixup installed but not enabled"
 	else
 		warn "tailscale-fixup init missing"
 	fi
 }
 
-# ---- OpenClash / dnsmasq must not poison controlplane.tailscale.com ----
-is_fake_ip() {
-	# Clash fake-ip default pool 198.18.0.0/15
-	case "$1" in
-		198.18.*|198.19.*) return 0 ;;
-		*) return 1 ;;
-	esac
-}
-
 check_dns_poison() {
 	local host=controlplane.tailscale.com
-	local oc_cfg=/etc/config/openclash
 	local fake_filter=/etc/openclash/custom/openclash_custom_fake_filter.list
-	local resolved pin skip_oc=0
+	local resolved pin
 
-	if [ ! -f "$oc_cfg" ] && [ ! -d /etc/openclash ]; then
+	if [ ! -f /etc/config/openclash ] && [ ! -d /etc/openclash ]; then
 		line "SKIP OpenClash not installed — DNS poison check limited to dnsmasq/resolvers"
-		skip_oc=1
-	fi
-
-	if [ "$skip_oc" = 0 ]; then
-		# Prefer explicit bypass in fake-filter
-		if [ -f "$fake_filter" ] && grep -qiE 'controlplane\.tailscale\.com|^\.?tailscale\.com' "$fake_filter" 2>/dev/null; then
-			ok "OpenClash fake_filter bypasses tailscale controlplane (or domain)"
-		else
-			# Check uci fake_ip mode
-			# Also look at enable / dns settings — if fake-ip and no bypass, warn hard
-			if grep -rqi 'fake-ip' /etc/openclash/*.yaml /etc/openclash/config/*.yaml 2>/dev/null \
-				|| uci -q get openclash.config.en_mode 2>/dev/null | grep -qi fake; then
-				fail "OpenClash appears in fake-ip mode but $fake_filter lacks controlplane.tailscale.com"
-			else
-				warn "OpenClash present; cannot confirm fake-filter for $host (add it if using fake-ip)"
-			fi
-		fi
-	fi
-
-	# dnsmasq must not pin a bogus address for the host
-	pin=$(uci show dhcp 2>/dev/null | grep -iF "address=/$host/" | head -1)
-	if [ -n "$pin" ]; then
-		fail "dnsmasq pins $host: $pin"
+	elif [ -f "$fake_filter" ] && grep -qiE 'controlplane\.tailscale\.com|^\.?tailscale\.com' "$fake_filter" 2>/dev/null; then
+		ok "OpenClash fake_filter bypasses tailscale controlplane"
+	elif grep -rqi 'fake-ip' /etc/openclash/*.yaml /etc/openclash/config/*.yaml 2>/dev/null \
+		|| uci -q get openclash.config.en_mode 2>/dev/null | grep -qi fake; then
+		fail "OpenClash appears in fake-ip mode but $fake_filter lacks $host"
 	else
-		ok "dnsmasq has no address=/$host/ pin"
+		warn "OpenClash present; cannot confirm fake-filter for $host"
 	fi
 
-	# Live resolve (best effort; may fail offline — then warn not fail)
+	pin=$(uci show dhcp 2>/dev/null | grep -iF "address=/$host/" | head -1)
+	[ -n "$pin" ] && fail "dnsmasq pins $host: $pin" || ok "dnsmasq has no address=/$host/ pin"
+
 	resolved=""
 	if command -v nslookup >/dev/null 2>&1; then
-		# Skip IPv6-only clutter: prefer the IPv4 line.
 		resolved=$(nslookup "$host" 2>/dev/null | awk '/^Address: [0-9]+\./{print $2; exit}')
 	elif command -v resolveip >/dev/null 2>&1; then
 		resolved=$(resolveip -4 "$host" 2>/dev/null | head -1)
 	fi
-	if [ -z "$resolved" ]; then
-		warn "could not resolve $host (offline or DNS down) — skip fake-ip probe"
-	elif is_fake_ip "$resolved"; then
-		fail "$host resolves to fake-ip pool ($resolved) — Tailscale controlplane poisoned"
-	else
-		ok "$host resolves to $resolved (not fake-ip pool)"
-	fi
+	case "$resolved" in
+		"") warn "could not resolve $host (offline or DNS down) — skip fake-ip probe" ;;
+		198.18.*|198.19.*) fail "$host resolves to fake-ip pool ($resolved) — Tailscale controlplane poisoned" ;;
+		*) ok "$host resolves to $resolved (not fake-ip pool)" ;;
+	esac
 }
 
-# ---- OpenList: running when enabled in UCI ----
 check_openlist() {
-	if ! command -v openlist >/dev/null 2>&1; then
-		line "SKIP openlist not installed"
-		return
-	fi
+	command -v openlist >/dev/null 2>&1 || { line "SKIP openlist not installed"; return; }
 	local en
 	en=$(uci -q get openlist.main.enabled 2>/dev/null || uci -q get openlist.@openlist[0].enabled 2>/dev/null || true)
-	if [ "$en" != "1" ]; then
-		line "SKIP OpenList disabled in UCI"
-		return
-	fi
-	if pidof openlist >/dev/null 2>&1; then
-		ok "OpenList running"
-	else
-		fail "OpenList enabled in UCI but not running"
-	fi
+	[ "$en" = "1" ] || { line "SKIP OpenList disabled in UCI"; return; }
+	pidof openlist >/dev/null 2>&1 && ok "OpenList running" || fail "OpenList enabled in UCI but not running"
 }
 
-# ---- QuickStart traffic sampler: daemon alive + tmpfs sample fresh (§六十六) ----
 check_quickstart_traffic() {
-	local data=/var/run/quickstart-traffic.json
-	if [ ! -x /usr/sbin/quickstart-trafficd ]; then
-		line "SKIP quickstart-trafficd not installed"
-		return
-	fi
-	if ! pgrep -f '[q]uickstart-trafficd' >/dev/null 2>&1; then
-		fail "quickstart-trafficd not running"
-		return
-	fi
-	if [ ! -s "$data" ]; then
-		fail "quickstart-trafficd running but $data missing/empty"
-		return
-	fi
-	local updated now age
+	local data=/var/run/quickstart-traffic.json updated now age
+	[ -x /usr/sbin/quickstart-trafficd ] || { line "SKIP quickstart-trafficd not installed"; return; }
+	pgrep -f '[q]uickstart-trafficd' >/dev/null 2>&1 || { fail "quickstart-trafficd not running"; return; }
+	[ -s "$data" ] || { fail "quickstart-trafficd running but $data missing/empty"; return; }
 	updated=$(jsonfilter -i "$data" -e '@.result.updated' 2>/dev/null)
+	[ -n "$updated" ] || { fail "$data missing updated timestamp"; return; }
 	now=$(date +%s)
-	if [ -z "$updated" ]; then
-		fail "$data missing updated timestamp"
-		return
-	fi
 	age=$((now - updated))
 	[ "$age" -lt 0 ] && age=$((-age))
-	if [ "$age" -gt 15 ]; then
-		fail "quickstart-trafficd sample stale (age=${age}s > 15s)"
-	else
-		ok "quickstart-trafficd fresh (age=${age}s)"
-	fi
+	[ "$age" -gt 15 ] && fail "quickstart-trafficd sample stale (age=${age}s > 15s)" || ok "quickstart-trafficd fresh (age=${age}s)"
 }
 
-# ---- overlay/upper shadowing /rom after OTA: stale or downgraded packages ----
 check_overlay_shadow() {
-	[ -d /overlay/upper/usr/lib/opkg/info ] || return
-	[ -d /rom/usr/lib/opkg/info ] || return
-
+	[ -d /overlay/upper/usr/lib/opkg/info ] && [ -d /rom/usr/lib/opkg/info ] || return
 	local stale="" f pkg base ov_ver rom_ver
 	for f in /overlay/upper/usr/lib/opkg/info/*.control; do
 		[ -f "$f" ] || continue
@@ -276,18 +161,12 @@ check_overlay_shadow() {
 		elif [ -f "/rom/usr/lib/opkg/info/$pkg.control" ]; then
 			ov_ver=$(awk -F': ' '/^Version:/{print $2; exit}' "$f")
 			rom_ver=$(awk -F': ' '/^Version:/{print $2; exit}' "/rom/usr/lib/opkg/info/$pkg.control")
-			# OpenWrt opkg uses << rather than dpkg's lt
 			if [ -n "$ov_ver" ] && [ -n "$rom_ver" ] && opkg compare-versions "$ov_ver" "<<" "$rom_ver"; then
 				stale="$stale $pkg($ov_ver<$rom_ver)"
 			fi
 		fi
 	done
-
-	if [ -n "$stale" ]; then
-		warn "stale overlay shadows /rom:$stale"
-	else
-		ok "no stale overlay packages shadowing /rom"
-	fi
+	[ -n "$stale" ] && warn "stale overlay shadows /rom:$stale" || ok "no stale overlay packages shadowing /rom"
 }
 
 check_tailscale
@@ -307,9 +186,7 @@ if [ "$FAIL" -gt 0 ]; then
 else
 	line "RESULT OK ($WARN warning(s)) report=$REPORT"
 	log "OK warn=$WARN"
-	RC=0
 fi
 
-# Notify (Telegram). Soft-fail; never log secrets (notify script handles that).
 /usr/sbin/istoreos-health-notify after-health "$RC" "$REPORT" || true
 exit "$RC"

@@ -2,11 +2,6 @@
 'require baseclass';
 'require ui';
 
-/*
- * Icon set: inline single-color SVG keyed by top-level menu name
- * (ui.menu node name = last URL segment). Stroke follows currentColor
- * so light/dark sidebar themes tint icons for free.
- */
 var ICON_ATTRS = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
 var NAV_ICONS = {
 	quickstart: '<path d="m3 10.5 9-7.5 9 7.5"/><path d="M5 10v10h14V10"/>',
@@ -37,14 +32,10 @@ return baseclass.extend({
 	},
 
 	render: function (tree) {
-		var node = tree,
-			url = '',
-			children = ui.menu.getChildren(tree);
+		var node = tree, url = '', children = ui.menu.getChildren(tree);
 
 		for (var i = 0; i < children.length; i++) {
-			var isActive = (L.env.requestpath.length ? children[i].name == L.env.requestpath[0] : i == 0);
-
-			if (isActive)
+			if (L.env.requestpath.length ? children[i].name == L.env.requestpath[0] : i == 0)
 				this.renderMainMenu(children[i], children[i].name);
 		}
 
@@ -53,47 +44,36 @@ return baseclass.extend({
 				node = node.children[L.env.dispatchpath[i]];
 				url = url + (url ? '/' : '') + L.env.dispatchpath[i];
 			}
-
 			if (node)
 				this.renderTabMenu(node, url);
 		}
 
-		document.querySelector('a.showSide')
-			.addEventListener('click', ui.createHandlerFn(this, 'handleSidebarToggle'));
-		document.querySelector('.darkMask')
-			.addEventListener('click', ui.createHandlerFn(this, 'handleSidebarToggle'));
+		document.querySelector('a.showSide').addEventListener('click', ui.createHandlerFn(this, 'handleSidebarToggle'));
+		document.querySelector('.darkMask').addEventListener('click', ui.createHandlerFn(this, 'handleSidebarToggle'));
 
 		this.initMenuSearch();
-
 		document.dispatchEvent(new CustomEvent('vb:menu-ready'));
 	},
 
 	handleMenuExpand: function (ev) {
-		var a = ev.currentTarget, slide_menu = a.nextElementSibling;
-
-		/* Collapsed sidebar: top-level click navigates, submenu shows via hover flyout. */
 		if (isCollapsed())
 			return;
 
-		var collapse = false;
-
+		var a = ev.currentTarget, slideMenu = a.nextElementSibling, collapse = false;
 		document.querySelectorAll('.main .main-left .nav > li > ul.active').forEach(function (ul) {
-			$(ul).stop(true).slideUp('fast', function () {
-				ul.classList.remove('active');
-				ul.previousElementSibling.classList.remove('active');
-			});
-			if (!collapse && ul === slide_menu)
-				collapse = true;
+			ul.classList.remove('active');
+			ul.previousElementSibling.classList.remove('active');
+			if (ul.parentElement) ul.parentElement.classList.remove('active');
+			if (ul === slideMenu) collapse = true;
 		});
 
-		if (!slide_menu)
+		if (!slideMenu)
 			return;
 
 		if (!collapse) {
-			$(slide_menu).stop(true).slideDown('fast', function () {
-				slide_menu.classList.add('active');
-				a.classList.add('active');
-			});
+			slideMenu.classList.add('active');
+			a.classList.add('active');
+			if (a.parentElement) a.parentElement.classList.add('active');
 			a.blur();
 		}
 		ev.preventDefault();
@@ -109,17 +89,14 @@ return baseclass.extend({
 			return E([]);
 
 		for (var i = 0; i < children.length; i++) {
-			var isActive = ((L.env.dispatchpath[l] == children[i].name) && (L.env.dispatchpath[l - 1] == tree.name)),
+			var isActive = (L.env.dispatchpath[l] == children[i].name) && (L.env.dispatchpath[l - 1] == tree.name),
 				submenu = this.renderMainMenu(children[i], url + '/' + children[i].name, l),
 				hasChildren = submenu.children.length > 0,
 				top = (l == 1);
 
 			var li = E('li', { 'class': hasChildren ? 'slide' : '' });
-			if (isActive)
-				li.classList.add('active');
-			/* Active top-level category starts expanded; the collapsed sidebar uses the hover flyout instead. */
-			if (l == 1 && isActive && hasChildren && !isCollapsed())
-				submenu.classList.add('active');
+			if (isActive) li.classList.add('active');
+			if (top && isActive && hasChildren && !isCollapsed()) submenu.classList.add('active');
 
 			var a = E('a', {
 				'href': L.url(url, children[i].name),
@@ -127,14 +104,9 @@ return baseclass.extend({
 				'class': hasChildren ? 'menu' : '',
 				'data-title': children[i].title.replace(' ', '_')
 			});
-			if (isActive)
-				a.classList.add('active');
-
-			if (top)
-				a.appendChild(makeIcon('vb-nav-ico', children[i].name));
-
+			if (isActive) a.classList.add('active');
+			if (top) a.appendChild(makeIcon('vb-nav-ico', children[i].name));
 			a.appendChild(E('span', { 'class': 'vb-nav-label' }, [_(children[i].title)]));
-
 			if (top && hasChildren) {
 				var arrow = E('span', { 'class': 'vb-nav-arrow' });
 				arrow.innerHTML = ARROW_ICON;
@@ -147,8 +119,9 @@ return baseclass.extend({
 		}
 
 		if (l == 1) {
-			document.querySelector('#mainmenu').appendChild(ul);
-			document.querySelector('#mainmenu').style.display = '';
+			var menu = document.querySelector('#mainmenu');
+			menu.appendChild(ul);
+			menu.style.display = '';
 		}
 		return ul;
 	},
@@ -164,122 +137,82 @@ return baseclass.extend({
 			return E([]);
 
 		for (var i = 0; i < children.length; i++) {
-			var isActive = (L.env.dispatchpath[l + 2] == children[i].name),
-				activeClass = isActive ? ' active' : '',
-				className = 'tabmenu-item-%s %s'.format(children[i].name, activeClass);
-
-			ul.appendChild(E('li', { 'class': className }, [
+			var isActive = (L.env.dispatchpath[l + 2] == children[i].name);
+			ul.appendChild(E('li', { 'class': 'tabmenu-item-' + children[i].name + (isActive ? ' active' : '') }, [
 				E('a', { 'href': L.url(url, children[i].name) }, [_(children[i].title)])
 			]));
-
-			if (isActive)
-				activeNode = children[i];
+			if (isActive) activeNode = children[i];
 		}
 
 		container.appendChild(ul);
 		container.style.display = '';
-
 		if (activeNode)
 			container.appendChild(this.renderTabMenu(activeNode, url + '/' + activeNode.name, l));
-
 		return ul;
 	},
 
-	handleSidebarToggle: function (ev) {
-		var showside = document.querySelector('a.showSide'),
-			sidebar = document.querySelector('#mainmenu'),
-			darkmask = document.querySelector('.darkMask'),
-			scrollbar = document.querySelector('.main-right');
-
-		if (showside.classList.contains('active')) {
-			showside.classList.remove('active');
-			sidebar.classList.remove('active');
-			scrollbar.classList.remove('active');
-			darkmask.classList.remove('active');
-		}
-		else {
-			showside.classList.add('active');
-			sidebar.classList.add('active');
-			scrollbar.classList.add('active');
-			darkmask.classList.add('active');
-		}
+	handleSidebarToggle: function () {
+		var active = document.querySelector('a.showSide').classList.contains('active');
+		['a.showSide', '#mainmenu', '.darkMask', '.main-right'].forEach(function (sel) {
+			document.querySelector(sel).classList.toggle('active', !active);
+		});
 	},
 
 	initMenuSearch: function () {
 		var search = document.querySelector('#menu_search'),
 			result = document.querySelector('#search_result'),
 			ul = result ? result.querySelector('ul') : null;
-		if (!search || !result || !ul)
-			return;
+		if (!search || !result || !ul) return;
 
-		var items = [],
-			selected = -1;
-
-		function clearSelection() {
-			var prev = ul.querySelector('a.is-selected');
-			if (prev)
-				prev.classList.remove('is-selected');
-		}
+		var selected = -1, ignoreBlur = false;
 
 		function setSelected(idx) {
 			var links = ul.querySelectorAll('a');
-			if (!links.length)
-				return;
+			if (!links.length) return;
 			selected = Math.max(0, Math.min(idx, links.length - 1));
-			clearSelection();
+			var prev = ul.querySelector('a.is-selected');
+			if (prev) prev.classList.remove('is-selected');
 			links[selected].classList.add('is-selected');
 			links[selected].scrollIntoView({ block: 'nearest' });
 		}
 
-		/* textContent, not innerText: innerText is "" for links inside display:none submenus. */
 		function describe(a) {
 			var label = (a.textContent || '').trim();
-			if (a.classList.contains('menu'))
-				return label;
-			var p = a.parentElement.parentElement;
-			while (p) {
+			if (a.classList.contains('menu')) return label;
+			for (var p = a.parentElement.parentElement; p && p.id !== 'mainmenu'; p = p.parentElement) {
 				if (p.tagName === 'LI') {
 					var m = p.querySelector('a.menu');
-					if (m)
-						return (m.textContent || '').trim() + ' > ' + label;
-					break;
+					return m ? (m.textContent || '').trim() + ' > ' + label : label;
 				}
-				else if (p.id == 'mainmenu') {
-					break;
-				}
-				p = p.parentElement;
 			}
 			return label;
 		}
 
-		function close_result() {
+		function closeResult() {
 			result.style.display = 'none';
 			selected = -1;
 		}
 
-		function do_search() {
+		function doSearch() {
 			var q = search.value.toLowerCase();
 			ul.innerHTML = '';
 			selected = -1;
-			if (q === '') {
-				close_result();
-				return;
-			}
-			items = Array.prototype.slice.call(document.querySelectorAll('#mainmenu .nav a'))
-				.filter(function (a) {
-					var href = a.getAttribute('href');
-					href = href.substring(href.lastIndexOf('/') + 1);
-					return [a.getAttribute('data-title'), a.textContent, href].some(function (s) {
-						return s && s.toLowerCase().indexOf(this) != -1;
-					}, q);
+			if (!q) return closeResult();
+
+			var items = Array.prototype.slice.call(document.querySelectorAll('#mainmenu .nav a')).filter(function (a) {
+				var href = a.getAttribute('href') || '';
+				var seg = href.substring(href.lastIndexOf('/') + 1);
+				return [a.getAttribute('data-title'), a.textContent, seg].some(function (s) {
+					return s && s.toLowerCase().indexOf(q) !== -1;
 				});
-			if (items.length === 0) {
+			});
+
+			if (!items.length) {
 				var tip = document.createElement('li');
 				tip.className = 'search-tips';
 				tip.innerText = _('Not Found');
 				ul.appendChild(tip);
-			}
-			else {
+			} else {
 				items.forEach(function (a) {
 					var na = document.createElement('a');
 					na.href = a.getAttribute('href');
@@ -292,45 +225,25 @@ return baseclass.extend({
 			result.style.display = 'flex';
 		}
 
-		var ignore_blur = false;
-
 		search.addEventListener('keydown', function (e) {
 			if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
 				e.preventDefault();
 				setSelected(selected + (e.key === 'ArrowDown' ? 1 : -1));
-			}
-			else if (e.key === 'Enter') {
+			} else if (e.key === 'Enter') {
 				var links = ul.querySelectorAll('a');
 				var target = links[selected] || links[0];
-				if (target && target.getAttribute('href'))
-					location.assign(target.getAttribute('href'));
+				if (target && target.getAttribute('href')) location.assign(target.getAttribute('href'));
 			}
 		});
-
-		search.addEventListener('input', function (e) {
-			if (!e.isComposing)
-				do_search();
-		});
-		search.addEventListener('compositionend', do_search);
+		search.addEventListener('input', function (e) { if (!e.isComposing) doSearch(); });
+		search.addEventListener('compositionend', doSearch);
 		search.addEventListener('click', function () {
-			if (result.style.display === 'none' && search.value !== '')
-				do_search();
-			else
-				close_result();
+			if (result.style.display === 'none' && search.value) doSearch();
+			else closeResult();
 		});
-		search.addEventListener('blur', function () {
-			if (ignore_blur)
-				return;
-			close_result();
-		});
-		result.addEventListener('mousedown', function () {
-			ignore_blur = true;
-		});
-		result.addEventListener('mouseup', function () {
-			ignore_blur = false;
-		});
-		result.addEventListener('click', function () {
-			close_result();
-		});
+		search.addEventListener('blur', function () { if (!ignoreBlur) closeResult(); });
+		result.addEventListener('mousedown', function () { ignoreBlur = true; });
+		result.addEventListener('mouseup', function () { ignoreBlur = false; });
+		result.addEventListener('click', closeResult);
 	}
 });

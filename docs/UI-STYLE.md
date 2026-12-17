@@ -4,9 +4,9 @@
 
 工作台和登录页都在 [Argon 主题包](../package/diy/luci-theme-argon/) 中维护。全局内容样式排除登录页和五类独立布局页面。
 
-- **工作台** 用 `header.htm`、`footer.htm`、`menu-argon.js`、`modern.js` 和 `modern.css` 实现顶栏、标签栏、侧栏、命令面板和偏好抽屉。`quickstart`、`network_guide`、`network-interfaceconfig`、`openclash`、`store` 共享工作台外壳，各自管理内容区。
+- **工作台** 用 `header.htm`、`footer.htm`、`menu-argon.js`、`modern.js` 和单一 `modern.css`（已废除 `cascade.css`/`dark.css`/`jquery.min.js`）实现顶栏、标签栏、侧栏、命令面板和偏好抽屉。`quickstart`、`network_guide`、`network-interfaceconfig`、`openclash`、`store` 共享工作台外壳，各自管理内容区。
 - **登录页** 使用独立的 `header_login.htm`、`sysauth.htm`、`footer_login.htm` 和 `login.css`，沿用 `vb_theme` 和 `vb_accent`。桌面分栏，宽度不超过 959px 时隐藏展示区。修改 `login.css` 后同步更新 `header_login.htm` 中的 `?v=<sha8>`。
-- **升级页面** 在 `ota.htm` 中保留透明页头和独立操作卡片。「备份与升级」由 `modern.css` 的 `admin-system-flash` 规则压平外层容器，保留备份、恢复和刷写各自的卡片。
+- **升级页面** 已重做为 OpenWrt 24.10 原生 JS 视图（`package/diy/luci-app-ota/htdocs/.../view/ota/{main,config}.js`），样式收口于 `modern.css` 的 `#cbi-ota`，保留透明页头、五态卡片与手动确认。「备份与升级」由 `modern.css` 的 `admin-system-flash` 规则压平外层容器，保留备份、恢复和刷写各自的卡片。
 - **Tailscale** 登录用 `.ts-login-btn` 链接在新标签打开 AuthURL，注销用原生 `.ts-logout-btn` 按钮。两者高 34px、圆角 8px。保持「登录状态」标签和操作区垂直居中，用户名与注销按钮左右排列。
 - **FastNet** 在 [status.htm](../package/diy/luci-app-fastnet/luasrc/view/fastnet/status.htm) 中维护状态卡与打开入口，保留 `self.running` 和 `self.url`。状态和操作同排，窄屏折行。
 
@@ -141,7 +141,7 @@ CSS 里**唯一允许 `!important` 的地方**就是这套显隐：
 
 ## 5. 深色模式
 
-Argon 的 `header.htm` 在 `<html data-server-mode="light|dark|normal">` 与 `<body theme=...>` 上输出服务端模式；`dark.css` 以 `id="vb-dark-css"` 常驻加载、由 JS 按 `media` 开关。客户端偏好（`vb_theme`）可覆盖服务端模式，最终结果同步到 `html[data-vb-dark="1"]`（全局令牌层）与 `<body theme>`（页面模板的 `body[theme="dark"]` 变量覆盖仍生效）。
+Argon 的 `header.htm` 在 `<html data-server-mode="light|dark|normal">` 与 `<body theme=...>` 上输出服务端模式；`modern.css` 内置浅/深色全部规则并通过 `html[data-vb-dark="1"]` 驱动，无独立 `dark.css`。客户端偏好（`vb_theme`）可覆盖服务端模式，最终结果同步到 `html[data-vb-dark="1"]`（全局令牌层）与 `<body theme>`。
 
 所以页面只需两段变量覆盖（写法见 §2），并且：
 

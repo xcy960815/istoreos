@@ -9,7 +9,7 @@
 
 - **已发布** [r83](https://github.com/xcy960815/istoreos/releases/tag/r83)，对应 `main` 提交 `330e91015e`。近期发布记录见阶段 12。阶段 13 记录本轮精简，发布结果见 [Actions](https://github.com/xcy960815/istoreos/actions/workflows/build-istoreos.yml)。
 - **实机验收** 最近一次有记录的是 J4125 上的 `r78`。后续版本的构建结果与设备运行版本分开记录。
-- **工程现状** 仅保留 x86 目标和 generic 公共目录，4 条 feeds 固定提交，26 个树内定制包。选包与定制机制见[现行规格](SPEC.md)，构建和发布步骤见[构建指南](../BUILD-CUSTOM.md)。
+- **工程现状** 已转型为 **Overlay 极简仓库**（`assemble-buildroot.sh` 锁死上游 `fb971407` 叠加编译），仅保留定制层（26 个树内定制包 + `ota.sh` + `config-custom.seed` + `feeds.conf.default` + `.github/` + 文档）。选包与定制机制见[现行规格](SPEC.md)，构建和发布步骤见[构建指南](../BUILD-CUSTOM.md)。
 
 ---
 
@@ -184,6 +184,16 @@
 - 将 5 个页面的渲染逻辑从 Python 字符串移到 6 份 JS 源码。统一安装和检查入口，跳过指向目录的符号链接。删除易有云重复概况入口和未安装的 aria2 脚本。
 - Argon 在页头统一标记 `ui-skin`，简化工作台菜单和偏好设置。QuickStart 合并任务日志解析和流量读取。
 - 固定 LuCI 提交 `b28d7f1d` 上连续安装两次结果一致，5 个页面的 JS 与 r83 逐字节一致。通过工作流静态检查、47 组 QuickStart 模拟对比和 18 对 Chrome 离线页面对比。J4125 实机待验收。
+
+### [x] 阶段 14（待构建与实机验收）：架构换代——Overlay 极简仓 + Argon 三层合一 + OTA 原生 JS + 死重清零（§七十七）
+
+- **改动内容**（选包、运行逻辑与 UI 视觉均保持等价）：
+  1. **仓库底座转型 Overlay 极简仓**：删除约 64.3 万行未改动的 OpenWrt/iStoreOS 底座（仅保留 `target/linux/x86/64/base-files/lib/upgrade/ota.sh`），新增 `.github/scripts/assemble-buildroot.sh` 在 CI/本地构建时拉取锁死 commit `istoreos/istoreos@fb971407ffd9a094e6f16d9c029f1f580ed5c2ad`（SER8 复用本地 `/data/istoreos-runner/istoreos-base.git` bare mirror）并叠加本仓定制层。
+  2. **Argon 主题「三层合一」原生重写**：移除 `cascade.css`、`dark.css`、`jquery.min.js`、`polyfill.min.js`、`img/`（`bg1.jpg` 等）、`fonts/`（`TypoGraphica` 等）、`bing_wallpaper`、`out_header_login.htm` 与 `curl`/`jsonfilter` 依赖；重写单一 `modern.css`（整合 LuCI 结构原语、Vben v5 工作台、全局卡片皮肤与 `#cbi-ota`）与无 jQuery 的 `menu-argon.js`/`modern.js`。
+  3. **`luci-app-ota` 原生 JS 重写（`3.0.0-r1`）**：移除 `luasrc/` 与 `po/zh-cn/`，甩掉 `+luci-compat`，重写为 OpenWrt 24.10 原生 JS 视图（`ota/main.js`、`ota/config.js`、`menu.d`、`rpcd/acl.d`、`po/zh_Hans/ota.po`）并精简 `/bin/ota`（新增 `flash [keep|nokeep]`）。
+  4. **`package/diy/` 死重清零**：`quickstart/files/manuf`（55,134 行）改为 `Download/manuf` 构建期锁 SHA256 下载；`luci-app-tailscale` 删除 3 组重复 `.keep` 与非运行资产，`ensure-helper-fix.sh` 改为从 `/rom` 自愈；清除 `luci-lib-linkeaseauth/tests/` 与重复 `po/zh-cn/`。
+  5. **`istoreos-ops`（`1.2.0-r6`）与 CI 精简**：精简 `istoreos-health`/`istoreos-bak`/`istoreos-health-notify`；新增统一静态门禁 `.github/scripts/lint.py`，精简 `.github/workflows/build-istoreos.yml` 至 ~260 行。
+- **验收**：`python3 .github/scripts/lint.py` 全部通过；SER8 完整编译与 J4125 实机 UI/OTA 待验证。
 
 ### [x] TODO-6（P3 · 低优先级细节整理，已结案）
 - [x] **脱离上游并切为 `main` 独立维护**：已移除上游远端与本地 `istoreos-24.10` 分支，主分支重命名为 `main`，同步更新 CI/文档并放开树内源码直接修改约束。

@@ -5,59 +5,8 @@
 ## 本地静态验证（M1 Max 可直接执行）
 
 ```bash
-# 1. Shell 语法检查（覆盖 .github/scripts 与 package/diy 无后缀脚本）
-while IFS= read -r -d '' f; do
-  [ -f "$f" ] || continue
-  IFS= read -r sb < "$f" || true
-  case "$sb" in '#!'*bash*) bash -n "$f" ;; '#!/bin/sh'*) sh -n "$f" ;; esac
-done < <(git ls-files -z -- .github/scripts package/diy)
-
-# 2. Python 语法、AST 不可达代码/空 if 检查 & Workflow YAML 检查
-python3 - <<'PY'
-import ast
-from pathlib import Path
-import yaml
-for f in sorted(Path('.github/scripts').rglob('*.py')):
-    raw = f.read_bytes()
-    compile(raw, str(f), 'exec')
-    tree = ast.parse(raw.decode('utf-8'), filename=str(f))
-    for n in ast.walk(tree):
-        if isinstance(n, (ast.FunctionDef, ast.If, ast.For, ast.While, ast.With)):
-            b = getattr(n, 'body', [])
-            for i, s in enumerate(b[:-1]):
-                if isinstance(s, (ast.Return, ast.Raise)):
-                    raise SystemExit(f'UNREACHABLE {f}:{b[i+1].lineno}')
-        if isinstance(n, ast.If) and len(n.body) == 1 and isinstance(n.body[0], ast.Pass):
-            raise SystemExit(f'EMPTY_IF {f}:{n.lineno}')
-for wf in sorted(Path('.github/workflows').glob('*.yml')):
-    yaml.safe_load(wf.read_text(encoding='utf-8'))
-PY
-
-# 3. diy 全量 .htm 标签配对 & LuCI 模板 zh-cn po msgid 检查
-python3 - <<'PY'
-from pathlib import Path
-import re
-for htm in sorted(Path('package/diy').rglob('*.htm')):
-    s = htm.read_text(encoding='utf-8')
-    assert s.count('<%') == s.count('%>'), f'unbalanced tags: {htm}'
-for vdir, pofile in [
-    ('package/diy/luci-app-ota/luasrc/view/admin_system', 'package/diy/luci-app-ota/po/zh-cn/ota.po'),
-    ('package/diy/luci-app-gowebdav/luasrc/view/gowebdav', 'package/diy/luci-app-gowebdav/po/zh-cn/gowebdav.po'),
-]:
-    po = Path(pofile).read_text(encoding='utf-8')
-    for htm in sorted(Path(vdir).glob('*.htm')):
-        s = htm.read_text(encoding='utf-8')
-        for mid in set(re.findall(r'<%:([^%]*)%>', s)):
-            assert f'msgid "{mid}"' in po, f'{htm}: missing msgid "{mid}"'
-# 原生 JS 视图 _('...') 文案必须能在 po 里找到 msgid
-js = Path('package/diy/luci-app-istoreos-health/htdocs/luci-static/resources/view/istoreos-health/main.js').read_text(encoding='utf-8')
-po = Path('package/diy/luci-app-istoreos-health/po/zh_Hans/istoreos-health.po').read_text(encoding='utf-8')
-for mid in set(re.findall(r"_\('([^']+)'", js)) | set(re.findall(r'_\("([^"]+)"', js))):
-    assert f'msgid "{mid}"' in po, f'main.js: missing msgid "{mid}"'
-PY
-
-# 4. 树内主题与定制 LuCI JS 语法检查
-bash .github/scripts/check-js.sh
+# 统一静态门禁（Shell bash -n/sh -n、Python AST、Workflow YAML、模板/JS i18n、?v= 哈希、check-js.sh）
+python3 .github/scripts/lint.py
 ```
 
 ## GitHub Actions 与构建
@@ -76,7 +25,7 @@ gh workflow run build-istoreos.yml -R xcy960815/istoreos --ref main -f runner=se
 
 ## SER8 自建 Runner 概况
 
-- Runner 宿主：`192.168.100.243`（Ubuntu 24.04 / 16 核），专用无 `sudo` 账号 `builder`，目录 `/data/istoreos-runner/{runner,work,dl,ccache}`（`ccache` 限额 10G），systemd 服务 `actions.runner.xcy960815-istoreos.ser8.service`（`Nice=10`、`IOSchedulingPriority=6`）。
+- Runner 宿主：`192.168.100.243`（Ubuntu 24.04 / 16 核），专用无 `sudo` 账号 `builder`，目录 `/data/istoreos-runner/{runner,work,dl,ccache,istoreos-base.git}`（`ccache` 限额 10G），systemd 服务 `actions.runner.xcy960815-istoreos.ser8.service`（`Nice=10`、`IOSchedulingPriority=6`）。
 - 零残留卸载命令记录在 `docs/REFACTOR-TODO.md` `TODO-4`；日常构建仅 `build` job 跑 SER8，其余检查与 `publish` 跑 GitHub 云端。
 
 ## J4125 生产机与备份红线

@@ -26,8 +26,7 @@
 
 ## 3. 提交前必检清单
 
-1. 若改了 `package/diy/luci-theme-argon/` 下 JS（`modern.js`、`menu-argon.js`）：跑 `node --check`，并同步刷新 `header.htm` 中的 `?v=<sha8>`；若改了 `prepare-luci.py` 或 `luci/*.js`：用真实目标文件跑**首次 + 二次幂等 + `node --check`**。
-2. 若改了 `package/diy/*.htm`：确认 `<%` 与 `%>` 配对，所有 `<%:msgid%>` 在对应 `po/zh-cn/*.po` 中存在。
-3. 跑全套 Shell（`bash -n` / `sh -n`）、Python AST 与 Workflow YAML 校验。
-4. 真机调样式时可临时 `scp` `package/diy/luci-theme-argon/htdocs/luci-static/argon/{css/modern.css,js/modern.js}` 到路由 `/www/luci-static/argon/{css,js}/` 热验证（须经用户明确同意）。
-5. 同步更新 `docs/CUSTOM-TRIMMING.md` 对应章节；若属重构阶段，同步更新 `docs/REFACTOR-TODO.md`。
+1. 若改了 `package/diy/luci-theme-argon/` 下 JS/CSS：跑 `python3 .github/scripts/lint.py` 自动校验 JS 语法及 `header.htm`/`header_login.htm` 中 `?v=<sha8>` 一致性；若改了 `prepare-luci.py` 或 `luci/*.js`：用真实目标文件跑**首次 + 二次幂等 + `node --check`**。
+2. 若改了 `package/diy/*.htm` 或原生 JS 视图：跑 `python3 .github/scripts/lint.py` 校验 `<%` / `%>` 配对及 `po/` msgid。
+3. 视觉与暗黑模式样式变更，如未上 J4125 实机校验须标注“实机 UI 未验证”；真机调样式时可临时 `scp` `modern.css`/`modern.js` 到 `/www/luci-static/argon/{css,js}/` 热验证（须经用户明确同意）。
+4. 同步更新 `docs/CUSTOM-TRIMMING.md` 对应章节与 `docs/REFACTOR-TODO.md`。

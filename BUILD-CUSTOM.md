@@ -29,8 +29,9 @@ sudo apt update
 sudo apt-get install -y $(grep -vE '^[[:space:]]*(#|$)' .github/apt-packages.txt)
 # Ubuntu 22.04 另需：sudo apt-get install -y python3-distutils（24.04 已移除该包，所以不在清单里）
 
-# 2. 进入源码
-cd istoreos
+# 2. 拼装上游底座并进入构建目录（BASE_CACHE_DIR 可选，SER8 Runner 会自动复用本地 bare mirror）
+bash .github/scripts/assemble-buildroot.sh buildroot
+cd buildroot
 
 # 3. 更新 feeds（国内网络建议挂代理：export http_proxy=http://路由器IP:7893 之类）
 ./scripts/feeds update -a

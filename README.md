@@ -60,7 +60,7 @@ QuickStart 首页（存储服务只留 WebDAV、家长控制常显、磁盘信�
 
 ## 构建
 
-功能选包集中在 `config-custom.seed`，已独立维护并允许直接修改树内源码；树内一等包与现行构建期脚本清单见 [`docs/SPEC.md`](docs/SPEC.md) §3（`.github/scripts/prepare-tree.sh` 安装 LuCI 视图、去除 Bootstrap 依赖并检查 JS）。
+功能选包集中在 `config-custom.seed`。本仓为 **Overlay 极简仓**，构建时由 `.github/scripts/assemble-buildroot.sh` 拉取锁死上游基线 `fb971407` 并叠加本仓 `package/diy/`、`ota.sh` 与 `.github/scripts/`（`prepare-tree.sh` 安装 LuCI 视图、去除 Bootstrap 依赖并检查 JS）；本地静态门禁统一走 `python3 .github/scripts/lint.py`。现行清单见 [`docs/SPEC.md`](docs/SPEC.md) §3。
 
 手动触发 GitHub Actions 工作流 `Build iStoreOS trimmed`，默认由 SER8 编译，可切换到云端 Ubuntu。构建步骤和刷机注意事项见 [`BUILD-CUSTOM.md`](BUILD-CUSTOM.md)。
 

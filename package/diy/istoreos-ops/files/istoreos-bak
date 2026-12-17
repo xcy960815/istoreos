@@ -1,20 +1,13 @@
 #!/bin/sh
 # Curated pre-OTA config backup / restore for trimmed iStoreOS fork.
-# Soft-fail on disk full: warn and exit non-zero, never block caller by hanging.
-# See docs/CUSTOM-TRIMMING.md §三十八.
+# Soft-fail on disk full: warn and exit non-zero, never block caller.
 
 BAK_ROOT="${ISTOREOS_BAK_ROOT:-/etc/istoreos-bak}"
 KEEP_N="${ISTOREOS_BAK_KEEP:-5}"
 LOGTAG=istoreos-bak
 
-# Curated UCI + related trees (only if present).
 UCI_NAMES="openclash tailscale ddns-go openlist gowebdav fastnet linkease istoreos-health network firewall system dropbear ota dhcp wireless"
-EXTRA_PATHS="
-/etc/openclash
-/etc/tailscale
-/etc/ddns-go
-/etc/openlist
-"
+EXTRA_PATHS="/etc/openclash /etc/tailscale /etc/ddns-go /etc/openlist"
 
 log() { logger -t "$LOGTAG" "$*"; echo "$*"; }
 warn() { logger -p user.warning -t "$LOGTAG" "$*"; echo "WARN: $*" >&2; }
@@ -31,47 +24,28 @@ USAGE
 }
 
 ensure_root() {
-	mkdir -p "$BAK_ROOT" 2>/dev/null || {
-		warn "cannot create $BAK_ROOT"
-		return 1
-	}
-	touch "$BAK_ROOT/.write-test" 2>/dev/null || {
+	mkdir -p "$BAK_ROOT" 2>/dev/null && touch "$BAK_ROOT/.write-test" 2>/dev/null || {
 		warn "backup dir not writable: $BAK_ROOT"
 		return 1
 	}
 	rm -f "$BAK_ROOT/.write-test"
 }
 
-disk_free_kb() {
-	# busybox df -k: Available column
-	df -k "$1" 2>/dev/null | awk 'NR==2 { print $4; exit }'
-}
-
 collect_paths() {
-	# stdout: relative paths from /
 	local n p
 	for n in $UCI_NAMES; do
 		[ -e "/etc/config/$n" ] && echo "etc/config/$n"
 	done
-	# shellcheck disable=SC2086
 	for p in $EXTRA_PATHS; do
-		[ -e "$p" ] || continue
-		echo "${p#/}"
+		[ -e "$p" ] && echo "${p#/}"
 	done
-	# Tailscale state outside /etc/tailscale
 	[ -e "/var/lib/tailscale/tailscaled.state" ] && echo "var/lib/tailscale/tailscaled.state"
-	# OpenClash common extras already under /etc/openclash if EXTRA caught it
 }
 
 prune_old() {
-	local n="$KEEP_N" list
 	[ -d "$BAK_ROOT" ] || return 0
-	# Newest first; delete from N+1 onward
-	list=$(ls -1t "$BAK_ROOT"/pre-ota-*.tar.gz 2>/dev/null)
-	[ -n "$list" ] || return 0
-	echo "$list" | awk -v n="$n" 'NR>n { print }' | while read -r f; do
-		[ -n "$f" ] || continue
-		rm -f "$f" && log "pruned $f"
+	ls -1t "$BAK_ROOT"/pre-ota-*.tar.gz 2>/dev/null | awk -v n="$KEEP_N" 'NR>n { print }' | while read -r f; do
+		[ -n "$f" ] && rm -f "$f" && log "pruned $f"
 	done
 }
 
@@ -86,24 +60,19 @@ do_backup() {
 		shift
 	done
 	reason=$(echo "$reason" | tr -c 'A-Za-z0-9._-' '_' | cut -c1-32)
-	[ -n "$reason" ] || reason=manual
+	reason=${reason:-manual}
 
 	ensure_root || return 1
-
 	list=$(collect_paths)
-	if [ -z "$list" ]; then
-		warn "nothing to back up"
-		return 1
-	fi
+	[ -n "$list" ] || { warn "nothing to back up"; return 1; }
 
-	# Rough size estimate (du -sk sum) + 512KB margin
 	need_kb=$(echo "$list" | while read -r rel; do
 		[ -e "/$rel" ] && du -sk "/$rel" 2>/dev/null | awk '{print $1}'
 	done | awk '{s+=$1} END{print s+512}')
-	free_kb=$(disk_free_kb "$BAK_ROOT")
-	[ -n "$free_kb" ] || free_kb=0
+	free_kb=$(df -k "$BAK_ROOT" 2>/dev/null | awk 'NR==2 { print $4; exit }')
+	free_kb=${free_kb:-0}
 	if [ "$free_kb" -lt "$need_kb" ] 2>/dev/null; then
-		warn "disk full? free=${free_kb}kB need~${need_kb}kB under $BAK_ROOT — skip backup (OTA may continue)"
+		warn "disk full? free=${free_kb}kB need~${need_kb}kB under $BAK_ROOT — skip backup"
 		return 3
 	fi
 
@@ -111,74 +80,41 @@ do_backup() {
 	dest="$BAK_ROOT/pre-ota-${stamp}-${reason}.tar.gz"
 	tmp="$BAK_ROOT/.tmp-$$.tar.gz"
 
-	# Create from / so paths are absolute-friendly on restore
 	# shellcheck disable=SC2086
 	if ! (cd / && tar -czf "$tmp" $list) 2>/tmp/istoreos-bak.err; then
 		rm -f "$tmp"
-		if grep -qiE 'No space|disk full|File too large' /tmp/istoreos-bak.err 2>/dev/null; then
+		grep -qiE 'No space|disk full|File too large' /tmp/istoreos-bak.err 2>/dev/null && {
 			warn "tar failed (disk full) — skip backup; see /tmp/istoreos-bak.err"
 			return 3
-		fi
+		}
 		warn "tar failed — skip backup; see /tmp/istoreos-bak.err"
 		return 1
 	fi
 	rm -f /tmp/istoreos-bak.err
-	if ! mv "$tmp" "$dest"; then
-		rm -f "$tmp"
-		warn "mv to $dest failed (disk full?) — skip backup"
-		return 3
-	fi
+	mv "$tmp" "$dest" || { rm -f "$tmp"; warn "mv to $dest failed (disk full?)"; return 3; }
+
 	log "backup ok: $dest"
 	echo "$dest"
 	prune_old
-	return 0
-}
-
-resolve_archive() {
-	local arg=$1
-	[ -n "$arg" ] || return 1
-	if [ -f "$arg" ]; then
-		echo "$arg"
-		return 0
-	fi
-	if [ -f "$BAK_ROOT/$arg" ]; then
-		echo "$BAK_ROOT/$arg"
-		return 0
-	fi
-	# stamp or partial name
-	local hit
-	hit=$(ls -1t "$BAK_ROOT"/pre-ota-*"$arg"*.tar.gz 2>/dev/null | head -1)
-	[ -n "$hit" ] || return 1
-	echo "$hit"
 }
 
 do_restore() {
-	local arc=$1 dest
+	local arc=${1:-} dest
 	[ -n "$arc" ] || { usage; return 2; }
-	dest=$(resolve_archive "$arc") || {
-		warn "archive not found: $arc"
-		return 1
-	}
-	log "restoring from $dest"
-	if ! tar -tzf "$dest" >/dev/null 2>&1; then
-		warn "bad archive: $dest"
-		return 1
+	if [ -f "$arc" ]; then
+		dest=$arc
+	elif [ -f "$BAK_ROOT/$arc" ]; then
+		dest="$BAK_ROOT/$arc"
+	else
+		dest=$(ls -1t "$BAK_ROOT"/pre-ota-*"$arc"*.tar.gz 2>/dev/null | head -1)
 	fi
-	# Archive only contains curated paths collected at backup time.
-	if ! tar -xzf "$dest" -C /; then
-		warn "restore failed"
-		return 1
-	fi
-	log "restore ok: $dest (reload services / reboot as needed)"
-	echo "$dest"
-	return 0
-}
+	[ -n "$dest" ] && [ -f "$dest" ] || { warn "archive not found: $arc"; return 1; }
 
-do_list() {
-	ls -1t "$BAK_ROOT"/pre-ota-*.tar.gz 2>/dev/null || {
-		echo "(none under $BAK_ROOT)"
-		return 0
-	}
+	log "restoring from $dest"
+	tar -tzf "$dest" >/dev/null 2>&1 || { warn "bad archive: $dest"; return 1; }
+	tar -xzf "$dest" -C / || { warn "restore failed"; return 1; }
+	log "restore ok: $dest"
+	echo "$dest"
 }
 
 cmd=${1:-}
@@ -186,8 +122,8 @@ cmd=${1:-}
 case "$cmd" in
 	backup) do_backup "$@" ;;
 	restore) do_restore "$@" ;;
-	list) do_list ;;
+	list) ls -1t "$BAK_ROOT"/pre-ota-*.tar.gz 2>/dev/null || echo "(none under $BAK_ROOT)" ;;
 	prune) ensure_root && prune_old ;;
-	""|-h|--help|help) usage; exit 0 ;;
+	""|-h|--help|help) usage ;;
 	*) usage; exit 1 ;;
 esac

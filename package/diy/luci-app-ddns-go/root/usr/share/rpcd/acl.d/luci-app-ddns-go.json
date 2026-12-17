@@ -14,10 +14,10 @@
 		"ubus": {
 		     "service": [ "list" ]
 		},
-		"uci": [ "ddns-go" ,"ddns-go" ]
+		"uci": [ "ddns-go" ]
 		},
 		"write": {
-			"uci": [ "ddns-go" ,"ddns-go" ]
+			"uci": [ "ddns-go" ]
 		}
 	}
 }

@@ -1,43 +1,28 @@
 #!/bin/sh
-# Keep luci-app-tailscale helper from recreating netifd network.tailscale (static IP)
-# and ensure firewall.tszone binds device tailscale0 (no duplicate name=tailscale zones).
-# Safe to run anytime; no-op when already correct.
-# Shipped by pin-tailscale-prebuilt.sh durable overlay (docs/CUSTOM-TRIMMING.md §二十二).
+# Ensure luci-app-tailscale keeps our patched helper/init/hotplug from /rom
+# and keeps netifd/firewall clean (Tailscale owns TUN addresses on tailscale0).
 
-KEEP=/etc/tailscale/tailscale_helper.keep
-HELPER=/usr/sbin/tailscale_helper
-MARKER="netifd skip: Tailscale owns addrs"
 LOGTAG=tailscale-fixup
-
 log() { logger -t "$LOGTAG" "$*"; echo "$*"; }
 
-[ -f "$KEEP" ] || { log "missing $KEEP"; exit 1; }
+restore_from_rom() {
+	local dest=$1 marker=$2 label=$3 rom="/rom$1"
+	if grep -qF "$marker" "$dest" 2>/dev/null; then
+		return 0
+	fi
+	if [ -f "$rom" ]; then
+		cp -a "$rom" "$dest"
+		chmod 755 "$dest"
+		log "restored $label from $rom"
+	else
+		log "$label missing marker ($dest); no $rom fallback"
+	fi
+}
 
-need_helper=0
-if ! grep -qF "$MARKER" "$HELPER" 2>/dev/null; then
-	need_helper=1
-fi
-# OAuth/NeedsLogin-safe helper (do not stop daemon before AuthURL is usable)
-LOGIN_MARKER="NeedsLogin: keep tailscaled for AuthURL"
-if ! grep -qF "$LOGIN_MARKER" "$HELPER" 2>/dev/null; then
-	need_helper=1
-fi
-if grep -q "set network.tailscale.proto='static'" "$HELPER" 2>/dev/null; then
-	need_helper=1
-fi
-if grep -q "set firewall.tszone.network='tailscale'" "$HELPER" 2>/dev/null; then
-	need_helper=1
-fi
+restore_from_rom /usr/sbin/tailscale_helper "netifd skip: Tailscale owns addrs" "tailscale_helper"
+restore_from_rom /etc/init.d/tailscale "running --cleanup against a live instance strips tailscale0." "tailscale init"
+restore_from_rom /etc/hotplug.d/iface/40-tailscale "do not re-run start (and its --cleanup) while tailscaled is up." "tailscale hotplug"
 
-if [ "$need_helper" = 1 ]; then
-	cp -a "$KEEP" "$HELPER"
-	chmod 755 "$HELPER"
-	log "restored patched helper from $KEEP"
-else
-	log "helper already patched"
-fi
-
-# UCI: drop netifd-managed interface if present (causes address fight)
 if uci -q get network.tailscale >/dev/null 2>&1; then
 	uci -q delete network.tailscale
 	uci commit network
@@ -45,27 +30,19 @@ if uci -q get network.tailscale >/dev/null 2>&1; then
 fi
 
 fw_changed=0
-
-# Remove duplicate zones named tailscale; keep only firewall.tszone
 for sec in $(uci show firewall 2>/dev/null | sed -n "s/^\(firewall\.[^=]*\)\.name='tailscale'$/\1/p"); do
-	case "$sec" in
-		firewall.tszone) ;;
-		*)
-			uci -q delete "$sec"
-			fw_changed=1
-			log "removed duplicate zone $sec"
-			;;
-	esac
+	[ "$sec" = "firewall.tszone" ] && continue
+	uci -q delete "$sec"
+	fw_changed=1
+	log "removed duplicate zone $sec"
 done
 
-# UCI: zone must use device=tailscale0
 if [ "$(uci -q get firewall.tszone.name)" = "tailscale" ]; then
 	if uci -q get firewall.tszone.network >/dev/null 2>&1; then
 		uci -q delete firewall.tszone.network
 		fw_changed=1
 	fi
-	devs="$(uci -q get firewall.tszone.device 2>/dev/null)"
-	case " $devs " in
+	case " $(uci -q get firewall.tszone.device 2>/dev/null) " in
 		*" tailscale0 "*) ;;
 		*)
 			uci -q delete firewall.tszone.device 2>/dev/null
@@ -80,32 +57,5 @@ if [ "$fw_changed" = 1 ]; then
 	log "fixed firewall.tszone / duplicate zones"
 	/etc/init.d/firewall reload >/dev/null 2>&1 || true
 fi
-
-# start/hotplug must not run `tailscaled --cleanup` while the daemon is up.
-# That cleanup deletes the 100.x address and leaves the old pid running.
-restore_addr_script() {
-	local dest=$1 keep=$2 marker=$3 label=$4
-	if [ ! -f "$keep" ]; then
-		log "missing $keep; cannot restore $label"
-		return 0
-	fi
-	if grep -qF "$marker" "$dest" 2>/dev/null; then
-		return 0
-	fi
-	cp -a "$keep" "$dest"
-	chmod 755 "$dest"
-	log "restored $label from $keep"
-}
-
-restore_addr_script \
-	/etc/init.d/tailscale \
-	/etc/tailscale/tailscale.init.keep \
-	"running --cleanup against a live instance strips tailscale0." \
-	"tailscale init"
-restore_addr_script \
-	/etc/hotplug.d/iface/40-tailscale \
-	/etc/tailscale/40-tailscale.hotplug.keep \
-	"do not re-run start (and its --cleanup) while tailscaled is up." \
-	"tailscale hotplug"
 
 exit 0

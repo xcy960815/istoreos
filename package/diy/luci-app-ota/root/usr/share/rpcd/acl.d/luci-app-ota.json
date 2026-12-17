@@ -1,0 +1,22 @@
+{
+	"luci-app-ota": {
+		"description": "Grant access to OTA firmware update and configuration",
+		"read": {
+			"file": {
+				"/etc/openwrt_release": [ "read" ],
+				"/bin/ota check": [ "exec" ],
+				"/bin/ota progress": [ "exec" ]
+			},
+			"uci": [ "ota" ]
+		},
+		"write": {
+			"file": {
+				"/bin/ota download": [ "exec" ],
+				"/bin/ota cancel": [ "exec" ],
+				"/bin/ota flash keep": [ "exec" ],
+				"/bin/ota flash nokeep": [ "exec" ]
+			},
+			"uci": [ "ota" ]
+		}
+	}
+}

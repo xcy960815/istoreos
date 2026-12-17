@@ -1,0 +1,28 @@
+{
+	"admin/system/ota": {
+		"title": "OTA",
+		"order": 69,
+		"action": {
+			"type": "firstchild"
+		},
+		"depends": {
+			"acl": [ "luci-app-ota" ]
+		}
+	},
+	"admin/system/ota/index": {
+		"title": "OTA",
+		"order": 1,
+		"action": {
+			"type": "view",
+			"path": "ota/main"
+		}
+	},
+	"admin/system/ota/config": {
+		"title": "Configuration",
+		"order": 2,
+		"action": {
+			"type": "view",
+			"path": "ota/config"
+		}
+	}
+}

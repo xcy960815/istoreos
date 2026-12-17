@@ -19,10 +19,7 @@ concurrency:
   group: istoreos-build
   cancel-in-progress: false
 
-# r45 复盘（§四十四）：仓库默认权限为 read 时，job 级单独声明 contents: write 被 GitHub
-# 忽略（publish 403 连挂 3 次，含把仓库默认切到 write 后重试；独立探针 workflow 用
-# workflow 级声明则成功）。所以写权限必须写在 workflow 级；所有非发布 job 显式 read 兜底。
-# 注意：以后往本 workflow 加新 job，不写 permissions 就继承 write，要最小权限请显式声明。
+# 写权限仅写在 workflow 级，非发布 job 显式压回 read（防 r45 publish 403）。
 permissions:
   contents: write
 
@@ -34,135 +31,21 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
-
-      - name: Check shell scripts
-        shell: bash
-        run: |
-          set -euo pipefail
-          checked=0
-          # 包括无 .sh 后缀的 OTA / 运维脚本和 rc.common 服务；只解析，不执行。
-          while IFS= read -r -d '' file; do
-            [ -f "$file" ] || continue
-            IFS= read -r shebang < "$file" || true
-            case "$shebang" in
-              '#!'*bash*) syntax=bash ;;
-              '#!/bin/sh'*) syntax=sh ;;
-              *) continue ;;
-            esac
-            "$syntax" -n "$file"
-            checked=$((checked + 1))
-          done < <(git ls-files -z -- .github/scripts package/diy)
-          [ "$checked" -gt 0 ] || { echo "::error::没有找到 Shell 脚本"; exit 1; }
-          echo "Shell syntax OK: $checked scripts"
-
-      - name: Check Python scripts, AST & workflow YAML
-        run: |
-          python3 - <<'PY'
-          import ast
-          from pathlib import Path
-          import yaml
-
-          py_files = sorted(Path('.github/scripts').rglob('*.py'))
-          if not py_files:
-              raise SystemExit('::error::没有找到 Python 脚本')
-          issues = []
-          for f in py_files:
-              raw = f.read_bytes()
-              compile(raw, str(f), 'exec')
-              tree = ast.parse(raw.decode('utf-8'), filename=str(f))
-              for node in ast.walk(tree):
-                  if isinstance(node, (ast.FunctionDef, ast.If, ast.For, ast.While, ast.With)):
-                      body = getattr(node, 'body', [])
-                      for i, stmt in enumerate(body[:-1]):
-                          if isinstance(stmt, (ast.Return, ast.Raise)):
-                              issues.append(f'UNREACHABLE {f}:{body[i+1].lineno}')
-                  if isinstance(node, ast.If) and len(node.body) == 1 and isinstance(node.body[0], ast.Pass):
-                      issues.append(f'EMPTY_IF {f}:{node.lineno}')
-          if issues:
-              raise SystemExit('::error::Python AST issues:\n' + '\n'.join(issues))
-          print(f'Python syntax & AST OK: {len(py_files)} files')
-
-          for wf in sorted(Path('.github/workflows').glob('*.yml')):
-              yaml.safe_load(wf.read_text(encoding='utf-8'))
-              print(f'YAML OK: {wf}')
-          PY
-
-      - name: Check diy LuCI templates & zh-cn po msgids
-        run: |
-          python3 - <<'PY'
-          import hashlib
-          from pathlib import Path
-          import re
-
-          pairs = [
-              ('package/diy/luci-app-ota/luasrc/view/admin_system', 'package/diy/luci-app-ota/po/zh-cn/ota.po'),
-              ('package/diy/luci-app-gowebdav/luasrc/view/gowebdav', 'package/diy/luci-app-gowebdav/po/zh-cn/gowebdav.po'),
-              ('package/diy/luci-app-vlmcsd/luasrc/view/vlmcsd', 'package/diy/luci-app-vlmcsd/po/zh-cn/vlmcsd.zh-cn.po'),
-          ]
-          for htm in sorted(Path('package/diy').rglob('*.htm')):
-              s = htm.read_text(encoding='utf-8')
-              if s.count('<%') != s.count('%>'):
-                  raise SystemExit(f'::error::{htm}: unbalanced <% / %> tags')
-          missing = []
-          for view_dir, po_file in pairs:
-              po = Path(po_file).read_text(encoding='utf-8')
-              for htm in sorted(Path(view_dir).glob('*.htm')):
-                  s = htm.read_text(encoding='utf-8')
-                  for mid in sorted(set(re.findall(r'<%:([^%]*)%>', s))):
-                      if f'msgid "{mid}"' not in po:
-                          missing.append(f'{htm}: missing msgid "{mid}" in {po_file}')
-          if missing:
-              raise SystemExit('::error::Missing i18n msgids:\n' + '\n'.join(missing))
-
-          # 原生 JS 视图：_('...') 文案必须能在对应 po 里找到 msgid
-          js = Path('package/diy/luci-app-istoreos-health/htdocs/luci-static/resources/view/istoreos-health/main.js').read_text(encoding='utf-8')
-          po = Path('package/diy/luci-app-istoreos-health/po/zh_Hans/istoreos-health.po').read_text(encoding='utf-8')
-          for mid in sorted(set(re.findall(r"_\('([^']+)'", js)) | set(re.findall(r'_\("([^"]+)"', js))):
-              if f'msgid "{mid}"' not in po:
-                  missing.append(f'main.js: missing msgid "{mid}" in istoreos-health.po')
-          if missing:
-              raise SystemExit('::error::Missing i18n msgids:\n' + '\n'.join(missing))
-
-          def sha8(p):
-              return hashlib.sha256(Path(p).read_bytes()).hexdigest()[:8]
-
-          header = Path('package/diy/luci-theme-argon/luasrc/view/themes/argon/header.htm').read_text(encoding='utf-8')
-          for name in ('css/modern.css', 'js/modern.js'):
-              asset = f'package/diy/luci-theme-argon/htdocs/luci-static/argon/{name}'
-              if f'{Path(asset).name}?v={sha8(asset)}' not in header:
-                  raise SystemExit(f'::error::header.htm 里 {Path(asset).name}?v= 与 {asset} 的 sha256 前 8 位不一致（手改后忘更新防缓存版本号）')
-
-          main = Path('package/diy/luci-app-quickstart/luasrc/view/quickstart/main.htm').read_text(encoding='utf-8')
-          index = 'package/diy/luci-app-quickstart/htdocs/luci-static/quickstart/index.js'
-          if not re.search(rf'index\.js\?v=[^"]*{sha8(index)}"', main):
-              raise SystemExit(f'::error::main.htm 里 index.js?v= 与 {index} 的 sha256 前 8 位不一致（手改后忘更新防缓存版本号）')
-
-          print('diy LuCI templates & po msgids OK')
-          print('?v= cache-busting freshness OK')
-          PY
-
-      - name: Check in-tree LuCI JS syntax
-        run: bash .github/scripts/check-js.sh
+      - run: python3 .github/scripts/lint.py
 
   build:
     name: 构建固件
     needs: lint
-    # 默认走零刻 SER8 自建 Ubuntu 24.04 runner；需要兜底时可在 workflow_dispatch 切回 ubuntu-24.04
     runs-on: ${{ inputs.runner == 'ubuntu-24.04' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "x64", "ser8"]') }}
     timeout-minutes: 350
-    # 构建 job 只需要读代码/发 artifact；发 Release 在独立 publish job。
-    # 本 job 显式压回 read：构建树里的任何脚本都拿不到写权限。
     permissions:
       contents: read
     steps:
-      - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
-          # token 不留在 .git/config；本 job 不需要 push
           persist-credentials: false
 
       - name: Free runner disk space
@@ -170,64 +53,59 @@ jobs:
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
           sudo docker image prune --all --force > /dev/null 2>&1 || true
-          df -hT
 
       - name: Install build dependencies
         if: inputs.runner == 'ubuntu-24.04'
         run: |
           sudo apt-get update
-          # 清单在 .github/apt-packages.txt，与 BUILD-CUSTOM.md 共用一份，两边用同一种读法。
-          # 空清单必须拦：apt-get install -y 不带包名照样返回 0，会静默装出一个啥也没有的环境
           pkgs=$(grep -vE '^[[:space:]]*(#|$)' .github/apt-packages.txt)
-          [ -n "$pkgs" ] || { echo "::error::.github/apt-packages.txt 读不出包名（文件缺失或全被注释）"; exit 1; }
+          [ -n "$pkgs" ] || { echo "::error::.github/apt-packages.txt 为空"; exit 1; }
           sudo apt-get install -y $pkgs
+
+      - name: Assemble OpenWrt buildroot with overlay
+        env:
+          BASE_CACHE_DIR: ${{ inputs.runner != 'ubuntu-24.04' && '/data/istoreos-runner/istoreos-base.git' || '' }}
+        run: bash .github/scripts/assemble-buildroot.sh buildroot
 
       - name: Link local persistent caches (SER8)
         if: inputs.runner != 'ubuntu-24.04'
         run: |
           mkdir -p /data/istoreos-runner/dl /data/istoreos-runner/ccache
-          rm -rf dl
-          ln -s /data/istoreos-runner/dl dl
+          rm -rf buildroot/dl
+          ln -s /data/istoreos-runner/dl buildroot/dl
           df -hT /data
           ccache -s || true
 
-      # 云端 runner 保留 dl 缓存；自建 runner 直接复用本地 /data/istoreos-runner/dl
       - name: Restore downloads cache
         if: inputs.runner == 'ubuntu-24.04'
         uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
-          path: dl
+          path: buildroot/dl
           key: istoreos-dl-${{ github.run_id }}
           restore-keys: istoreos-dl-
 
-      - name: Update and install feeds
+      - name: Update feeds and prepare tree
+        working-directory: buildroot
         run: |
           ./scripts/feeds update -a
           ./scripts/feeds install -a
-
-      - name: Prepare build tree (UI patches, JS syntax gate)
-        run: bash .github/scripts/prepare-tree.sh
+          bash .github/scripts/prepare-tree.sh
 
       - name: Apply custom config
+        working-directory: buildroot
         run: |
           cp config-custom.seed .config
           if [ "${{ inputs.runner }}" != "ubuntu-24.04" ]; then
             sed -i '/^CONFIG_DEVEL=/d; /^# CONFIG_DEVEL /d; /^CONFIG_CCACHE/d; /^# CONFIG_CCACHE /d' .config
-            echo 'CONFIG_DEVEL=y' >> .config
-            echo 'CONFIG_CCACHE=y' >> .config
-            echo 'CONFIG_CCACHE_DIR="/data/istoreos-runner/ccache"' >> .config
+            printf 'CONFIG_DEVEL=y\nCONFIG_CCACHE=y\nCONFIG_CCACHE_DIR="/data/istoreos-runner/ccache"\n' >> .config
           fi
           make defconfig
           if [ "${{ inputs.runner }}" != "ubuntu-24.04" ]; then
             grep -qx 'CONFIG_CCACHE=y' .config || { echo "::error::CONFIG_CCACHE 未生效"; exit 1; }
           fi
-          # 版本戳 r<run_number>：写 CONFIG_VERSION_CODE → 进 DISTRIB_DESCRIPTION 末尾（§三十七、§四十五）。
-          # DISTRIB_REVISION 是 scripts/getver.sh 的 git describe（r0-<sha>），不要拿它当版本号。
           sed -i '/^CONFIG_VERSION_CODE=/d' .config
           echo "CONFIG_VERSION_CODE=\"r${GITHUB_RUN_NUMBER}\"" >> .config
-          grep -E '^CONFIG_(VERSION_CODE|CCACHE)' .config
           bash .github/scripts/seed-audit.sh
-          # 产物里要能看到展开后的完整 .config；upload-artifact 不收点文件，先改名
           cp .config config-expanded.txt
 
       - name: Upload config audit
@@ -236,77 +114,54 @@ jobs:
         with:
           name: seed-audit-r${{ github.run_number }}
           path: |
-            config-expanded.txt
-            seed-audit.txt
-            lost_dead.txt
-            lost_hidden.txt
+            buildroot/config-expanded.txt
+            buildroot/seed-audit.txt
+            buildroot/lost_dead.txt
+            buildroot/lost_hidden.txt
           retention-days: 14
           compression-level: 0
 
       - name: Download sources
+        working-directory: buildroot
         run: |
-          # make download 里失败的包只打 ERROR、不改退出码(run 37347586447 步 9 绿、编译期才炸)，
-          # 所以自己扫日志：死源码在这里几分钟就能暴露，不必等 3.8 小时
           set -o pipefail
           make download -j$(nproc) 2>&1 | tee download.log
-          # 每个 grep 都补 || true：GH 用 bash -e 跑，pipefail 下"没匹配"(rc=1)会把干净构建也判死
           bad=$(grep -oE 'ERROR: package/[^ ]+ failed to build' download.log | sort -u || true)
           if [ -n "$bad" ]; then
-            echo "::error::download 阶段有包失败（make download 仍返回 0，故必须在这里拦）"
+            echo "::error::download 阶段有包失败"
             echo "$bad"
-            for b in $(grep -oE '\*\*\* \[Makefile:[0-9]+: [^]]*dl/[^] ]+' download.log | sed 's|.*/dl/||' | sort -u); do
-              echo "-- $b 尝试过的 URL:"
-              grep -F "$b" download.log | grep -oE 'https?://[A-Za-z0-9./:_-]+' | sort -u | sed 's/^/     /' || true
-            done
-            pkgs=$(echo "$bad" | sed -E 's|^ERROR: (package/[^ ]+) failed to build$|\1|' | sort -u || true)
-            for p in $pkgs; do
+            for p in $(echo "$bad" | sed -E 's|^ERROR: (package/[^ ]+) failed to build$|\1|'); do
               echo "::group::verbose 重跑 $p/download"
-              make $p/download -j1 V=s || true
+              make "$p/download" -j1 V=s || true
               echo "::endgroup::"
             done
             exit 1
           fi
 
-      # 云端 runner 在 download 完成后立即存 dl；自建 runner 已直连本地持久盘
       - name: Save downloads cache
         if: always() && inputs.runner == 'ubuntu-24.04'
         uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
-          path: dl
+          path: buildroot/dl
           key: istoreos-dl-${{ github.run_id }}
 
       - name: Compile
+        working-directory: buildroot
         run: |
-          # 两条纪律，都是 run 37470180070 教的：
-          # ① pipefail 要显式写：没标 shell: 的步骤用 `bash -e {0}`(日志里的原文)，不带 pipefail，
-          #    `make | tee` 的退出码取自 tee=0——编译炸了步骤照样绿
-          # ② 失败后不再全局 `make -j1 V=s`：那次它从 17:40 单线程重跑到 18:48 才又撞上同一个错，
-          #    白烧 1h08m。改成只把出错的那几个包重跑，几十秒就打出真实原因
           set -eo pipefail
           if make -j$(nproc) 2>&1 | tee compile.log; then exit 0; fi
           pkgs=$(grep -oE 'ERROR: package/[^ ]+ failed to build' compile.log | sed -E 's|^ERROR: (package/[^ ]+) failed to build$|\1|' | sort -u || true)
           if [ -z "$pkgs" ]; then
-            # r9：包全绿，挂在 target/linux install（打盘）。quiet make 不把 mksquashfs/make_ext4fs
-            # 原文打到 compile.log，必须 V=s 重跑这一步，并带走 logs/target。
             if grep -q 'ERROR: target/linux failed to build' compile.log; then
-              echo "::group::verbose 重跑 target/linux/install"
               make target/linux/install -j1 V=s 2>&1 | tee -a compile.log || true
-              echo "::endgroup::"
-            # r34：包全绿，挂在 package/install（rootfs/opkg 装配）。quiet 把 Collected errors /
-            # postinst 原文吞进 /dev/null，必须 V=s 重跑才能看见冲突或缺依赖。
             elif grep -q 'make\[2\] package/install' compile.log; then
-              echo "::group::verbose 重跑 package/install"
               make package/install -j1 V=s 2>&1 | tee -a compile.log || true
-              echo "::endgroup::"
-              echo "::error::package/install（rootfs 装配）失败；见上方 V=s 日志 / compile.log 末尾（Collected errors / postinst / 文件冲突）"
-            else
-              echo "::error::compile.log 里没有 ERROR: package / target/linux / package/install 行（可能是 tools 挂了），原因见上传的 compile.log"
             fi
             exit 1
           fi
           for p in $pkgs; do
             echo "::group::verbose 重跑 $p"
-            make $p/{download,prepare,compile} -j1 V=s || true
+            make "$p"/{download,prepare,compile} -j1 V=s || true
             echo "::endgroup::"
           done
           exit 1
@@ -317,8 +172,8 @@ jobs:
         with:
           name: compile-log-r${{ github.run_number }}
           path: |
-            compile.log
-            logs/target
+            buildroot/compile.log
+            buildroot/logs/target
           retention-days: 14
           if-no-files-found: warn
 
@@ -330,11 +185,11 @@ jobs:
         with:
           name: istoreos-x86_64-trimmed-r${{ github.run_number }}
           path: |
-            bin/targets/x86/64/*squashfs-combined-efi.img.gz
-            bin/targets/x86/64/*squashfs-combined.img.gz
-            bin/targets/x86/64/sha256sums
-            bin/targets/x86/64/*.manifest
-            ${{ inputs.include_iso && 'bin/targets/x86/64/*.iso' || '!bin/targets/x86/64/*.iso' }}
+            buildroot/bin/targets/x86/64/*squashfs-combined-efi.img.gz
+            buildroot/bin/targets/x86/64/*squashfs-combined.img.gz
+            buildroot/bin/targets/x86/64/sha256sums
+            buildroot/bin/targets/x86/64/*.manifest
+            ${{ inputs.include_iso && 'buildroot/bin/targets/x86/64/*.iso' || '!buildroot/bin/targets/x86/64/*.iso' }}
           retention-days: 14
           compression-level: 0
           if-no-files-found: error
@@ -345,33 +200,16 @@ jobs:
         with:
           name: istoreos-x86_64-trimmed-r${{ github.run_number }}
           path: |
-            bin/targets/x86/64/*squashfs-combined-efi.img.gz
-            bin/targets/x86/64/*squashfs-combined.img.gz
-            bin/targets/x86/64/sha256sums
-            bin/targets/x86/64/*.manifest
-            ${{ inputs.include_iso && 'bin/targets/x86/64/*.iso' || '!bin/targets/x86/64/*.iso' }}
+            buildroot/bin/targets/x86/64/*squashfs-combined-efi.img.gz
+            buildroot/bin/targets/x86/64/*squashfs-combined.img.gz
+            buildroot/bin/targets/x86/64/sha256sums
+            buildroot/bin/targets/x86/64/*.manifest
+            ${{ inputs.include_iso && 'buildroot/bin/targets/x86/64/*.iso' || '!buildroot/bin/targets/x86/64/*.iso' }}
           retention-days: 14
           compression-level: 0
           if-no-files-found: error
           overwrite: true
 
-      - name: Report disk usage
-        if: always()
-        run: |
-          df -hT
-          # 顺手把"连 build_dir 一起缓存"到底装不装得下量出来：本机是 M1 Max，跑不了 x86 构建树，
-          # 只有这里有真实数字（r7 实测 dl 1.240GB，build_dir 一直缺测），用来定要不要上 9400F 自建 runner。
-          # run 若在中途失败，build_dir 是全量体积的下限，读数时记得带上这个前提。
-          for d in dl build_dir; do
-            if [ -d "$d" ]; then
-              printf '%s: %s\n' "$d" "$(du -sh "$d" | cut -f1)"
-            else
-              printf '%s: 目录不存在\n' "$d"
-            fi
-          done
-
-  # 只传最终镜像 artifact；feeds / dl / build_dir / staging_dir 留在构建 runner。
-  # 校验可单独重跑，通过后 publish 下载同一份不可变 artifact，不再上传第二份大文件。
   verify:
     name: 校验固件
     needs: build
@@ -380,8 +218,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Checkout package Makefiles
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
           sparse-checkout: |
@@ -389,43 +226,12 @@ jobs:
             package/diy/tailscale
             package/diy/ddns-go
 
-      - name: Download image artifact
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: istoreos-x86_64-trimmed-r${{ github.run_number }}
           path: bin/targets/x86/64
 
-      - name: Verify image files and checksums
-        shell: bash
-        run: |
-          set -euo pipefail
-          shopt -s nullglob
-          cd bin/targets/x86/64
-          efi=(*squashfs-combined-efi.img.gz)
-          bios=(*squashfs-combined.img.gz)
-          isos=(*.iso)
-          manifests=(*.manifest)
-          [ ${#efi[@]} -eq 1 ] || { echo "::error::需要唯一的 EFI 镜像"; exit 1; }
-          [ ${#bios[@]} -eq 1 ] || { echo "::error::需要唯一的 BIOS 镜像"; exit 1; }
-          if [ "${{ inputs.include_iso }}" = "true" ]; then
-            [ ${#isos[@]} -ge 1 ] || { echo "::error::缺少 LiveCD ISO"; exit 1; }
-          fi
-          [ ${#manifests[@]} -ge 1 ] || { echo "::error::缺少 manifest"; exit 1; }
-          [ -s sha256sums ] || { echo "::error::缺少 sha256sums"; exit 1; }
-          # sha256sums 还列了未上传的内核等文件，只逐个校验本次发布的文件。
-          # 同时兼容二进制模式的 *filename 与文本模式的 filename（§三十七补）。
-          files=(*.img.gz *.iso *.manifest)
-          for file in "${files[@]}"; do
-            sum=$(awk -v f="$file" '{ name=$2; sub(/^\*/, "", name); if (name == f) { print $1; exit } }' sha256sums)
-            [[ "$sum" =~ ^[[:xdigit:]]{64}$ ]] || { echo "::error::sha256sums 缺少有效校验值：$file"; exit 1; }
-            printf '%s  %s\n' "$sum" "$file" | sha256sum --check -
-          done
-          # x86 combined.img.gz / combined-efi.img.gz 在 gzip 后 append-metadata（§四十九），
-          # 通用 gzip --test 会对合法升级元数据返回 2；完整文件的 SHA256 已覆盖该尾部。
-
-      # defconfig 的静默丢行、feed 改名、package/diy 未覆盖 feeds，最终都只会体现在 manifest。
-      # 关键包缺一个就不该发 Release：首页/OTA/DDNS/Tailscale 都是开箱承诺。
-      - name: Assert firmware contains key packages
+      - name: Verify image files, checksums and manifest
         shell: bash
         run: |
           set -euo pipefail
@@ -433,55 +239,45 @@ jobs:
           PIN_OPENLIST_VERSION=$(sed -n 's/^PKG_VERSION:=//p' package/diy/openlist/Makefile)
           PIN_TAILSCALE_VERSION=$(sed -n 's/^PKG_VERSION:=//p' package/diy/tailscale/Makefile)
           PIN_DDNSGO_VERSION=$(sed -n 's/^PKG_VERSION:=//p' package/diy/ddns-go/Makefile)
-          [ -n "$PIN_OPENLIST_VERSION" ] && [ -n "$PIN_TAILSCALE_VERSION" ] && [ -n "$PIN_DDNSGO_VERSION" ] || {
-            echo "::error::无法从 package/diy/{openlist,tailscale,ddns-go}/Makefile 读取期望版本号"
-            exit 1
-          }
+          [ -n "$PIN_OPENLIST_VERSION" ] && [ -n "$PIN_TAILSCALE_VERSION" ] && [ -n "$PIN_DDNSGO_VERSION" ]
+
+          cd bin/targets/x86/64
+          efi=(*squashfs-combined-efi.img.gz)
+          bios=(*squashfs-combined.img.gz)
+          isos=(*.iso)
+          manifests=(*.manifest)
+          [ ${#efi[@]} -eq 1 ] && [ ${#bios[@]} -eq 1 ] && [ ${#manifests[@]} -ge 1 ] && [ -s sha256sums ]
+          if [ "${{ inputs.include_iso }}" = "true" ]; then [ ${#isos[@]} -ge 1 ]; fi
+
+          for file in *.img.gz *.iso *.manifest; do
+            sum=$(awk -v f="$file" '{ n=$2; sub(/^\*/, "", n); if (n == f) { print $1; exit } }' sha256sums)
+            [[ "$sum" =~ ^[[:xdigit:]]{64}$ ]]
+            printf '%s  %s\n' "$sum" "$file" | sha256sum --check -
+          done
+
           missing=0
-          for m in bin/targets/x86/64/*.manifest; do
-            echo "manifest: $m"
+          for m in "${manifests[@]}"; do
             for p in tailscale luci-app-tailscale ddns-go luci-app-ddns-go \
-                     vlmcsd luci-app-vlmcsd \
-                     luci-app-ota luci-i18n-ota-zh-cn istoreos-ops \
-                     luci-app-istoreos-health luci-app-quickstart \
+                     vlmcsd luci-app-vlmcsd luci-app-ota luci-i18n-ota-zh-cn \
+                     istoreos-ops luci-app-istoreos-health luci-app-quickstart \
                      luci-theme-argon openlist luci-app-openlist \
                      fastnet luci-app-fastnet luci-i18n-fastnet-zh-cn \
                      linkease-app-entry luci-lib-linkeaseauth \
                      gowebdav luci-app-gowebdav luci-i18n-gowebdav-zh-cn \
                      linkease luci-app-linkease luci-i18n-linkease-zh-cn \
                      linkease-common-bin luci-lib-linkeasefile; do
-              if ! grep -qE "^${p} " "$m"; then
-                echo "::error::manifest 缺少 ${p}（defconfig 丢行或 package/diy 未覆盖 feeds）"
-                missing=1
-              fi
+              grep -qE "^${p} " "$m" || { echo "::error::manifest 缺少 ${p}"; missing=1; }
             done
-            # 明确删掉的东西不许回来（§二/§二十四）
             for p in luci-theme-bootstrap dockerd samba4-server luci-app-samba4 \
                      ddnsto luci-app-ddns linkeasefull luci-app-linkeasefull luci-app-linkeasefull-embed; do
-              if grep -qE "^${p} " "$m"; then
-                echo "::error::manifest 出现已删除的 ${p}（seed 或依赖被改回）"
-                missing=1
-              fi
+              grep -qE "^${p} " "$m" && { echo "::error::manifest 出现禁用包 ${p}"; missing=1; }
             done
-            if ! grep -qF "openlist - ${PIN_OPENLIST_VERSION}-" "$m"; then
-              echo "::error::manifest 中 openlist 不是预期的 ${PIN_OPENLIST_VERSION}（package/diy/openlist 未覆盖 feeds）"
-              missing=1
-            fi
-            if ! grep -qF "tailscale - ${PIN_TAILSCALE_VERSION}-" "$m"; then
-              echo "::error::manifest 中 tailscale 不是预期的 ${PIN_TAILSCALE_VERSION}（package/diy/tailscale 未覆盖 feeds）"
-              missing=1
-            fi
-            if ! grep -qF "ddns-go - ${PIN_DDNSGO_VERSION}-" "$m"; then
-              echo "::error::manifest 中 ddns-go 不是预期的 ${PIN_DDNSGO_VERSION}（package/diy/ddns-go 未覆盖 feeds）"
-              missing=1
-            fi
-            grep -E '^(tailscale|openlist|ddns-go|fastnet|linkease-app-entry|luci-app-ota|istoreos-ops|luci-app-quickstart) ' "$m" || true
+            grep -qF "openlist - ${PIN_OPENLIST_VERSION}-" "$m" || missing=1
+            grep -qF "tailscale - ${PIN_TAILSCALE_VERSION}-" "$m" || missing=1
+            grep -qF "ddns-go - ${PIN_DDNSGO_VERSION}-" "$m" || missing=1
           done
           exit "$missing"
 
-  # 发布单独成 job：构建/检查/校验 job 显式压回 read，写权限实际只影响 publish（r45 复盘见文件头
-  # 与 docs/CUSTOM-TRIMMING.md §四十四）。同一次 run 重跑会命中已有 tag，
-  # 用 upload --clobber 覆盖（r36 的 Publish 静默失败就是同 tag 已存在）。
   publish:
     name: 发布 Releases
     needs: verify
@@ -490,8 +286,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Download image artifact
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: istoreos-x86_64-trimmed-r${{ github.run_number }}
           path: bin/targets/x86/64
@@ -504,40 +299,18 @@ jobs:
           shopt -s nullglob
           tag="r${GITHUB_RUN_NUMBER}"
           imgs=(bin/targets/x86/64/*squashfs-combined-efi.img.gz)
-          [ ${#imgs[@]} -ge 1 ] || { echo "::error::缺少 combined-efi.img.gz"; exit 1; }
-          img=${imgs[0]}
-          base=$(basename "$img")
-          # OpenWrt sha256sums is binary-mode: "<hash> *<filename>". Text mode is
-          # "<hash>  <filename>". r36 died here: grep '[ /]' misses the '*', and with
-          # pipefail the failed grep aborts before the fallback (silent exit 1).
-          sum=$(awk -v f="$base" '
-            {
-              name=$2
-              sub(/^\*/, "", name)
-              if (name == f) { print $1; exit }
-            }
-          ' bin/targets/x86/64/sha256sums)
-          [ -n "$sum" ] || { echo "::error::sha256sums 里没有 $base"; exit 1; }
-          {
-            echo "TAG=${tag}"
-            echo "ASSET=${base}"
-            echo "SHA256=${sum}"
-            echo "BROWSER_URL=https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/${base}"
-          } > bin/targets/x86/64/ota.meta
-          cat bin/targets/x86/64/ota.meta
+          [ ${#imgs[@]} -ge 1 ]
+          base=$(basename "${imgs[0]}")
+          sum=$(awk -v f="$base" '{ n=$2; sub(/^\*/, "", n); if (n == f) { print $1; exit } }' bin/targets/x86/64/sha256sums)
+          [ -n "$sum" ]
+          cat > bin/targets/x86/64/ota.meta <<EOF
+          TAG=${tag}
+          ASSET=${base}
+          SHA256=${sum}
+          BROWSER_URL=https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/${base}
+          EOF
           files=(bin/targets/x86/64/*.img.gz bin/targets/x86/64/*.iso bin/targets/x86/64/sha256sums bin/targets/x86/64/*.manifest bin/targets/x86/64/ota.meta)
-          [ ${#files[@]} -ge 1 ] || { echo "::error::没有可上传产物"; exit 1; }
-          for f in "${files[@]}"; do
-            [ -f "$f" ] || { echo "::error::缺少产物 $f，不建 Release"; exit 1; }
-          done
-          notes="iStoreOS 裁剪版（x86_64，目标机 J4125 四口 2.5G；刷前先备份配置，不要直接刷正在用的 J4125）。
-
-          - 构建提交：\`${GITHUB_SHA:0:10}\`
-          - 构建日志：https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}
-          - 下载 \`*-squashfs-combined-efi.img.gz\`，**解压**得到 \`.img\` 后整盘写入（不是直接把 gz 写进盘）
-          - 已刷裁剪版可用 LuCI「系统 → OTA」从本 Releases 检查/下载（校验 sha256；需手动确认刷写，不会自动刷）
-          - 刷机步骤见仓库 \`BUILD-CUSTOM.md\`；裁剪记录见 \`docs/CUSTOM-TRIMMING.md\`
-          - 包清单见 \`.manifest\`，校验值见 \`sha256sums\`"
+          notes="iStoreOS 裁剪版（x86_64 / J4125）。提交 \`${GITHUB_SHA:0:10}\`，日志 https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}。"
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$tag" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"
           else

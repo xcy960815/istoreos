@@ -12,7 +12,7 @@
 - **分工边界**：Docker、重型文件存储/NAS、二级域名反代归 **SER8（`192.168.100.243`）**，J4125 仅做 80/443 DNAT
 - **镜像规格**：`x86_64` EFI + BIOS 双引导，仅输出 `squashfs`（kernel 32MB / root 512MB）与 Ventoy LiveCD ISO（非安装器）。CI 默认上传 EFI 和 BIOS 镜像，勾选 `include_iso` 时附带 ISO。
 - **选包** `config-custom.seed` 显式启用 **167** 个软件包。展开后的依赖见构建产物 `config-expanded.txt`，实际装入镜像的包以该版本的 `.manifest` 为准。
-- **构建与部署**：维护机为 M1 Max（不本地编译 x86 树），通过 `.github/workflows/build-istoreos.yml` 手动触发构建（默认跑零刻 SER8 16 核 Ubuntu 24.04 自建 Runner + 本地 `dl`/`ccache`，随时可切 `ubuntu-24.04` 云端兜底），产物发至 `xcy960815/istoreos` GitHub Releases（tag `r<run_number>`）；J4125 为生产机，升级走 LuCI「系统 → OTA」且必须由用户确认
+- **构建与部署**：本仓为 Overlay 极简仓，维护机为 M1 Max（不本地编译 x86 树），通过 `.github/workflows/build-istoreos.yml` 手动触发构建——由 `.github/scripts/assemble-buildroot.sh` 拉取锁死上游 `istoreos/istoreos@fb971407` 并叠加本仓定制层（默认跑零刻 SER8 16 核 Ubuntu 24.04 自建 Runner + 本地 `dl`/`ccache`/`istoreos-base.git`，随时可切 `ubuntu-24.04` 云端兜底），产物发至 `xcy960815/istoreos` GitHub Releases（tag `r<run_number>`）；J4125 为生产机，升级走 LuCI「系统 → OTA」且必须由用户确认
 
 ---
 
@@ -47,14 +47,15 @@
 | 类别 | 脚本 / 文件 | 职责 |
 |---|---|---|
 | 外部 Feed | `feeds.conf.default`（4 条，`^<sha>` 锁死 commit） | 仅保留 `packages`/`luci`/`store`/`third`，移除零使用的 `routing`/`telephony` 与已入树的 `ddnsgo` |
-| 树内一等包 | `package/diy/`（共 26 包，详见 §2.1 与 [`BUILD-CUSTOM.md`](../BUILD-CUSTOM.md)） | 原 5 组构建期 pin 固定包（15 包）、Argon 主题、`ddns-go` 6.18.2（官方 amd64 预编译，版本/SHA256 钉死在 `Makefile`）+ `luci-app-ddns-go`、`vlmcsd`（内置 `CC="$(TARGET_CC_NOCACHE)"`）+ `luci-app-vlmcsd`、`luci-app-openlist`（同名覆盖 feeds 源码包）均已收编 |
-| 树内一等包（主题） | `package/diy/luci-theme-argon` | Argon 主题源码收编（同名覆盖 `feeds/third/luci-theme-argon`），原生内置全局皮肤 `modern.css`/`modern.js`（经 `header.htm` 以 `?v=<sha8>` 引入）与侧栏搜索修复 |
+| 底座叠加 | `.github/scripts/assemble-buildroot.sh` | 拉取锁死上游 `istoreos/istoreos@fb971407`，叠加本仓 `package/diy/`、`ota.sh`、`config-custom.seed`、`feeds.conf.default` 与 `.github/scripts/` |
+| 树内一等包 | `package/diy/`（共 26 包，详见 §2.1 与 [`BUILD-CUSTOM.md`](../BUILD-CUSTOM.md)） | 原 5 组构建期 pin 固定包（15 包）、Argon 主题、`ddns-go` 6.18.2、`vlmcsd` + `luci-app-vlmcsd`、`luci-app-openlist` 均已收编；`quickstart` 的 `manuf` 改由 `Download/manuf` 构建期锁 SHA256 下载 |
+| 树内一等包（主题） | `package/diy/luci-theme-argon` | Argon 主题「三层合一」原生重写：去掉 `cascade.css`/`dark.css`/`jquery.min.js`/字体图库死资源，统一为单份 `modern.css` + 无 jQuery `menu-argon.js`/`modern.js` |
 | 主题与裁剪 | `package/diy/luci-theme-argon/`、`package/diy/luci-app-linkease/`、`prepare-luci.py` | Argon 随包内置。易有云保留应用内状态页，概况页不再装入重复入口。构建时移除 `luci-light` 的 Bootstrap 依赖 |
 | LuCI 交互增强 | `.github/scripts/luci/*.js`、`prepare-luci.py` | 直接安装终端和进程视图，按函数边界替换系统、SSH 密钥和软件包页面的渲染代码。通用样式由 Argon 提供，OpenList 与 DDNS-Go 视图随包维护，见 [UI 规范](UI-STYLE.md) |
-| OTA | `package/diy/luci-app-ota`（`2.0.0-r9`）、`target/linux/x86/64/base-files/lib/upgrade/ota.sh` | 从本仓库 Releases 获取 EFI 镜像。用户确认后先用 `sysupgrade -T` 检查镜像，再尝试配置备份，调用 PPPoE 下线脚本后执行正式升级 |
-| 运维 | `package/diy/istoreos-ops`（`1.2.0-r5`）、`package/diy/luci-app-istoreos-health` | 配置备份、健康巡检、Telegram 通知。巡检用 `opkg compare-versions` 的 `<<` 检测 overlay 覆盖的旧版本包 |
+| OTA | `package/diy/luci-app-ota`（`3.0.0-r1` 原生 JS 视图）、`target/linux/x86/64/base-files/lib/upgrade/ota.sh` | 从本仓库 Releases 获取 EFI 镜像。用户确认后先用 `sysupgrade -T` 检查镜像，再尝试配置备份，调用 PPPoE 下线脚本后执行正式升级（已移除 `+luci-compat`） |
+| 运维 | `package/diy/istoreos-ops`（`1.2.0-r6`）、`package/diy/luci-app-istoreos-health` | 配置备份、健康巡检、Telegram 通知。巡检用 `opkg compare-versions` 的 `<<` 检测 overlay 覆盖的旧版本包 |
 | PPPoE | `package/diy/istoreos-ops/files/pppoe-graceful-down`、`99-istoreos-ops` | 关机、重启和 LuCI OTA 刷写前对配置为 PPPoE 的接口执行 `ifdown`，最多等待 3 秒。首次应用默认配置时，仅在 `network.wan.proto=pppoe` 且未设置 `holdoff` 时写入 `15` |
-| 构建校验 | `build-istoreos.yml`、`prepare-tree.sh`、`check-js.sh`、`seed-audit.sh` | 手动触发 `lint` → `build` → `verify` → `publish`。前两阶段共用 JS 清单，构建时另查安装后的 5 个页面。`defconfig` 后检查 seed 丢失项 |
+| 构建校验 | `build-istoreos.yml`、`lint.py`、`prepare-tree.sh`、`check-js.sh`、`seed-audit.sh` | 手动触发 `lint` → `build` → `verify` → `publish`。`lint.py` 统一校验 Shell/Python AST/YAML/模板/JS i18n/`?v=` 与全部树内 JS；`defconfig` 后检查 seed 丢失项 |
 
 ---
 

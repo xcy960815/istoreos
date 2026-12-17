@@ -2021,3 +2021,23 @@ Argon 的 `.cbi-value-title` 使用 `float:left`、`padding-top:.25rem`，并继
   - Git（2）：`git`、`git-http`
   - SQLite CLI（2）：`sqlite3-cli`、`libedit`
   - 文件系统与级联模块（29）：`btrfs-progs`、`ntfs3-mount`、`ntfsprogs`、`kmod-fs-{btrfs,cramfs,exportfs,f2fs,hfs,hfsplus,isofs,jfs,minix,msdos,ntfs3,reiserfs,udf,xfs}`、`kmod-crypto-{blake2b,crc32,xxhash}`、`kmod-lib-{crc-itu-t,raid6,xor,xxhash,zstd}`、`kmod-nls-ucs2-utils`、`libgcrypt`、`libgpg-error`、`liblzo`
+
+
+## 七十七、架构换代与大刀阔斧瘦身：Overlay 极简仓 + Argon 三层合一 + OTA 原生 JS + 死重清零（2026-12-17，无 seed 变更）
+
+在保持全部固件包集合（`config-custom.seed` 未变动）、功能行为与 UI 视觉一致的前提下，彻底清除仓库历史包袱与非定制底座：
+
+### 核心改造
+
+1. **仓库底座转型 Overlay 极简仓**：
+   - 删除约 64.3 万行未改动的 OpenWrt/iStoreOS 底座（`config`/`include`/`scripts`/`tools`/`toolchain`/`LICENSES`/根目录构建文件/`package/` 非 diy 目录/`target/` 除 `ota.sh` 外的全部文件），仅保留唯一修改过的底座文件 `target/linux/x86/64/base-files/lib/upgrade/ota.sh`。
+   - 新增 `.github/scripts/assemble-buildroot.sh`，在 CI/本地构建时拉取锁死 commit `istoreos/istoreos@fb971407ffd9a094e6f16d9c029f1f580ed5c2ad`（SER8 复用 `/data/istoreos-runner/istoreos-base.git`）并叠加本仓定制层编译。
+2. **Argon 主题「三层合一」原生重写**：
+   - 删除 `cascade.css`、`dark.css`、`jquery.min.js`、`polyfill.min.js`、`img/`、`fonts/`、`bing_wallpaper`、`out_header_login.htm`、`LICENSE`、`po/template/`，去掉 `curl`/`jsonfilter` 运行依赖。
+   - 重写单一 `modern.css`（统一承载 `:root` 令牌、LuCI 24.10 结构原语、Vben v5 工作台、全局 `.ui-skin` 卡片与 `#cbi-ota`）以及无 jQuery 的 `menu-argon.js`/`modern.js`，保持 `header.htm` `?v=<sha8>` 防缓存校验。
+3. **`luci-app-ota` 原生 JS 重写（`3.0.0-r1`）**：
+   - 删除 `luasrc/` 与 `po/zh-cn/`，去掉 `+luci-compat` 依赖，重写为 `ota/{main,config}.js` + `menu.d` + `rpcd/acl.d` + `po/zh_Hans/ota.po`。
+   - 精简 `/bin/ota`：`check` 输出结构化 `KEY=VALUE`（不再拼 HTML），`download` 关闭派生后台 stdio 防阻塞 `rpcd`，新增 `flash [keep|nokeep]` 执行 `sysupgrade -T`、软备份、`pppoe-graceful-down` 与后台 `sysupgrade`。
+4. **`package/diy/` 死重清零与 `istoreos-ops`/CI 瘦身**：
+   - `package/diy/quickstart/files/manuf`（55,134 行）改由 `Makefile` 的 `Download/manuf` 按 SHA256 `bc9bbae2...` 构建期下载；`luci-app-tailscale` 删除 3 组重复 `.keep` 副本及 `LICENSE`/`README.md`/`po/{zh_Hant,templates}`，`ensure-helper-fix.sh` 改为从 `/rom` 自愈；删除 `luci-lib-linkeaseauth/tests/` 与重复 `po/zh-cn/`；清理 `luci-app-ddns-go` ACL 重复项。
+   - 精简 `istoreos-ops`（`1.2.0-r6`，更新 `check_durable` 适配无 `.keep` 自愈）、新增 `.github/scripts/lint.py` 统一静态门禁、精简 `.github/workflows/build-istoreos.yml` 至 ~260 行。

@@ -1,11 +1,11 @@
 # iStoreOS J4125 AI 协作入口
 
-本文件是后续 AI 进入本仓库的统一入口与规则索引。`xcy960815/istoreos`（唯一主分支 `main`）是基于 iStoreOS 24.10 脱离上游独立维护的 J4125 四口 2.5G 软路由 `x86_64` 固件工程。长期执行规则与稳定边界放在 `.agents/`；`docs/` 存放现行规格书、路线图、UI 规范与历史归档。
+本文件是后续 AI 进入本仓库的统一入口与规则索引。`xcy960815/istoreos`（唯一主分支 `main`）是基于 iStoreOS 24.10（锁死上游基线 `fb971407`）的 J4125 四口 2.5G 软路由 `x86_64` **极简 Overlay 工程**。长期执行规则与稳定边界放在 `.agents/`；`docs/` 存放现行规格书、路线图、UI 规范与历史归档。
 
 ## 硬性铁律
 
 - **生产机与本地构建边界**：
-  - 维护机（M1 Max）不本地编译 x86 固件树；编译走零刻 SER8 自建 Runner 或 GitHub Actions 云端。
+  - 维护机（M1 Max）不本地编译 x86 固件树；编译时由 `.github/scripts/assemble-buildroot.sh` 在零刻 SER8 自建 Runner 或 GitHub Actions 云端拼装上游底座与本仓定制层。
   - J4125（`192.168.100.1`）是家庭生产主路由，未经用户明确同意严禁远程刷机、热传文件或修改生产配置。
   - 长构建（`Build iStoreOS trimmed`）运行期间禁止推送修改 `.github/workflows/` 的提交（防 `publish` 403）。
   - 未经用户明确指令不得 `git commit`、`git push` 或修改远端分支；`rNN` tag 由 CI 自动创建，禁止手工占号。
@@ -53,7 +53,7 @@
 - **设备分工**：J4125（`192.168.100.1`）仅做纯网关 + Tailscale Exit Node + DDNS-Go + 轻量工具（OpenList/GoWebDav/FastNet/经典易有云）；Docker/重型 NAS/反代与固件编译自建 Runner 均在 SER8（`192.168.100.243`，16 核 Ubuntu 24.04）。
 - **分支与配置现状**：唯一主分支 `main`；`config-custom.seed` 为分类意图清单（`=y` 共 167 项，`make defconfig` 展开 549 包）；镜像仅输出 `x86_64` `squashfs`（EFI+BIOS）与 LiveCD ISO。
 - **源码与工具链边界**：允许直接修改树内源码；但树内 `golang` 固定 `1.23.12`（`GOTOOLCHAIN=local`），需高版本 Go 的程序沿用官方 amd64 预编译包。
-- **静态检查体系**：已配置 Shell（`bash -n`/`sh -n`）、Python（`compile` + AST）、Workflow YAML、`package/diy` 模板与 `zh-cn` po、LuCI JS（`node --check`）门禁，本地随时可跑。
+- **静态检查体系**：已配置 `.github/scripts/lint.py`（Shell `bash -n`/`sh -n`、Python `compile` + AST、Workflow YAML、`package/diy` 模板与 po、防缓存 `?v=`、LuCI JS `node --check`）统一门禁，本地随时可跑。
 
 ## 默认工作方式
 
@@ -78,8 +78,8 @@
 
 ## 不要碰的内容
 
-- **构建产物与缓存目录**：`bin/`、`build_dir/`、`staging_dir/`、`dl/`、`tmp/`、`logs/`。
-- **非目标架构**：`target/linux/` 已清理完毕，仅保留 `x86`、`generic` 与 `Makefile`，禁止重新引入非 `x86` 架构目录。
+- **构建产物与缓存目录**：`buildroot/`、`bin/`、`build_dir/`、`staging_dir/`、`dl/`、`tmp/`、`logs/`。
+- **底座目录边界**：本仓仅保留定制层（`package/diy/`、`target/linux/x86/64/base-files/lib/upgrade/ota.sh`、`config-custom.seed`、`feeds.conf.default`、`.github/`、文档），禁止重新把未改动 OpenWrt 底座或非 `x86` 架构目录合入本仓。
 - **历史归档旧章节**：`docs/CUSTOM-TRIMMING.md` 既有历史章节只追加不改写。
 - **生产机未授权动作**：未经用户明确同意不得 SSH 改动或刷写 J4125（`192.168.100.1`）。
 
