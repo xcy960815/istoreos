@@ -106,6 +106,8 @@ def check_templates_and_i18n():
          'package/diy/luci-theme-argon/htdocs/luci-static/argon/css/login.css'),
         ('package/diy/luci-app-quickstart/luasrc/view/quickstart/main.htm',
          'package/diy/luci-app-quickstart/htdocs/luci-static/quickstart/index.js'),
+        ('package/diy/luci-app-quickstart/luasrc/view/quickstart/main.htm',
+         'package/diy/luci-app-quickstart/htdocs/luci-static/quickstart/sys-tools.js'),
     ]
     for tmpl_rel, asset_rel in checks:
         tmpl = (ROOT / tmpl_rel).read_text(encoding='utf-8')

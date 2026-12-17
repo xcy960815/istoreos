@@ -51,6 +51,10 @@
 </script>
 <div id="app">
 </div>
-<script type="module" crossorigin src="/luci-static/quickstart/index.js?v=0.12.10-r1-932fc2da"></script>
+<% if is_home then %>
+<section id="qs-sys-tools" class="qs-tools-card" data-base="<%=luci.dispatcher.build_url('admin')%>"></section>
+<script defer src="/luci-static/quickstart/sys-tools.js?v=ee071683"></script>
+<% end %>
+<script type="module" crossorigin src="/luci-static/quickstart/index.js?v=0.12.10-r1-98572fd7"></script>
 <link rel="stylesheet" href="/luci-static/quickstart/style.css<%# ?v=PKG_VERSION %>">
 <%+footer%>

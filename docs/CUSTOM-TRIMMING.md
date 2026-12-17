@@ -2041,3 +2041,15 @@ Argon 的 `.cbi-value-title` 使用 `float:left`、`padding-top:.25rem`，并继
 4. **`package/diy/` 死重清零与 `istoreos-ops`/CI 瘦身**：
    - `package/diy/quickstart/files/manuf`（55,134 行）改由 `Makefile` 的 `Download/manuf` 按 SHA256 `bc9bbae2...` 构建期下载；`luci-app-tailscale` 删除 3 组重复 `.keep` 副本及 `LICENSE`/`README.md`/`po/{zh_Hant,templates}`，`ensure-helper-fix.sh` 改为从 `/rom` 自愈；删除 `luci-lib-linkeaseauth/tests/` 与重复 `po/zh-cn/`；清理 `luci-app-ddns-go` ACL 重复项。
    - 精简 `istoreos-ops`（`1.2.0-r6`，更新 `check_durable` 适配无 `.keep` 自愈）、新增 `.github/scripts/lint.py` 统一静态门禁、精简 `.github/workflows/build-istoreos.yml` 至 ~260 行。
+
+
+## 七十八、首页去掉「iStoreOS官网」、新增原生「系统工具」卡并收起 3 项侧栏零碎菜单（2026-12-17，无 seed 变更）
+
+### 变更内容
+
+1. **移除首页「iStoreOS官网」外链**：从 `package/diy/luci-app-quickstart/htdocs/luci-static/quickstart/index.js` 移除 `https://www.istoreos.com/` 链接节点（保留「模块设置」按钮），并精简 `modern.css` 对应选择器。
+2. **首页右上角「重启」按钮与底部原生「系统工具」卡（仅首页 `home.htm` 显示）**：
+   - `quickstart.lua` 新增带 `test_post_security()` 校验的 `admin/quickstart_action/{health,backup,reboot}` POST 接口（重启前调用 `/etc/init.d/pppoe-graceful-down stop`）。
+   - 新增 `package/diy/luci-app-quickstart/htdocs/luci-static/quickstart/sys-tools.js` 与 `modern.css` `#qs-top-reboot` / `#qs-sys-tools` 样式（复用 `--ui-*` 令牌）：将二次确认重启路由按钮挂载至首页右上角「模块设置」旁，底部卡片提供一键健康巡检、一键备份配置及定时任务/启动项/在线升级/备份与升级/终端/健康巡检快捷入口。
+3. **隐藏侧栏 3 个零碎系统菜单**：在 `package/diy/luci-theme-argon/htdocs/luci-static/resources/menu-argon.js` 隐藏 `admin/system/{reboot,leds,argon-config}` 侧栏入口（路由与右上角快捷菜单及直接 URL 仍保留可用）。
+4. **门禁同步**：`.github/scripts/check-js.sh` 与 `.github/scripts/lint.py` 纳入 `sys-tools.js` 语法及 `?v=<sha8>` 校验。

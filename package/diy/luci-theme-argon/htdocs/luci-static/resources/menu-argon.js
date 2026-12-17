@@ -15,6 +15,11 @@ var NAV_ICONS = {
 };
 var FALLBACK_ICON = '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>';
 var ARROW_ICON = '<svg class="vb-arrow-svg" ' + ICON_ATTRS + '><path d="m9 6 6 6-6 6"/></svg>';
+var HIDDEN_MENUS = {
+	'admin/system/reboot': 1,
+	'admin/system/leds': 1,
+	'admin/system/argon-config': 1
+};
 
 function makeIcon(cls, name) {
 	var s = E('span', { 'class': cls });
@@ -89,8 +94,10 @@ return baseclass.extend({
 			return E([]);
 
 		for (var i = 0; i < children.length; i++) {
+			var childUrl = url + '/' + children[i].name;
+			if (HIDDEN_MENUS[childUrl]) continue;
 			var isActive = (L.env.dispatchpath[l] == children[i].name) && (L.env.dispatchpath[l - 1] == tree.name),
-				submenu = this.renderMainMenu(children[i], url + '/' + children[i].name, l),
+				submenu = this.renderMainMenu(children[i], childUrl, l),
 				hasChildren = submenu.children.length > 0,
 				top = (l == 1);
 

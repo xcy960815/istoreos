@@ -8,6 +8,9 @@ function index()
     local uci = require "luci.model.uci".cursor()
     entry({"admin", "quickstart"}, template("quickstart/home"), "首页", 1).leaf = true
     entry({"admin", "quickstart_traffic"}, call("traffic_data")).dependent = false
+    entry({"admin", "quickstart_action", "health"}, post("action_health")).dependent = false
+    entry({"admin", "quickstart_action", "backup"}, post("action_backup")).dependent = false
+    entry({"admin", "quickstart_action", "reboot"}, post("action_reboot")).dependent = false
     entry({"admin", "network_guide"}, call("networkguide_index"), "网络向导", 2)
     entry({"admin", "network_guide", "pages"}, call("quickstart_index", {index={"admin", "network_guide", "pages"}})).leaf = true
     entry({"admin", "network", "interfaceconfig"}, call("quickstart_index", {index={"admin", "network"}}), "网口配置", 11).leaf = true
@@ -133,6 +136,32 @@ function setup_result()
             failed = read_list("failed"),
         },
     })
+end
+
+function action_health()
+    if not luci.dispatcher.test_post_security() then return end
+    local r = os.execute("/usr/sbin/istoreos-health >/dev/null 2>&1")
+    local rc = r % 256 ~= 0 and 255 or nixio.bit.rshift(r, 8)
+    local report = fs.readfile("/tmp/istoreos-health.report") or ""
+    http.prepare_content("application/json")
+    http.write_json({ code = rc, report = report })
+end
+
+function action_backup()
+    if not luci.dispatcher.test_post_security() then return end
+    local r = os.execute("/usr/sbin/istoreos-bak backup --reason=home-quick >/tmp/istoreos-bak-home.out 2>&1")
+    local rc = r % 256 ~= 0 and 255 or nixio.bit.rshift(r, 8)
+    local out = fs.readfile("/tmp/istoreos-bak-home.out") or ""
+    fs.unlink("/tmp/istoreos-bak-home.out")
+    http.prepare_content("application/json")
+    http.write_json({ code = rc, output = out })
+end
+
+function action_reboot()
+    if not luci.dispatcher.test_post_security() then return end
+    os.execute("(sleep 1; [ -x /etc/init.d/pppoe-graceful-down ] && /etc/init.d/pppoe-graceful-down stop >/dev/null 2>&1 || true; exec /sbin/reboot) </dev/null >/dev/null 2>&1 &")
+    http.prepare_content("application/json")
+    http.write_json({ code = 0 })
 end
 
 function traffic_data()

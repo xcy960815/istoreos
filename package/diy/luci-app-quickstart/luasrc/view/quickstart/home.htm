@@ -8,4 +8,4 @@ local function vue_lang()
     return lang
 end
 -%>
-<% luci.template.render("quickstart/main", {prefix=luci.dispatcher.build_url("admin", "quickstart"),lang=vue_lang()}) %>
+<% luci.template.render("quickstart/main", {prefix=luci.dispatcher.build_url("admin", "quickstart"),lang=vue_lang(),is_home=true}) %>

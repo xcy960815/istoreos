@@ -24,7 +24,7 @@
 | 网络与驱动 | 基础网络栈、`kmod-igc`（命根）、`e1000/e1000e/igb/r8169/r8125` + 主流 USB 网卡、`firewall4`、`dnsmasq-full`（禁用非 full `dnsmasq`）、IPv6、`irqbalance`、`kmod-nf-flow` | 4 口 2.5G 中断均衡 |
 | 远程与公网 | **Tailscale 1.104.1**（官方 amd64 预编译 + asvow LuCI + durable helper）、**DDNS-Go 6.18.2**（官方 amd64 预编译 + sirpdboy LuCI） | Tailscale 菜单位于「服务」，`firewall.tszone` 绑 `device=tailscale0`，不建 netifd `network.tailscale` |
 | 文件与工具 | **OpenList v4.2.10**（官方 musl-amd64 静态预编译，含 WebDAV）、**GoWebDav 0.0.3**（出厂关闭，适配 fw4，菜单位于「服务」）、**FastNet 0.8.9**（取消自动 WAN 3200）、**经典易有云 1.7.6**（取消自动 WAN 8897）、`vlmcsd`、`ttyd`、`wol`、`zram`、`lm-sensors` 本体、`ruby`/`ruby-yaml`（供 OpenClash 依赖）、`libsqlite3` | 三个新增内置应用与 Tailscale/OpenList 均为 `package/diy/` 树内一等包（详见 §3）；文件系统保留 `squashfs`/`ext4`/`vfat`/`exfat`/`efivarfs` |
-| 界面与商店 | **QuickStart 首页**（磁盘信息 + 存储服务仅 WebDAV + 家长控制常显 + 常驻流量采集 `quickstart-trafficd`）、**Argon 主题**（Vben v5 风格工作台、独立分栏登录页，无 Bootstrap）、`luci-app-store` + `dkml` | 保留 `smartd` + `smartmontools` + `mdadm` 供首页磁盘信息查询；侧栏隐藏 RAID/SMART 与「系统 → 挂载点」 |
+| 界面与商店 | **QuickStart 首页**（去掉「iStoreOS官网」外链；右上角「模块设置」旁新增「重启」按钮；底部新增原生「系统工具」卡：一键健康巡检/备份与定时任务/启动项/OTA/备份升级/终端入口；存储服务仅 WebDAV + 家长控制常显 + `quickstart-trafficd`）、**Argon 主题**（Vben v5 风格工作台、独立分栏登录页，无 Bootstrap；侧栏隐藏重启/LED/主题设置，URL 仍可直达）、`luci-app-store` + `dkml` | 保留 `smartd` + `smartmontools` + `mdadm` 供首页磁盘信息查询；侧栏隐藏 RAID/SMART 与「系统 → 挂载点」 |
 | 自研运维 | **`luci-app-ota`**（仅拉本仓库 GitHub Releases，禁止指 koolcenter）、**`istoreos-ops`**（OTA 前配置备份 `istoreos-bak` + 健康巡检 `istoreos-health` + Telegram 通知）+ `luci-app-istoreos-health` | OTA 强制 SHA256 校验、不自动刷写；备份盘满软失败不拦刷；无邮件通知 |
 
 ### 2.2 禁止加回（未经用户明确要求严禁恢复）
