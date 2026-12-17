@@ -22,8 +22,8 @@ QuickStart 首页（存储服务只留 WebDAV、家长控制常显、磁盘信�
 
 | 不能再做 | 替代 / 备注 |
 |---|---|
-| 在路由器上跑 Docker / 容器管理 | 已迁 9400F |
-| Samba / unishare 文件共享、LinkEaseFull NAS | 文件服务归 9400F；OpenList WebDAV 保留；经典易有云文件管理器 r63 起已内置（§六十二） |
+| 在路由器上跑 Docker / 容器管理 | 已迁 SER8 |
+| Samba / unishare 文件共享、LinkEaseFull NAS | 文件服务归 SER8；OpenList WebDAV 保留；经典易有云文件管理器 r63 起已内置（§六十二） |
 | UPnP 自动端口映射 | 公网入口用防火墙手动转发 |
 | ddnsto / Linkease 穿透 | 远程走 Tailscale；公网走 DDNS-Go |
 | OpenWrt 自带 `luci-app-ddns` | 用 DDNS-Go，不要把这套加回来 |

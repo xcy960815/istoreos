@@ -19,7 +19,7 @@ r63 起的默认内置要点（§六十一/§六十二）：三者由 seed 独�
 **长期规矩**（原 2026-11-07 快照里仍有效的部分）：
 - **J4125 是生产机**，不要拿它做刷机试验；升级走 OTA 且由用户决定。
 - J4125 配置备份在维护机 `~/Documents/j4125-backup-20261018/`，**还原用 `j4125-keep-20261019.tar.gz`**（1018 之后 OpenClash/DHCP 又写过盘）。含端口转发、OpenClash 两份 YAML+custom、DDNS-Go yaml、OpenList 库、Tailscale state、PPPoE、DHCP 静态租约。**不要整包还原**（会把 Docker/Samba/UPnP 加回）。`/mnt/sata1-4` 没拷，gowebdav 根目录和系统日志仍指着这块盘，刷完路径会空。明细 §三十六。
-- **不要**：把 Docker 加回网关（含为 nginx-proxy-manager）；用 Open-Box 换掉生产 OpenClash；把 ISO 当安装盘；整盘 `dd` 到 Ventoy。二级域名反代若做，放 **9400F**，J4125 只 DNAT 80/443。
+- **不要**：把 Docker 加回网关（含为 nginx-proxy-manager）；用 Open-Box 换掉生产 OpenClash；把 ISO 当安装盘；整盘 `dd` 到 Ventoy。二级域名反代若做，放 **SER8**，J4125 只 DNAT 80/443。
 - **不要用普通 `gzip --test` 拦截 combined.img.gz 尾部的 OpenWrt 元数据**（§四十九）；dispatch 触发的长构建结束前不要推改 `.github/workflows/` 的提交（§五十二）。
 - 首页磁盘卡片要 `smartd` 包（含 `/etc/smartd.conf`）+ `smartctl` + `mdadm`；侧栏 RAID/SMART 仍从 controller 删除。**尚未证明必须跑 smartd 后台进程**，不要为了「无盘」再拆这个包（§三十一～§三十五）。
 - Releases 缺号：r23～r27、r34、r35 从未出包，r44 构建失败，r45 只有 tag，r51 发布失败（构建成功，§五十二），r58、r59 不在 Releases。
@@ -44,8 +44,8 @@ r63 起的默认内置要点（§六十一/§六十二）：三者由 seed 独�
 
 | 类别 | 被删的包 | 原因 |
 |---|---|---|
-| Docker 全家桶 | containerd、docker、dockerd、docker-compose、runc、tini、libdevmapper、libseccomp、docker-deps、luci-app-dockerman、luci-app-dpanel、app-meta-dpanel、luci-lib-docker 及 i18n | Docker 服务已全部迁往 9400F Ubuntu 服务器（192.168.100.10），路由器不再跑容器 |
-| Samba/文件共享 | samba4-server、samba4-libs、luci-app-samba4、kmod-fs-ksmbd、unishare、luci-app-unishare 及 i18n | 路由器不再做 NAS/文件共享；文件服务归 9400F |
+| Docker 全家桶 | containerd、docker、dockerd、docker-compose、runc、tini、libdevmapper、libseccomp、docker-deps、luci-app-dockerman、luci-app-dpanel、app-meta-dpanel、luci-lib-docker 及 i18n | Docker 服务已全部迁往 SER8 Ubuntu 服务器（192.168.100.243），路由器不再跑容器 |
+| Samba/文件共享 | samba4-server、samba4-libs、luci-app-samba4、kmod-fs-ksmbd、unishare、luci-app-unishare 及 i18n | 路由器不再做 NAS/文件共享；文件服务归 SER8 |
 | DDNS（OpenWrt 自带 + ddnsto，**仍禁止加回**） | ddns-scripts 全系列（含 cloudflare/dnspod/services/aliyun）、luci-app-ddns、ddnsto、luci-app-ddnsto 及 i18n | 用户不用自带那套，也不用 Linkease 穿透。**DDNS-Go 已于 2026-10-09 加回固件，见 §十五**；当初把三套一起删是误把「不用自带 DDNS」写成了「不用公网」 |
 | UPnP | miniupnpd-nftables、luci-app-upnp、libminiupnpc 及 i18n | 无使用需求，减少暴露面 |
 | Linkease 系 | linkease、luci-app-linkease、ddnsto 同属 Linkease 生态 | 未使用 |
@@ -66,7 +66,7 @@ r63 起的默认内置要点（§六十一/§六十二）：三者由 seed 独�
 
 ## 四、硬件与拓扑上下文
 
-家庭网段 `192.168.100.0/24`，网关是 J4125（`192.168.100.1`）；Docker、文件服务、反代都在 9400F。本固件目标机 J4125 的定位：纯网关 + Tailscale 入口 + 公网 DDNS-Go + VLAN 分段 + OpenList（含 WebDAV）。
+家庭网段 `192.168.100.0/24`，网关是 J4125（`192.168.100.1`）；Docker、文件服务、反代都在 SER8。本固件目标机 J4125 的定位：纯网关 + Tailscale 入口 + 公网 DDNS-Go + VLAN 分段 + OpenList（含 WebDAV）。
 
 ## 五、改回/新增某功能的正确姿势
 
@@ -76,7 +76,7 @@ r63 起的默认内置要点（§六十一/§六十二）：三者由 seed 独�
 ## 六、二次裁剪（2026-10-05，按"纯网关"定位再减法）
 
 首轮 seed = 官方镜像清单做减法，官方清单里大量包是为**通用硬件**准备的。按目标机最终定位
-（无无线的纯网关 + Tailscale 入口 + 公网 DDNS-Go + VLAN，文件服务归 9400F）做第二轮减法。
+（无无线的纯网关 + Tailscale 入口 + 公网 DDNS-Go + VLAN，文件服务归 SER8）做第二轮减法。
 仍在 seed 内完成，未动源码；§三保留清单**原封未动**。seed 包配置行数 1078 → 697。
 
 ### 功能视角：二次裁剪后这台路由器"不能再做什么"
@@ -90,7 +90,7 @@ r63 起的默认内置要点（§六十一/§六十二）：三者由 seed 独�
 | 当 NFS/Samba 服务器；用 cifsmount/davfs2 挂载别人的网络盘 | NFS 服务端全家、cifsmount、davfs2（Samba 首轮已删） | OpenList 及其自带 WebDAV 保留；独立 GoWebDav 已按 §六十一纳入新 seed（出厂关闭），webdav2 仍不在构建期 |
 | RAID / 多盘合并 / 硬盘休眠 / iSCSI / USB over IP | mdadm+kmod-md、kmod-dm、mergerfs、hd-idle、iscsi/aoe、usbip | 单盘直用完全不受影响 |
 | L2TP/PPTP/SSTP VPN 拨号、GRE/IPIP 隧道、IPsec、链路聚合、中继 | 各协议 kmod+用户态、bonding、relayd | 不用这些拨号协议；远程走 Tailscale 或公网端口转发。~~WireGuard 完整保留~~ **（2026-10-17 已删 WireGuard+unetd 全家，远程只走 Tailscale，见 §二十九）** |
-| 跑 KVM 虚拟机 | kvm/vfio/vhost（容器首轮已删） | 虚拟化归 9400F |
+| 跑 KVM 虚拟机 | kvm/vfio/vhost（容器首轮已删） | 虚拟化归 SER8 |
 | 识别老式/服务器级网卡（万兆、FC、古董 PCI） | 对应驱动+固件 | 常用保险已留：**igc + e1000/e1000e/igb/r8169/r8125** + 主流 USB 网卡（asix/ax88179/aqc111/rtl8152） |
 | ISDN/ATM 电话线拨号 | misdn/hfc/atm/solos | 古董功能，无影响 |
 | UPnP NAT 映射（首轮已删）的残留客户端库 | libnatpmp1 | 无影响 |
@@ -111,7 +111,7 @@ r63 起的默认内置要点（§六十一/§六十二）：三者由 seed 独�
 | A 无线全家 | mac80211/cfg80211、ath/mt76/rtl/rtw/iwlwifi 全系 kmod+固件（含 iwlwifi-firmware×8、rtl-固件×15）、hostapd、wpa-supplicant/wpa-cli、wifi-scripts、wireless-regdb、iw/iwinfo/libiwinfo | J4125 盒子无无线网卡，四口全有线 |
 | A 蜂窝 modem 全家 | modemmanager、libmbim/libqmi/libqrtr-glib/uqmi/umbim/qmi-utils、comgt×3、usb-modeswitch、adb/adb-enablemodem、chat、kmod-mhi/qrtr/wwan/mtk-t7xx、全部 kmod-usb-serial、usb-acm/usb-atm、kmod-atm/solos-pci、usb-net 中的 mbim/qmi/hso/sierra/kalmia/kaweth | 无蜂窝硬件；**USB 网卡与手机共享网络保留**（rndis/ipheth/cdc-ncm/asix/ax88179/aqc111/rtl8152 等） |
 | A GPU/显示 | amdgpu/radeon/i915 固件、kmod-drm 全系、kmod-fb 全系、kmod-acpi-video/backlight、nvtop、libdrm | 无头路由；GRUB/QEMU 文本控制台不受影响（kmod-ata-piix 专门留作 QEMU 默认 IDE 启动） |
-| B 文件/存储服务 | nfs-kernel-server 全家+rpcbind+kmod-fs-nfs×5、cifsmount/luci-app-cifs-mount/kmod-fs-cifs+kmod-fs-smbfs-common/wsdd2、davfs2+libneon、mergerfs+luci-app-mergerfs、hd-idle+luci-app-hd-idle、mdadm+kmod-md×7+kmod-dm(-raid)+kmod-dax、iscsi/aoe/mpt3sas/mvsas/libsas/scsi-tape/scsi-raid/libfc/libfcoe、usbip×3 | 文件服务已归 9400F，单盘无 RAID（对应 §四 拓扑） |
+| B 文件/存储服务 | nfs-kernel-server 全家+rpcbind+kmod-fs-nfs×5、cifsmount/luci-app-cifs-mount/kmod-fs-cifs+kmod-fs-smbfs-common/wsdd2、davfs2+libneon、mergerfs+luci-app-mergerfs、hd-idle+luci-app-hd-idle、mdadm+kmod-md×7+kmod-dm(-raid)+kmod-dax、iscsi/aoe/mpt3sas/mvsas/libsas/scsi-tape/scsi-raid/libfc/libfcoe、usbip×3 | 文件服务已归 SER8，单盘无 RAID（对应 §四 拓扑） |
 | C 隧道/协议/虚拟化 | l2tp×3/ppptp(mppe)/sstp/gre/ipip/ipsec/macsec/tls 的 kmod+用户态、gre/ipip 协议处理器、bonding+proto-bonding、relayd+luci-proto-relay、trelay、kmod-kvm×3/vfio×2/vhost×2/irqbypass、kmod-9p×3、kmod-misdn/hfc×2 | 不用 L2TP/PPTP 拨号（远程走 Tailscale 或公网端口转发），不做虚拟化宿主，无 ISDN |
 | C Docker/UPnP 孤儿 | kmod-veth/macvlan/ipvlan/vxlan/br-netfilter/nf-ipvs、libnatpmp1 | 原为已删 Docker/UPnP 的依赖（首轮漏网） |
 | C 老式网卡 | 3c59x/8139/tulip/via/sis/skge/sky2/tg3/bnx2*/mlx4/5/ixgbe/i40e/iavf/qed×4/sfc/ena/amd-xgbe/atl×5/alx/b44/e100/forcedeth/natsemi/ne2k/pcnet32/niu/pcs-xpcs/stmmac/dwmac/ethoc/et131x/dm9000/r6040/vmxnet3、kmod-r8168/r8126/r8127、ssb 及 bnx2/bnx2x/e100/qed/rtl/mwifiex 各固件 | **保险只留 igc（命根）+ e1000/e1000e/igb/r8169/r8125** |
@@ -199,7 +199,7 @@ r63 起的默认内置要点（§六十一/§六十二）：三者由 seed 独�
 
 - **只缓存 `dl`**：save 挂 `always()`，被 timeout 杀掉也照存，省掉冷下载约 28 分钟
 - **不缓存 `staging_dir`**：`.built` stamp 在 `build_dir/`，只存 staging_dir 续不了编，白占 10GB 配额
-- `build_dir` 能不能缓存看 Report disk usage 量出的体积；更彻底的路是 9400F 自建 runner，**未定**
+- `build_dir` 能不能缓存看 Report disk usage 量出的体积；更彻底的路是 SER8 自建 runner（已落地）
 - 全量冷编约 4h15m–4h45m（r7 实测）；加 DDNS-Go 后 r8 编译段 4h21m。350 分钟 timeout 够用
 
 
@@ -347,7 +347,7 @@ OpenWrt/iStoreOS 的 ISO 是 **LiveCD**：从光盘/Ventoy 启动进内存里的
 
 | 变更后设备不能再做什么 | 涉及 | 影响 / 替代方案 |
 |---|---|---|
-| 在路由器上用 Aria2 下载 HTTP/HTTPS/FTP/SFTP 直链、磁力或 BT 任务 | aria2、aria2-openssl、ariang、Aria2 LuCI 页面 | 需要下载时改在 9400F 或其他服务器运行下载器；OpenList WebDAV 仍可访问已有文件 |
+| 在路由器上用 Aria2 下载 HTTP/HTTPS/FTP/SFTP 直链、磁力或 BT 任务 | aria2、aria2-openssl、ariang、Aria2 LuCI 页面 | 需要下载时改在 SER8 或其他服务器运行下载器；OpenList WebDAV 仍可访问已有文件 |
 | 在路由器上运行 Transmission 常驻 BT、做种、队列和分享率管理 | transmission-daemon、transmission-web-control、Transmission LuCI 页面 | 不再由网关承担 BT 长连接、磁盘 I/O 和上传；需要 PT/做种时放到服务器 |
 | 在路由器首页和 LuCI 菜单看到上述下载应用入口 | 对应 LuCI 页面、中文语言包及固件内入口 | iStore 商店本体保留；不删 iStore 本身 |
 | 通过 Samba 或易有云提供文件共享/同步 | 首轮已删的 Samba/LinkEase 系 | OpenList WebDAV 是保留的文件访问方式 |
@@ -367,7 +367,7 @@ app-meta-aria2、app-meta-transmission、aria2-entry-deps、transmission-daemon-
 
 本仓库已脱离官方发布节奏，固件只从自己的 CI 出。`luci-app-ota` 检查和下载的是 `fw.koolcenter.com` 上的**官方完整版**，在裁剪版上点「升级」会把整台机器刷回官方镜像，裁剪全部作废——留着它不仅没用，还是一个误操作入口。
 
-用户同时问过 WireGuard、网络唤醒、备份与升级：这三项与上游同步无关，当时**全部保留**。网络唤醒用来叫醒 9400F；备份与升级是 `luci-mod-system` 自带页面，刷机前导出 `/etc/config`、本地上传自编镜像都靠它。**（WireGuard 已于 2026-10-17 删除——用户改口远程只走 Tailscale，见 §二十九；下表「保留」行的 kmod-wireguard/wireguard-tools/luci-proto-wireguard 同此。）**
+用户同时问过 WireGuard、网络唤醒、备份与升级：这三项与上游同步无关，当时**全部保留**。网络唤醒用来叫醒内网主机；备份与升级是 `luci-mod-system` 自带页面，刷机前导出 `/etc/config`、本地上传自编镜像都靠它。**（WireGuard 已于 2026-10-17 删除——用户改口远程只走 Tailscale，见 §二十九；下表「保留」行的 kmod-wireguard/wireguard-tools/luci-proto-wireguard 同此。）**
 
 ### 功能视角
 
@@ -505,7 +505,7 @@ r17 及更早镜像登录后是 LuCI Argon 概览，不是官方那种彩色首�
 | **能**：首页快捷入口看到「家长控制」 | 去掉「未装 oaf 不渲染」判断 | 点进去商店装 `luci-app-oaf`；不把 oaf 烘焙进固件 |
 | **仍不能**：侧栏看到「网络存储 / 磁盘阵列 / S.M.A.R.T.」 | 删 controller 菜单 | 无数据盘不要这些页。`smartd` 后台要留给出首页磁盘信息（§三十五） |
 | **仍不能**：侧栏看到「系统 → 挂载点」 | pin-quickstart 写 menu.d 关掉 | 无数据盘（§三十一）；`block-mount` 仍在 |
-| **仍不能**：在首页看到或配置 Samba / 易有云 / Aria2 / Transmission / ddnsto | 这些卡片从渲染删除 + auto_setup 拒绝名单 | 文件服务用 9400F；公网域名用 DDNS-Go；OpenList WebDAV 用 OpenList 自己的页面 |
+| **仍不能**：在首页看到或配置 Samba / 易有云 / Aria2 / Transmission / ddnsto | 这些卡片从渲染删除 + auto_setup 拒绝名单 | 文件服务用 SER8；公网域名用 DDNS-Go；OpenList WebDAV 用 OpenList 自己的页面 |
 | **仍不能**：开箱即有 OpenClash 等其它商店应用 | 未改 app-hub、未改 §十 | 刷机后商店装回，与本次无关 |
 
 ### 包名明细
@@ -704,7 +704,7 @@ r17 及更早的镜像只挂在 Actions 的 artifact 上：**14 天过期**，�
 
 ## 三十、删除 SMART 三件套：网关无数据盘（2026-10-17，用户确认不插盘）
 
-用户确认 J4125 网关**除系统盘外不插任何数据硬盘**（文件服务全在 9400F，WebDAV 存的 Clash 等配置体积小、靠备份而非盘健康监控保护）。`smartd` 是监控物理硬盘 SMART 健康/温度的后台守护，无盘场景下它天天轮询一块不存在或不在乎的盘，是纯冗余。删除三件套。
+用户确认 J4125 网关**除系统盘外不插任何数据硬盘**（文件服务全在 SER8，WebDAV 存的 Clash 等配置体积小、靠备份而非盘健康监控保护）。`smartd` 是监控物理硬盘 SMART 健康/温度的后台守护，无盘场景下它天天轮询一块不存在或不在乎的盘，是纯冗余。删除三件套。
 
 **辨析**：smartd 管「盘会不会坏」（硬件寿命预警），**不**保护「数据不丢」（那靠备份）；也**不是**温控——温控是 `lm-sensors`+`kmod-hwmon-it87/pwmfan`（读 CPU/主板/风扇），本批**全保留**。
 
@@ -732,7 +732,7 @@ r17 及更早的镜像只挂在 Actions 的 artifact 上：**14 天过期**，�
 
 ## 三十一、删除挂载点和文件传输（2026-10-17，用户明确要求）
 
-用户确认网关不插数据盘、文件服务在 9400F，侧栏「系统 → 挂载点」和「系统 → 文件传输」都用不上。
+用户确认网关不插数据盘、文件服务在 SER8，侧栏「系统 → 挂载点」和「系统 → 文件传输」都用不上。
 
 **挂载点**是 `luci-mod-system` 的 `admin/system/mounts` 页面，和「备份与更新」同一个包。seed 删不掉这一页（删包会把备份/本地刷机入口一起拿掉）。按第三条构建例外，在 `pin-quickstart.sh` clone 出来的 `luci-app-quickstart` 里写一条 menu.d 覆盖，`enabled: false`。`block-mount` / `lsblk` / `parted` 仍留（QuickStart 磁盘信息还要用）。首页磁盘卡片若仍链到 `/cgi-bin/luci/admin/system/mounts`，点进去会没有菜单入口，等磁盘信息那条单独定。
 
@@ -893,8 +893,8 @@ r32 已含 smartctl、mdadm、§三十四 的 loading 补丁，真机首页仍�
 ### 讨论结论（未改 seed）
 
 - **OpenClash 继续用。** 用户问的 Open-Box 是本地仓 `~/Documents/my-repositories/Open-Box`（[liandu2024/Open-Box](https://github.com/liandu2024/Open-Box)）：闭源面板 + 魔改 sing-box，不是 iStore 的 HomeBox 测速。产品更新，但生产网关已有两年 Clash YAML 和备份；裁剪版还缺它要的 `kmod-veth`/`kmod-nft-queue`。不要和刷机一起换栈，不要和 OpenClash 同时开。
-- **不要为 nginx-proxy-manager 把 Docker 加回 J4125。** 二级域名反代值得做，放 **9400F**；网关只 DNAT 80/443。LuCI 不要占公网 80（现成是 1996）。家人服务可走 Tailscale，不必全暴露。
-- 去掉 Docker 后首页 CPU 0%、内存 7%、50°C 是网关空闲正常值，不是浪费。计算放 9400F，J4125 留转发余量。irqbalance/eqos/oaf 可以；数据库/Jellyfin/embedding 不行。
+- **不要为 nginx-proxy-manager 把 Docker 加回 J4125。** 二级域名反代值得做，放 **SER8**；网关只 DNAT 80/443。LuCI 不要占公网 80（现成是 1996）。家人服务可走 Tailscale，不必全暴露。
+- 去掉 Docker 后首页 CPU 0%、内存 7%、50°C 是网关空闲正常值，不是浪费。计算放 SER8，J4125 留转发余量。irqbalance/eqos/oaf 可以；数据库/Jellyfin/embedding 不行。
 
 后续 AI：**不要**把 Docker/Samba/UPnP 加回 seed；**不要**把 Open-Box 写进固件；**不要**整包还原 1018/1019 tar；**不要**把 ISO 写成安装盘；J4125 是否已刷以现场 `ubus call system board` 为准，不要根据本对话臆测。
 
@@ -2008,7 +2008,7 @@ Argon 的 `.cbi-value-title` 使用 `float:left`、`padding-top:.25rem`，并继
 | 变更后设备不能再做什么 | 涉及功能 / 包组 | 保留项与替代方案 |
 |---|---|---|
 | **不能**：在路由器上跑一次性芯片探测脚本 `sensors-detect` 或执行 Perl 脚本 | `lm-sensors-detect`、`perl`、26×`perlbase-*` | **`lm-sensors` 本体（`sensors` + `libsensors` + `kmod-hwmon-{core,it87,pwmfan,vid}`）完全保留**，J4125 温控风扇不受任何影响 |
-| **不能**：在路由器本地执行 `git clone` | `git`、`git-http` | 纯网关无需本地拉代码；维护机/9400F 上执行 |
+| **不能**：在路由器本地执行 `git clone` | `git`、`git-http` | 纯网关无需本地拉代码；维护机/SER8 上执行 |
 | **不能**：在路由器终端直接敲 `sqlite3` 命令行 | `sqlite3-cli`（级联移除 `libedit`） | **显式保留 `libsqlite3` 共享库**（已写入 seed 防止随 CLI 一同脱落） |
 | **不能**：挂载冷门或未用磁盘格式（HFS/HFS+/JFS/ReiserFS/Minix/CramFS/ISO9660 模块/UDF/MSDOS/Btrfs/F2FS 内核/XFS/NTFS3） | 9 个冷门 `kmod-fs-*`、`btrfs-progs`+`kmod-fs-btrfs`、`kmod-fs-f2fs`、`kmod-fs-xfs`、`ntfs3-mount`+`ntfsprogs`+`kmod-fs-ntfs3` | **保留 `squashfs`/`ext4`/`vfat`/`exfat`/`efivarfs`**（应急 U 盘走 `exfat`/`vfat`）；`target/linux/x86/64/config-6.6` 已内建 `CONFIG_ISO9660_FS=y`/`CONFIG_CDROM=y`/`CONFIG_BLK_DEV_SR=y`，**不影响 Ventoy LiveCD ISO 启动**；`mkf2fs` 仍由 `target/linux/x86/Makefile` 自动拉起（不手写进 seed） |
 

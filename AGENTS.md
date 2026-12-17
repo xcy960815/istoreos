@@ -29,7 +29,7 @@
 ## 规则索引
 
 ### `.agents/`（长期执行规则）
-- `.agents/core/project-overview.md`：硬件拓扑（J4125/9400F/SER8/M1 Max）、仓库地图、构建发布链路与独立维护五大演进方向（A～E）。
+- `.agents/core/project-overview.md`：硬件拓扑（J4125/SER8/M1 Max）、仓库地图、构建发布链路与独立维护五大演进方向（A～E）。
 - `.agents/core/decision-gates.md`：可直接执行 vs 必须先确认的边界、规则沉淀模板、精简优先与极简代码洁癖铁律。
 - `.agents/core/commands.md`：本地静态校验、GitHub Actions 触发查看、SER8 自建 Runner 维护与备份还原红线。
 - `.agents/core/verification.md`：按改动类型分级的最小充分验证矩阵与交付要求。
@@ -50,7 +50,7 @@
 
 ## 项目事实
 
-- **设备分工**：J4125（`192.168.100.1`）仅做纯网关 + Tailscale Exit Node + DDNS-Go + 轻量工具（OpenList/GoWebDav/FastNet/经典易有云）；Docker/重型 NAS/反代在 9400F（`192.168.100.10`）；固件编译在 SER8（`192.168.100.243`）16 核自建 Runner。
+- **设备分工**：J4125（`192.168.100.1`）仅做纯网关 + Tailscale Exit Node + DDNS-Go + 轻量工具（OpenList/GoWebDav/FastNet/经典易有云）；Docker/重型 NAS/反代与固件编译自建 Runner 均在 SER8（`192.168.100.243`，16 核 Ubuntu 24.04）。
 - **分支与配置现状**：唯一主分支 `main`；`config-custom.seed` 为分类意图清单（`=y` 共 167 项，`make defconfig` 展开 549 包）；镜像仅输出 `x86_64` `squashfs`（EFI+BIOS）与 LiveCD ISO。
 - **源码与工具链边界**：允许直接修改树内源码；但树内 `golang` 固定 `1.23.12`（`GOTOOLCHAIN=local`），需高版本 Go 的程序沿用官方 amd64 预编译包。
 - **静态检查体系**：已配置 Shell（`bash -n`/`sh -n`）、Python（`compile` + AST）、Workflow YAML、`package/diy` 模板与 `zh-cn` po、LuCI JS（`node --check`）门禁，本地随时可跑。

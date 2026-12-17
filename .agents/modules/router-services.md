@@ -3,7 +3,7 @@
 ## 1. 家庭生产拓扑分工
 
 - **J4125（`192.168.100.1`）**：纯网关 + Tailscale Exit Node + 公网 DDNS-Go + VLAN 分段 + 轻量工具（OpenList / GoWebDav / FastNet / 经典易有云）。
-- **9400F（`192.168.100.10`）**：Docker、重型文件存储/NAS、二级域名反代（J4125 仅做 80/443 DNAT）。
+- **SER8（`192.168.100.243`）**：Docker、重型文件存储/NAS、二级域名反代与固件编译自建 Runner（J4125 仅做 80/443 DNAT）。
 - 未经用户明确同意，**禁止远程动 J4125 配置或刷机**；禁止把 Docker 加回网关或用 Open-Box 替换生产 OpenClash。
 
 ## 2. 关键内置依赖与安全红线

@@ -5,8 +5,7 @@
 ## 硬件与网络拓扑
 
 - **生产主路由（J4125）**：四口 2.5G（i226-V，`kmod-igc`），LAN IP `192.168.100.1`，网段 `192.168.100.0/24`。职责为无无线纯网关 + Tailscale Exit Node + 公网 DDNS-Go + VLAN 分段 + 轻量文件/工具服务（OpenList / GoWebDav / FastNet / 经典易有云）。
-- **应用与存储服务器（9400F）**：Ubuntu 服务器，IP `192.168.100.10`。承接 Docker、重型文件存储/NAS、二级域名反代；J4125 仅对外做 80/443 DNAT。
-- **自建构建机（SER8）**：零刻 AZW SER8（8745HS 16 核 / Ubuntu 24.04），IP `192.168.100.243`。常驻 GitHub self-hosted runner（`ser8`），本地持久化 `/data/istoreos-runner/{dl,ccache}`（`ccache` 限额 10G）。
+- **应用服务器与自建构建机（SER8）**：零刻 AZW SER8（8745HS 16 核 / Ubuntu 24.04），IP `192.168.100.243`。承接 Docker、重型文件存储/NAS、二级域名反代（J4125 仅对外做 80/443 DNAT），同时常驻 GitHub self-hosted runner（`ser8`），本地持久化 `/data/istoreos-runner/{dl,ccache}`（`ccache` 限额 10G）。
 - **日常维护机**：Apple Silicon M1 Max，仅做代码编辑、静态检查与远程编排，**不本地编译 x86 固件树**。
 
 ## 仓库目录地图

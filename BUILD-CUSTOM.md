@@ -8,8 +8,8 @@
 
 | 处理 | 内容 | 理由 |
 |---|---|---|
-| ❌ 删除（首轮 2026-10-05） | Docker 全家桶 / Samba 文件共享 / OpenWrt 自带 DDNS（luci-app-ddns） / UPnP / Linkease 系（含 ddnsto） | Docker 已迁往 9400F；公网域名用 DDNS-Go，不用自带那套也不用 ddnsto。包名明细见 `docs/CUSTOM-TRIMMING.md` §二、§十五 |
-| ❌ 二次裁剪(2026-10-05) | 无线全家/蜂窝modem全家/GPU固件与DRM/NFS·SMB存储/l2tp-pptp-sstp-gre-ipip-ipsec隧道/KVM宿主/Docker孤儿kmod/老式网卡驱动 | J4125 无对应硬件；文件服务归 9400F。明细见 `docs/CUSTOM-TRIMMING.md` §六 |
+| ❌ 删除（首轮 2026-10-05） | Docker 全家桶 / Samba 文件共享 / OpenWrt 自带 DDNS（luci-app-ddns） / UPnP / Linkease 系（含 ddnsto） | Docker 已迁往 SER8；公网域名用 DDNS-Go，不用自带那套也不用 ddnsto。包名明细见 `docs/CUSTOM-TRIMMING.md` §二、§十五 |
+| ❌ 二次裁剪(2026-10-05) | 无线全家/蜂窝modem全家/GPU固件与DRM/NFS·SMB存储/l2tp-pptp-sstp-gre-ipip-ipsec隧道/KVM宿主/Docker孤儿kmod/老式网卡驱动 | J4125 无对应硬件；文件服务归 SER8。明细见 `docs/CUSTOM-TRIMMING.md` §六 |
 | ✅ 保留（固件里确实有） | 基础网络栈 / kmod-igc / firewall4 / dnsmasq-full / IPv6 / **tailscale 1.104.1 + luci-app-tailscale** / **ddns-go + luci-app-ddns-go** / **openlist 4.2.10**（官方 amd64 预编译，含 WebDAV，§六十七） / vlmcsd / ttyd / wol / zram / lm-sensors / argon 主题 / iStore 商店本体（luci-app-store、dkml） / **smartd + smartmontools + mdadm**（给首页磁盘信息查询，不是侧栏 SMART/RAID） / **luci-app-ota**（仅本仓库 Releases，§三十七） / **istoreos-ops + luci-app-istoreos-health**（OTA 前备份 + 健康巡检/Telegram 通知，§三十八/§三十九） | 路由器命根子 + 确实保留的服务。filetransfer 已删、挂载点菜单已藏（§三十一），`luci-mod-system` 和 sftp 仍留 |
 | 📦 刷机后从 iStore 商店装回（**不在构建期**） | openclash、eqos、oaf、cpufreq、luci-app-fan、diskman、floatip | 这些名字在默认 feed 里没有 kconfig 符号，写进 seed 也进不了镜像。证据与逐条清单见 `docs/CUSTOM-TRIMMING.md` §九/§十。**DDNS-Go、Tailscale LuCI 不在此列**（r17 起已烘焙）。**QuickStart 首页见 §二十三/§三十五；r38～r65 流量图走 SSE（§四十），§六十六 起改为常驻采集 + 每秒短请求；r17 还是 Argon 概览** |
 | ➕ 默认内置（2026-11-13，r63 起） | FastNet + LuCI/中文 + 轻量入口；GoWebDav + LuCI/中文；经典易有云文件管理器 + LuCI/中文及必需依赖 | 三个独立默认应用（§六十一/§六十二）。FastNet 不自动开放 WAN；GoWebDav 首次配置后启用，入口归到服务，首页可直接进入设置；易有云不自动开放 WAN 8897。OpenList 自带 WebDAV 原本就有 |
