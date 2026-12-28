@@ -54,52 +54,6 @@
 			setBusy(false);
 		}).catch(function (err) { out.textContent = String(err); setBusy(false); });
 	});
-	var rebootLabel = el('span', '', '重启');
-	btns.reboot = el('button', 'qs-top-reboot');
-	btns.reboot.id = 'qs-top-reboot';
-	btns.reboot.type = 'button';
-	btns.reboot.title = '重启路由器';
-	btns.reboot.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>';
-	btns.reboot.appendChild(rebootLabel);
-	btns.reboot.addEventListener('click', function () {
-		if (!window.confirm('确认立即重启路由器？重启前会先优雅断开 PPPoE 连接。')) return;
-		setBusy(true);
-		out.textContent = '';
-		post('/quickstart_action/reboot').then(function (data) {
-			if (data.code !== 0) {
-				setBadge('重启失败', false);
-				setBusy(false);
-				return;
-			}
-			rebootLabel.textContent = '正在重启…';
-			setBadge('正在重启，等待设备恢复…', null);
-			setTimeout(function () {
-				setInterval(function () {
-					var img = new Image();
-					img.onload = function () { location.reload(); };
-					img.src = '/luci-static/resources/icons/loading.svg?' + Date.now();
-				}, 5000);
-			}, 15000);
-		}).catch(function (err) {
-			setBadge('重启失败', false);
-			out.textContent = String(err);
-			setBusy(false);
-		});
-	});
-	var app = document.getElementById('app');
-	function mountTopReboot() {
-		if (document.getElementById('qs-top-reboot')) return true;
-		var modelBtn = app && app.querySelector('.model_btn');
-		if (!modelBtn || !modelBtn.parentNode) return false;
-		modelBtn.parentNode.insertBefore(btns.reboot, modelBtn);
-		return true;
-	}
-	if (!mountTopReboot() && app) {
-		var obs = new MutationObserver(function () {
-			if (mountTopReboot()) obs.disconnect();
-		});
-		obs.observe(app, { childList: true, subtree: true });
-	}
 	var links = el('div', 'qs-tools-links');
 	[['system/crontab', '定时任务'], ['system/startup', '启动项'], ['system/ota', '在线升级'],
 		['system/flash', '备份与升级'], ['system/ttyd', '终端'], ['services/istoreos-health', '健康巡检']].forEach(function (pair) {

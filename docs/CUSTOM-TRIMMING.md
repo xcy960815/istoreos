@@ -2053,3 +2053,19 @@ Argon 的 `.cbi-value-title` 使用 `float:left`、`padding-top:.25rem`，并继
    - 新增 `package/diy/luci-app-quickstart/htdocs/luci-static/quickstart/sys-tools.js` 与 `modern.css` `#qs-top-reboot` / `#qs-sys-tools` 样式（复用 `--ui-*` 令牌）：将二次确认重启路由按钮挂载至首页右上角「模块设置」旁，底部卡片提供一键健康巡检、一键备份配置及定时任务/启动项/在线升级/备份与升级/终端/健康巡检快捷入口。
 3. **隐藏侧栏 3 个零碎系统菜单**：在 `package/diy/luci-theme-argon/htdocs/luci-static/resources/menu-argon.js` 隐藏 `admin/system/{reboot,leds,argon-config}` 侧栏入口（路由与右上角快捷菜单及直接 URL 仍保留可用）。
 4. **门禁同步**：`.github/scripts/check-js.sh` 与 `.github/scripts/lint.py` 纳入 `sys-tools.js` 语法及 `?v=<sha8>` 校验。
+
+
+## 七十九、N100 实机验收修复：顶栏统一一键重启、侧栏 iStore 双图标、重复首页标签与模块设置图标（2026-12-28，无 seed 变更）
+
+### 变更内容
+
+1. **一键重启统一收归 Argon 顶栏与 `root` 下拉菜单**：
+   - 从 `sys-tools.js` 与 `modern.css` 移除挂载到 QuickStart 内部的 `#qs-top-reboot`（消除 SVG 失控放大与裁切问题）。
+   - 在 `header.htm` 顶栏工具栏新增 `#vb-reboot-btn` 电源图标按钮，并将 `root` 下拉菜单「重启」改为 `data-vb-reboot="1"`；`modern.js` 统一拦截弹窗二次确认后调用 `POST /cgi-bin/luci/admin/quickstart_action/reboot`（先优雅断开 PPPoE，再显示顶部居中提示条并轮询自动刷新），不再跳转 `/admin/system/reboot`。
+2. **修复 `/cgi-bin/luci/admin` 默认首页 `data-page` 与重复「首页」标签**：
+   - `header.htm` 优先使用 `disp.context.path` 生成 `data-page`，确保默认首页正确识别为 `admin-quickstart`。
+   - `modern.js` 归一 `/cgi-bin/luci` 与 `/cgi-bin/luci/admin` 至固定首页标签并过滤历史重复标签。
+3. **修复侧栏 `iStore` 双图标与 QuickStart `.model_btn` 隐身**：
+   - `modern.css` 恢复 `.nav > li > a:first-child::before` 等 `content: none !important` 抑制规则，清除 Argon 三层合一重写时漏掉导致的 `iStore` 双图标。
+   - `.model_btn` 样式改绑 `#app .model_btn`，不再依赖 `data-page`。
+4. **防缓存哈希同步**：更新 `main.htm`（`sys-tools.js?v=7e6fbf21`）与 `header.htm`（`modern.css?v=8b6edbe5`、`modern.js?v=e7ac65e2`）。

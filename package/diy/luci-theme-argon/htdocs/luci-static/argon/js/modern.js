@@ -155,7 +155,13 @@
 	}
 
 	var GENERIC_TAB = /^(设置|基本设置|全局设置|基础设置|配置|日志|状态|概览|列表|Settings|Config|Logs|Status|Overview)$/;
-	var TABS_KEY = 'vb_tabs_v2', MAX_TABS = 12, tabs = [];
+	var TABS_KEY = 'vb_tabs_v2', MAX_TABS = 12, tabs = [], homeAliasList = [];
+
+	function activePath(home) {
+		var p = curPath();
+		var h = home ? home.path : ((tabs.find(function (t) { return t.pinned; }) || {}).path || '');
+		return homeAliasList.indexOf(p) !== -1 ? h : p;
+	}
 
 	function loadTabs() {
 		tabs = [];
@@ -181,7 +187,7 @@
 	function closeTab(i) {
 		var t = tabs[i];
 		if (!t || t.pinned) return;
-		var wasCur = t.path === curPath();
+		var wasCur = t.path === activePath();
 		tabs.splice(i, 1);
 		saveTabs();
 		if (wasCur) {
@@ -194,7 +200,7 @@
 
 	function tabsAction(act) {
 		if (act === 'refresh') return location.reload();
-		var cur = curPath(), idx = tabs.findIndex(function (t) { return t.path === cur; });
+		var cur = activePath(), idx = tabs.findIndex(function (t) { return t.path === cur; });
 		if (idx === -1) return;
 		if (act === 'close') return closeTab(idx);
 		if (act === 'all') {
@@ -224,7 +230,7 @@
 		var list = document.getElementById('vb-tabs-list');
 		if (!list) return;
 		list.innerHTML = '';
-		var cur = curPath();
+		var cur = activePath();
 		tabs.forEach(function (t, i) {
 			var el = document.createElement('div');
 			el.className = 'vb-tab' + (t.path === cur ? ' is-active' : '');
@@ -250,7 +256,11 @@
 
 	function initNavigation() {
 		var home = homeTab(), crumbs = crumbData();
+		var base = home.path.replace(/\/quickstart$/, '');
+		homeAliasList = ['/cgi-bin/luci'];
+		if (base && base !== home.path) homeAliasList.push(base);
 		loadTabs();
+		tabs = tabs.filter(function (t) { return t.pinned || homeAliasList.indexOf(t.path) === -1; });
 		var pin = tabs.findIndex(function (t) { return t.pinned; });
 		home.pinned = true;
 		if (pin === -1) tabs.unshift(home);
@@ -264,7 +274,7 @@
 			var parts = (document.title || '').split(' - ');
 			title = parts.length >= 3 ? parts[parts.length - 2] : (parts[0] || curPath());
 		}
-		openTab(curPath(), title);
+		openTab(activePath(home), title);
 		saveTabs();
 		renderTabs();
 		renderBreadcrumb(crumbs, home);
@@ -418,6 +428,52 @@
 			mask.classList.add('open');
 		});
 		mask.addEventListener('click', closePref);
+
+		var rebooting = false;
+		var rebootEls = Array.prototype.slice.call(document.querySelectorAll('[data-vb-reboot]'));
+		function setRebootDisabled(dis) {
+			rebootEls.forEach(function (el) {
+				if (el.tagName === 'BUTTON') el.disabled = dis;
+				el.classList.toggle('is-disabled', dis);
+			});
+		}
+		rebootEls.forEach(function (el) {
+			el.addEventListener('click', function (e) {
+				e.preventDefault();
+				if (ctxUser) ctxUser.classList.remove('open');
+				if (rebooting) return;
+				if (!window.confirm('确认立即重启路由器？重启前会先优雅断开 PPPoE 连接。')) return;
+				rebooting = true;
+				setRebootDisabled(true);
+				var token = (window.L && L.env && L.env.token) || window.token || body.dataset.token || '';
+				fetch(body.dataset.rebootUrl || '/cgi-bin/luci/admin/quickstart_action/reboot', {
+					method: 'POST',
+					credentials: 'same-origin',
+					headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+					body: 'token=' + encodeURIComponent(token)
+				}).then(function (res) { return res.json(); }).then(function (data) {
+					if (!data || data.code !== 0) throw new Error('reboot failed');
+					var toast = document.querySelector('.vb-reboot-toast');
+					if (!toast) {
+						toast = document.createElement('div');
+						toast.className = 'vb-reboot-toast';
+						document.body.appendChild(toast);
+					}
+					toast.textContent = '正在重启路由器，等待设备恢复后自动刷新…';
+					setTimeout(function () {
+						setInterval(function () {
+							var img = new Image();
+							img.onload = function () { location.reload(); };
+							img.src = '/luci-static/resources/icons/loading.svg?' + Date.now();
+						}, 5000);
+					}, 15000);
+				}).catch(function () {
+					rebooting = false;
+					setRebootDisabled(false);
+					window.alert('重启请求失败，请刷新页面重试。');
+				});
+			});
+		});
 	}
 
 	function bindPrefDrawer() {

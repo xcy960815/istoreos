@@ -12,7 +12,7 @@
 
 	local boardinfo = util.ubus("system", "board") or {}
 	local node = disp.context.dispatched
-	local page = table.concat(disp.context.requestpath, "-")
+	local page = table.concat((disp.context.path and #disp.context.path > 0) and disp.context.path or disp.context.requestpath, "-")
 	local skin = not (node and node.title == 'node-main-login')
 	for _, prefix in ipairs({ 'admin-quickstart', 'admin-network_guide',
 		'admin-network-interfaceconfig', 'admin-services-openclash', 'admin-store' }) do
@@ -70,7 +70,7 @@
 		d.dataset.vbCompact = flag('vb_compact', false) ? '1' : '0';
 	})(document.documentElement);
 	</script>
-	<link rel="stylesheet" href="<%=media%>/css/modern.css?v=19695331">
+	<link rel="stylesheet" href="<%=media%>/css/modern.css?v=8b6edbe5">
 	<% if node and node.css then %>
 	<link rel="stylesheet" href="<%=resource%>/<%=node.css%>">
 	<% end -%>
@@ -79,11 +79,13 @@
 	<% end -%>
 	<script src="<%=url('admin/translations', luci.i18n.context.lang)%>?v=<%=ver.luciversion%>"></script>
 	<script src="<%=resource%>/cbi.js?v=<%=ver.luciversion%>"></script>
-	<script defer src="<%=media%>/js/modern.js?v=602e75df"></script>
+	<script defer src="<%=media%>/js/modern.js?v=e7ac65e2"></script>
 </head>
 <body theme="<%=mode%>"
 	class="lang_<%=luci.i18n.context.lang%> <% if node then %><%=striptags(node.title)%><% end %> <% if luci.dispatcher.context.authsession then %>logged-in<% end %><% if skin then %> ui-skin<% end %>"
-	data-page="<%=pcdata(page)%>">
+	data-page="<%=pcdata(page)%>"
+	data-reboot-url="<%=url("admin/quickstart_action/reboot")%>"
+	data-token="<%=pcdata(token or "")%>">
 	<div class="main">
 		<div class="main-left" id="mainmenu" style="display:none">
 			<div class="sidenav-header">
@@ -127,6 +129,9 @@
 					<button type="button" id="vb-pref-btn" class="vb-icon-btn" title="<%:Preferences%>" aria-label="<%:Preferences%>">
 						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="17" r="2"/></svg>
 					</button>
+					<button type="button" id="vb-reboot-btn" class="vb-icon-btn is-danger" data-vb-reboot="1" title="<%:Reboot%>" aria-label="<%:Reboot%>">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg>
+					</button>
 					<span class="vb-divider"></span>
 					<div id="vb-user-menu" class="vb-user-menu">
 						<button type="button" id="vb-user-trigger" class="vb-user-trigger" aria-haspopup="true">
@@ -162,7 +167,7 @@
 								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="17" r="2"/></svg>
 								<%:Theme Settings%></a>
 							<hr class="vb-menu-sep">
-							<a href="<%=url("admin/system/reboot")%>">
+							<a href="#" data-vb-reboot="1">
 								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg>
 								<%:Reboot%></a>
 							<a class="is-danger" href="<%=url("admin/logout")%>">
