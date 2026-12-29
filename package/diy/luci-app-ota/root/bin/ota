@@ -25,7 +25,7 @@ action=${1:-}
 shift 2>/dev/null || true
 
 case $action in
-	check|download)
+	check|download|_download)
 		[ "$(uci -q get ota.network.ipv4 2>/dev/null)" = 1 ] && OTA_CURL_OPTS="--ipv4"
 	;;
 esac
@@ -179,7 +179,7 @@ download() {
 		echo "#=#=#" >>"$PROG"
 		# shellcheck disable=SC2086
 		curl $OTA_CURL_OPTS -L --fail --show-error --connect-timeout 15 \
-			--progress-bar -o "$IMG_PART" "$url" 2>>"$PROG" &
+			--progress-bar -o "$IMG_PART" "$url" 2>>"$PROG" 300>&- &
 		pid=$!
 		echo "$pid" >"$PIDFILE"
 		flock -u 300
@@ -228,7 +228,7 @@ lock_download() {
 
 do_download() {
 	[ -f "$META" ] || { echo "do check first" >&2; return 254; }
-	lock_download </dev/null >/dev/null 2>&1 &
+	(exec </dev/null >/dev/null 2>&1; exec /bin/ota _download) &
 	return 0
 }
 
@@ -275,7 +275,7 @@ do_cancel() {
 }
 
 do_flash() {
-	local mode=${1:-keep} keep_arg=""
+	local mode=${1:-keep}
 	[ -f "$IMG" ] && sysupgrade -T "$IMG" >/dev/null 2>&1 || { echo "invalid_image"; return 1; }
 	if [ -x /usr/sbin/istoreos-bak ]; then
 		if /usr/sbin/istoreos-bak backup --reason=ota-flash >/tmp/istoreos-bak-ota.out 2>/tmp/istoreos-bak-ota.err; then
@@ -284,14 +284,17 @@ do_flash() {
 			echo "bak=fail"
 		fi
 	fi
-	[ "$mode" = "nokeep" ] && keep_arg="-n"
-	(
-		sleep 1
-		[ -x /etc/init.d/pppoe-graceful-down ] && /etc/init.d/pppoe-graceful-down stop >/dev/null 2>&1 || true
-		# shellcheck disable=SC2086
-		exec /sbin/sysupgrade $keep_arg "$IMG"
-	) </dev/null >/dev/null 2>&1 &
+	(exec </dev/null >/dev/null 2>&1; exec /bin/ota _flash "$mode") &
 	return 0
+}
+
+do_flash_bg() {
+	local mode=${1:-keep} keep_arg=""
+	[ "$mode" = "nokeep" ] && keep_arg="-n"
+	sleep 1
+	[ -x /etc/init.d/pppoe-graceful-down ] && /etc/init.d/pppoe-graceful-down stop >/dev/null 2>&1 || true
+	# shellcheck disable=SC2086
+	exec /sbin/sysupgrade $keep_arg "$IMG"
 }
 
 mkdir -p "$STATE_DIR" >/dev/null 2>&1 || exit 255
@@ -302,9 +305,11 @@ case $action in
 		;;
 	check) do_check ;;
 	download) do_download ;;
+	_download) lock_download ;;
 	progress) do_progress_locked ;;
 	cancel) do_cancel ;;
 	flash) do_flash "$@" ;;
+	_flash) do_flash_bg "$@" ;;
 	*)
 		echo "usage: ota {check|download|progress|cancel|flash [keep|nokeep]}" >&2
 		exit 1

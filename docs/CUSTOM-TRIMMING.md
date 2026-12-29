@@ -2069,3 +2069,19 @@ Argon 的 `.cbi-value-title` 使用 `float:left`、`padding-top:.25rem`，并继
    - `modern.css` 恢复 `.nav > li > a:first-child::before` 等 `content: none !important` 抑制规则，清除 Argon 三层合一重写时漏掉导致的 `iStore` 双图标。
    - `.model_btn` 样式改绑 `#app .model_btn`，不再依赖 `data-page`。
 4. **防缓存哈希同步**：更新 `main.htm`（`sys-tools.js?v=7e6fbf21`）与 `header.htm`（`modern.css?v=8b6edbe5`、`modern.js?v=e7ac65e2`）。
+
+
+## 八十、修复 `luci-app-ota 3.0.0` 下载/刷写 XHR 超时与会话过期弹窗（`3.0.0-r2`，2026-12-29，无 seed 变更）
+
+### 根因
+
+`r87`/`r88` 将 `luci-app-ota` 改为原生 JS 经 `rpcd` `file.exec` 调用 `/bin/ota` 后，点击「下载固件」会稳定等待至 `XHR request timed out`（之前误判为纯会话过期）：
+
+- `do_download()` 原先使用 `lock_download </dev/null >/dev/null 2>&1 &`，BusyBox `ash` 在重定向后台函数时会通过 `savefd()` 将 `rpcd` 的 stdout/stderr 管道暂存到 fd 10/11，子进程不执行 `execve` 则永远不关闭，导致 `rpcd` 始终等不到管道 EOF。
+- `do_flash()` 的后台子 shell 同样存在未 `execve` 的隐患。
+
+### 修复内容
+
+1. **`/bin/ota`**：`do_download()` 与 `do_flash()` 均改为 `(exec </dev/null >/dev/null 2>&1; exec /bin/ota _download|_flash "$mode") &`，通过 `execve` 重入彻底关闭继承的 `O_CLOEXEC` 管道描述符；`_download` 分支保持读取 `ota.network.ipv4` 的 `--ipv4` 参数；后台 `curl` 补 `300>&-` 避免继承 `$STLOCK`。
+2. **`ota/main.js`**：在 `pollProgress`/`btnCheck`/`btnDownload`/`btnFlash` 的 `.catch` 中跳过 `SessionError`，避免与 LuCI 原生重新登录弹窗叠加堆栈告警。
+3. **版本**：`package/diy/luci-app-ota/Makefile` 升至 `PKG_RELEASE:=2`（`3.0.0-r2`）。

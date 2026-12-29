@@ -210,6 +210,7 @@ return view.extend({
 					window.alert(_('Download failed') + ': ' + msg);
 				}
 			}).catch(function(e) {
+				if (e && e.name === 'SessionError') return;
 				downloadResult.textContent = _('Download failed');
 				setState('checked');
 				window.alert(_('Download failed') + ': ' + e.message);
@@ -243,6 +244,7 @@ return view.extend({
 				}
 			}).catch(function(e) {
 				btnCheck.disabled = false;
+				if (e && e.name === 'SessionError') return;
 				checkResult.textContent = _('Check failed');
 				window.alert(_('Check failed') + ':\n' + e.message);
 			});
@@ -263,6 +265,7 @@ return view.extend({
 				}
 			}).catch(function(e) {
 				btnDownload.disabled = false;
+				if (e && e.name === 'SessionError') return;
 				window.alert(_('Download failed') + ': ' + e.message);
 			});
 		});
@@ -311,6 +314,7 @@ return view.extend({
 				}, 15000);
 			}).catch(function(e) {
 				btnFlash.disabled = false;
+				if (e && e.name === 'SessionError') return;
 				window.alert(e.message);
 			});
 		});
