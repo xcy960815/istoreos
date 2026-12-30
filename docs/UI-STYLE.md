@@ -2,9 +2,9 @@
 
 ## 0. 前提与边界
 
-工作台和登录页都在 [Argon 主题包](../package/diy/luci-theme-argon/) 中维护。全局内容样式排除登录页和五类独立布局页面。
+工作台和登录页都在 [Argon 主题包](../package/diy/luci-theme-argon/) 中维护。全局内容样式排除登录页和四类独立布局页面。
 
-- **工作台** 用 `header.htm`、`footer.htm`、`menu-argon.js`、`modern.js` 和单一 `modern.css`（已废除 `cascade.css`/`dark.css`/`jquery.min.js`）实现顶栏、标签栏、侧栏、命令面板和偏好抽屉。`quickstart`、`network_guide`、`network-interfaceconfig`、`openclash`、`store` 共享工作台外壳，各自管理内容区。
+- **工作台** 用 `header.htm`、`footer.htm`、`menu-argon.js`、`modern.js` 和单一 `modern.css`（已废除 `cascade.css`/`dark.css`/`jquery.min.js`）实现顶栏、标签栏、侧栏、命令面板和偏好抽屉。`quickstart`、`network_guide`、`network-interfaceconfig`、`store` 共享工作台外壳，各自管理内容区；`openclash` 纳入 `.ui-skin`，由 `modern.css` 隔离 `.oc` 组件并压平自绘面板外层容器。
 - **登录页** 使用独立的 `header_login.htm`、`sysauth.htm`、`footer_login.htm` 和 `login.css`，沿用 `vb_theme` 和 `vb_accent`。桌面分栏，宽度不超过 959px 时隐藏展示区。修改 `login.css` 后同步更新 `header_login.htm` 中的 `?v=<sha8>`。
 - **升级页面** 已重做为 OpenWrt 24.10 原生 JS 视图（`package/diy/luci-app-ota/htdocs/.../view/ota/{main,config}.js`），样式收口于 `modern.css` 的 `#cbi-ota`，保留透明页头、五态卡片与手动确认。「备份与升级」由 `modern.css` 的 `admin-system-flash` 规则压平外层容器，保留备份、恢复和刷写各自的卡片。
 - **Tailscale** 登录用 `.ts-login-btn` 链接在新标签打开 AuthURL，注销用原生 `.ts-logout-btn` 按钮。两者高 34px、圆角 8px。保持「登录状态」标签和操作区垂直居中，用户名与注销按钮左右排列。
@@ -17,7 +17,7 @@
 | 双模式 | 浅/深色 + 可选深色侧栏一律由 `html[data-vb-*]` 数据属性驱动 CSS 变量（`--ui-*` / `--vb-*`），**禁止在任何组件里写死 `#fff` / `#333` 等表面色** |
 | 改哪里 | 页面模板（`luasrc/view/...`）、自己的 diy 包、或主题包 `modern.css` / `modern.js`。**不要为了 UI 动 `config-custom.seed`** |
 | 不动什么 | 后端行为、元素 id、状态机、请求路径。UI 改造是**换皮**，不是重写业务 |
-| 作用域 | 页面级选择器挂在页面根容器 `#cbi-<功能>` 下；全局覆写层统一排除 6 类独立布局页（`header.htm` 统一判定，CSS 使用 `body:where(.ui-skin)`），禁止裸全局选择器 |
+| 作用域 | 页面级选择器挂在页面根容器 `#cbi-<功能>` 下；全局覆写层统一排除 5 类独立布局页（`header.htm` 统一判定，CSS 使用 `body:where(.ui-skin)`），禁止裸全局选择器 |
 
 ## 1. 设计令牌（design tokens）
 

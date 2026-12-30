@@ -2085,3 +2085,23 @@ Argon 的 `.cbi-value-title` 使用 `float:left`、`padding-top:.25rem`，并继
 1. **`/bin/ota`**：`do_download()` 与 `do_flash()` 均改为 `(exec </dev/null >/dev/null 2>&1; exec /bin/ota _download|_flash "$mode") &`，通过 `execve` 重入彻底关闭继承的 `O_CLOEXEC` 管道描述符；`_download` 分支保持读取 `ota.network.ipv4` 的 `--ipv4` 参数；后台 `curl` 补 `300>&-` 避免继承 `$STLOCK`。
 2. **`ota/main.js`**：在 `pollProgress`/`btnCheck`/`btnDownload`/`btnFlash` 的 `.catch` 中跳过 `SessionError`，避免与 LuCI 原生重新登录弹窗叠加堆栈告警。
 3. **版本**：`package/diy/luci-app-ota/Makefile` 升至 `PKG_RELEASE:=2`（`3.0.0-r2`）。
+
+
+## 八十一、OpenClash 接入 Argon `.ui-skin` 全局皮肤并补齐 `.oc` 面板兼容（2026-12-30，无 seed 变更）
+
+### 根因
+
+`r87`（§七十七）将 Argon 主题三层合一重写并删除全局 `cascade.css` 后，基础 LuCI CBI 卡片/表单/表格/控件样式全部收敛到 `body:where(.ui-skin)` 下；但 `header.htm` 仍将 `admin-services-openclash` 列在排除名单中（`skin = false`），导致 OpenClash 运行状态页原生页头无样式、配置订阅等标准 CBI 子页丢失卡片与两栏表单布局，仅剩按钮命中低特异性兜底样式。
+
+### 变更内容
+
+1. **`header.htm`**：从排除前缀列表中移除 `admin-services-openclash`（保留登录页与 `quickstart`/`network_guide`/`network-interfaceconfig`/`store` 共 5 类排除），并同步更新 `modern.css?v=<sha8>` 防缓存哈希。
+2. **`modern.css`**：
+   - 修复 `.cbi-section-actions` 直接设置 `display: inline-flex` 破坏 `tblsection` 表格单元格布局的问题，改为 `:not(.td):not(.th)` 与子 `> div` 横排留距。
+   - 通用 `.ui-skin` 与紧凑模式规则隔离 `.oc` / `.oc *` 作用域（卡片、单值卡、输入框/下拉框、`textarea`、`:focus`、按钮），并将 `.cbi-value-field` 与 `textarea` 最小高度收窄到 `.cbi-value > .cbi-value-field`，用 `:where()` 压低表格选择器特异性，避免污染 OpenClash 自绘控件、日志编辑器及表格内 `textarea`。
+   - 新增 OpenClash 页面级兼容规则：恢复多 `SimpleForm` 子标题 `.cbi-map > h2` 间距与字号，撑满 `.cbi-value > .oc`，压平 `client`/`log`/`.oc-cbi-table`/嵌套 `switch_mode` 的外层 `.cbi-section` 容器及布局表格单元格边框、内边距与 hover 底色。
+3. **文档与规则同步**：更新 `docs/UI-STYLE.md`、`.agents/standards/luci-ui-standard.md` 与 `.agents/core/decision-gates.md` 中的排除页说明（6 类 → 5 类）。
+
+### 用户可见改善
+
+OpenClash 运行状态页顶部标题与简介恢复 Argon 页头排版且自绘面板无双层边框；配置订阅、插件设置、覆写设置、配置管理等 CBI 子页恢复卡片、两栏表单、开关、表格与操作按钮间距；日志页与自定义 `.oc` 弹窗保持原样。无 `config-custom.seed` 变更。

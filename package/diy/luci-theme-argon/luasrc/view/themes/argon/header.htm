@@ -15,7 +15,7 @@
 	local page = table.concat((disp.context.path and #disp.context.path > 0) and disp.context.path or disp.context.requestpath, "-")
 	local skin = not (node and node.title == 'node-main-login')
 	for _, prefix in ipairs({ 'admin-quickstart', 'admin-network_guide',
-		'admin-network-interfaceconfig', 'admin-services-openclash', 'admin-store' }) do
+		'admin-network-interfaceconfig', 'admin-store' }) do
 		if page:sub(1, #prefix) == prefix then
 			skin = false
 			break
@@ -70,7 +70,7 @@
 		d.dataset.vbCompact = flag('vb_compact', false) ? '1' : '0';
 	})(document.documentElement);
 	</script>
-	<link rel="stylesheet" href="<%=media%>/css/modern.css?v=8b6edbe5">
+	<link rel="stylesheet" href="<%=media%>/css/modern.css?v=79040bb3">
 	<% if node and node.css then %>
 	<link rel="stylesheet" href="<%=resource%>/<%=node.css%>">
 	<% end -%>

@@ -8,7 +8,7 @@
 - **优先走全局主题层（已原生化入树）**：全站通用样式与标准 CBI 卡片化统一维护在树内一等包 `package/diy/luci-theme-argon/htdocs/luci-static/argon/{css/modern.css,js/modern.js}`，经 `luasrc/view/themes/argon/header.htm` 引入（带 `?v=<sha8>`，改 `modern.css`/`modern.js` 后记得同步刷新）；**禁止为纯样式换皮新增逐页 `apply-*.py` 补丁**。
 - **仅交互/DOM/状态卡增强才留页面脚本**：保留脚本（如 `processes`、`system`、`sshkeys`、`package-manager`、`ttyd`、`openlist`、`ddns-go`、`tailscale`）直接复用全局 `:root` 变量 `--ui-*` 与 `.ui-status-card`/`.ui-pill`/`.ui-dot`/`.ui-linkbtn`。外部 feed 的定制视图在 `.github/scripts/luci/`。
 - **严格作用域隔离**：
-  - 全局覆写层统一排除 6 类非标准/独立布局页：`.node-main-login`、`admin-quickstart*`、`admin-network_guide*`、`admin-network-interfaceconfig*`、`admin-services-openclash*`、`admin-store*`。
+  - 全局覆写层统一排除 5 类非标准/独立布局页：`.node-main-login`、`admin-quickstart*`、`admin-network_guide*`、`admin-network-interfaceconfig*`、`admin-store*`（`admin-services-openclash*` 已纳入 `.ui-skin` 并隔离 `.oc`）。
   - 基础规则挂在 `body:where(.ui-skin)` 下保持低特异性 `(0,0,1)`，避免压过 diy/状态 `.htm` 模板中的 `#cbi-* .cbi-section` 压平规则。
   - 页面局部补丁一律挂在 `#cbi-<功能>` 或精确 `body[data-page="..."]` 下，禁止写裸全局选择器。
 - **不新增外部依赖 & 双模式安全**：只用原生 JS / LuCI `E()` / `XHR` 与 CSS；无 Bootstrap；禁止硬编码 `#fff`/`#333` 覆盖暗黑模式；LuCI 模板用 `<%=expr%>` 自动转义，文案写英文 msgid 并在 `po/zh-cn/*.po` 同步补中文。

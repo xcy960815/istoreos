@@ -296,11 +296,11 @@ body.modal-overlay-active #modal_overlay { right: 0; left: 0; opacity: 1; }
 }
 .zonebadge-empty { opacity: .65; }
 .cbi-section-create { display: inline-flex; align-items: center; gap: 8px; margin: 8px 0; }
-.cbi-section-actions { display: inline-flex; gap: 6px; }
+.cbi-section-actions:not(.td):not(.th), .cbi-section-actions > div { display: inline-flex; align-items: center; gap: 6px; }
 .cbi-optionals { padding: 12px 0 0; border-top: 1px solid var(--ui-border); }
 .control-group { display: inline-flex; align-items: center; gap: 6px; }
 
-/* Low-specificity fallback for non-.ui-skin pages (e.g. OpenClash) */
+/* Low-specificity fallback for non-.ui-skin pages */
 :where(body:not(.node-main-login)) :where(.btn, button, select, input[type="text"], input[type="password"]) {
 	border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-input-bg); color: var(--ui-text);
 }
@@ -558,9 +558,9 @@ header.vb-header {
 
 :root[data-vb-compact="1"] #maincontent > .container { margin: 10px 16px 12px; }
 :root[data-vb-compact="1"] body:where(.ui-skin) .ui-head { padding: 2px 0 10px; }
-:root[data-vb-compact="1"] body:where(.ui-skin) :is(.cbi-section, fieldset.cbi-section) { padding: 14px 16px; margin: 0 0 12px; }
+:root[data-vb-compact="1"] body:where(.ui-skin) :is(.cbi-section, fieldset.cbi-section):not(:where(.oc *)) { padding: 14px 16px; margin: 0 0 12px; }
 :root[data-vb-compact="1"] body:where(.ui-skin) .cbi-value { padding: 8px 0; }
-:root[data-vb-compact="1"] body:where(.ui-skin) :is(.cbi-section table td, .table .tr:not(.table-titles):not(.cbi-section-table-titles) .td) { padding: 7px 10px; }
+:root[data-vb-compact="1"] body:where(.ui-skin) :is(:where(.cbi-section table) td, :where(.table .tr:not(.table-titles):not(.cbi-section-table-titles)) .td) { padding: 7px 10px; }
 
 @media screen and (max-width: 960px) {
 	.main .main-left { width: 0; }
@@ -590,11 +590,11 @@ body:where(.ui-skin) :is(.ui-head-right, .cbi-value-description, .cbi-section-de
 	body:where(.ui-skin) .ui-head-right :is(.cbi-map-descr, .cbi-section-descr, p) { text-align: left; }
 }
 
-body:where(.ui-skin) :is(.cbi-section, fieldset.cbi-section) {
+body:where(.ui-skin) :is(.cbi-section, fieldset.cbi-section):not(:where(.oc *)) {
 	background: var(--ui-card); border: 1px solid var(--ui-border); border-radius: 10px; box-shadow: var(--ui-shadow);
 	padding: 18px 22px; margin: 0 0 14px; width: 100%;
 }
-body:where(.ui-skin) :is(.cbi-section:has(> .cbi-section-node > .cbi-value:only-child), .cbi-section:has(> .cbi-value:only-child)) { padding: 12px 20px; }
+body:where(.ui-skin) .cbi-section:where(:has(> .cbi-section-node > .cbi-value:only-child), :has(> .cbi-value:only-child)):not(:where(.oc *)) { padding: 12px 20px; }
 body:where(.ui-skin) :is(.cbi-section > h3, fieldset.cbi-section > legend, .cbi-section > .cbi-section-title) {
 	width: auto; margin: 0 0 14px; padding: 0 0 12px; border: 0; border-bottom: 1px solid var(--ui-border);
 	font-size: 14.5px; font-weight: 600; line-height: 1.3; color: var(--ui-text);
@@ -637,7 +637,7 @@ body:where(.ui-skin) .cbi-value {
 }
 body:where(.ui-skin) .cbi-value:first-child { border-top: 0; padding-top: 0; }
 body:where(.ui-skin) .cbi-value-title { width: 180px; flex-shrink: 0; padding: 7px 0 0; font-size: 13px; font-weight: 600; color: var(--ui-text); }
-body:where(.ui-skin) .cbi-value-field { flex: 1; min-width: 240px; text-align: left; }
+body:where(.ui-skin) .cbi-value > .cbi-value-field { flex: 1; min-width: 240px; text-align: left; }
 body:where(.ui-skin) .cbi-value-description { margin: 4px 0 0; font-size: 12px; line-height: 1.6; color: var(--ui-muted); }
 
 input.vb-switch,
@@ -663,20 +663,20 @@ body:where(.ui-skin) :is(.cbi-input-checkbox, .cbi-checkbox > input[type="checkb
 body:where(.ui-skin) .cbi-checkbox { display: inline-flex; align-items: center; margin: 4px 0 0; }
 body:where(.ui-skin) .cbi-checkbox > input[type="checkbox"] { margin: 0; }
 
-body:where(.ui-skin) .cbi-value-field :is(.cbi-input-text, .cbi-input-password, .cbi-input-select, select, .cbi-dropdown) {
+body:where(.ui-skin) .cbi-value-field :is(.cbi-input-text, .cbi-input-password, .cbi-input-select, select, .cbi-dropdown):not(:where(.oc *)) {
 	width: 100%; max-width: 360px; min-width: 0; height: 36px; min-height: 36px; padding: 0 12px;
 	border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-input-bg);
 	color: var(--ui-text); font-size: 13px; box-shadow: 0 1px 2px rgba(20, 22, 26, .03);
 }
 body:where(.ui-skin) .cbi-value-field :is(select, .cbi-dropdown)[multiple] { height: auto; padding: 8px 10px; }
 body:where(.ui-skin) .cbi-value-field .cbi-dropdown { padding: 0 8px 0 10px; }
-body:where(.ui-skin) :is(.cbi-section textarea, .cbi-input-textarea) {
+body:where(.ui-skin) :is(.cbi-section textarea, .cbi-input-textarea):not(:where(.oc *)) {
 	width: 100%; padding: 10px 12px; border: 1px solid var(--ui-border); border-radius: 8px;
 	background: var(--ui-input-bg); color: var(--ui-text);
 	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.6;
 }
-body:where(.ui-skin) .cbi-value-field :is(textarea, .cbi-input-textarea) { max-width: 560px; min-height: 96px; }
-body:where(.ui-skin) :is(.cbi-input-text, .cbi-input-password, .cbi-input-select, select, .cbi-dropdown, textarea):focus {
+body:where(.ui-skin) .cbi-value > .cbi-value-field :is(textarea, .cbi-input-textarea):not(:where(.oc *)) { max-width: 560px; min-height: 96px; }
+body:where(.ui-skin) :is(.cbi-input-text, .cbi-input-password, .cbi-input-select, select, .cbi-dropdown, textarea):not(:where(.oc *)):focus {
 	border-color: var(--ui-accent); outline: 0; box-shadow: 0 0 0 3px var(--ui-ring);
 }
 body:where(.ui-skin) .cbi-value-field .control-group { display: inline-flex; align-items: stretch; gap: 0; width: 100%; max-width: 360px; }
@@ -687,32 +687,32 @@ body:where(.ui-skin) .cbi-value-field .control-group > input + .cbi-button-neutr
 }
 
 body:where(.ui-skin) :is(table.cbi-section-table, table.table) { width: 100%; border-collapse: collapse; margin: 0 0 12px; }
-body:where(.ui-skin) :is(.cbi-section table th, .table .tr.table-titles .th, .table .tr.cbi-section-table-titles .th) {
+body:where(.ui-skin) :is(:where(.cbi-section table) th, :where(.table .tr:is(.table-titles, .cbi-section-table-titles)) .th) {
 	padding: 9px 12px; font-size: 12px; font-weight: 600; color: var(--ui-muted); border-bottom: 1px solid var(--ui-border); text-align: left;
 }
-body:where(.ui-skin) :is(.cbi-section table td, .table .tr:not(.table-titles):not(.cbi-section-table-titles) .td) {
+body:where(.ui-skin) :is(:where(.cbi-section table) td, :where(.table .tr:not(.table-titles):not(.cbi-section-table-titles)) .td) {
 	padding: 10px 12px; font-size: 13px; color: var(--ui-text); border-bottom: 1px solid var(--ui-border); text-align: left;
 }
-body:where(.ui-skin) :is(.cbi-section table tr:hover td, .table .tr:not(.table-titles):not(.cbi-section-table-titles):hover .td) { background: var(--ui-soft); }
+body:where(.ui-skin) :is(:where(.cbi-section table tr:hover) td, :where(.table .tr:not(.table-titles):not(.cbi-section-table-titles):hover) .td) { background: var(--ui-soft); }
 
 body:where(.ui-skin) .cbi-page-actions { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 12px; margin: 16px 0 0; }
 body:where(.ui-skin) .cbi-section .cbi-page-actions { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--ui-border); }
-body:where(.ui-skin) :is(.cbi-section, .cbi-map) :is(.cbi-button, .btn):not(:where(.cbi-dropdown, .proc-btn, #cbi-package-manager .pm-controls *, .ui-linkbtn)) {
+body:where(.ui-skin) :is(.cbi-section, .cbi-map) :is(.cbi-button, .btn):not(:where(.cbi-dropdown, .proc-btn, #cbi-package-manager .pm-controls *, .ui-linkbtn, .oc, .oc *)) {
 	height: 34px; padding: 0 14px; border-radius: 8px; font-size: 13px; font-weight: 500; line-height: 1;
 	cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
 	background: var(--ui-input-bg); border: 1px solid var(--ui-border); color: var(--ui-text);
 }
-body:where(.ui-skin) :is(.cbi-section, .cbi-map) :is(.cbi-button, .btn):not(:where(.cbi-dropdown, .proc-btn, #cbi-package-manager .pm-controls *, .ui-linkbtn, .cbi-button-apply, .cbi-button-save, .cbi-button-add, .cbi-button-positive, .cbi-button-reset, .cbi-button-remove, .cbi-button-negative)):hover:not([disabled]) {
+body:where(.ui-skin) :is(.cbi-section, .cbi-map) :is(.cbi-button, .btn):not(:where(.cbi-dropdown, .proc-btn, #cbi-package-manager .pm-controls *, .ui-linkbtn, .oc, .oc *, .cbi-button-apply, .cbi-button-save, .cbi-button-add, .cbi-button-positive, .cbi-button-reset, .cbi-button-remove, .cbi-button-negative)):hover:not([disabled]) {
 	border-color: var(--ui-accent); color: var(--ui-accent);
 }
-body:where(.ui-skin) :is(.cbi-section, .cbi-map) :is(.cbi-button-apply, .cbi-button-save, .cbi-button-add, .cbi-button-positive) {
+body:where(.ui-skin) :is(.cbi-section, .cbi-map) :is(.cbi-button-apply, .cbi-button-save, .cbi-button-add, .cbi-button-positive):not(:where(.oc, .oc *)) {
 	background: var(--ui-accent); border: 1px solid var(--ui-accent); color: #fff;
 }
-body:where(.ui-skin) :is(.cbi-section, .cbi-map) :is(.cbi-button-apply, .cbi-button-save, .cbi-button-add, .cbi-button-positive):hover:not([disabled]) { filter: brightness(1.08); }
-body:where(.ui-skin) :is(.cbi-section, .cbi-map) :is(.cbi-button-reset, .cbi-button-remove, .cbi-button-negative) {
+body:where(.ui-skin) :is(.cbi-section, .cbi-map) :is(.cbi-button-apply, .cbi-button-save, .cbi-button-add, .cbi-button-positive):not(:where(.oc, .oc *)):hover:not([disabled]) { filter: brightness(1.08); }
+body:where(.ui-skin) :is(.cbi-section, .cbi-map) :is(.cbi-button-reset, .cbi-button-remove, .cbi-button-negative):not(:where(.oc, .oc *)) {
 	background: var(--ui-soft); border: 1px solid var(--ui-border); color: var(--ui-danger);
 }
-body:where(.ui-skin) :is(.cbi-section, .cbi-map) :is(.cbi-button-reset, .cbi-button-remove, .cbi-button-negative):hover:not([disabled]) { border-color: var(--ui-danger); }
+body:where(.ui-skin) :is(.cbi-section, .cbi-map) :is(.cbi-button-reset, .cbi-button-remove, .cbi-button-negative):not(:where(.oc, .oc *)):hover:not([disabled]) { border-color: var(--ui-danger); }
 body:where(.ui-skin) .cbi-page-actions :is(.cbi-button, .btn) { min-width: 104px; height: 36px; padding: 0 18px; font-weight: 600; }
 
 /* Shared status cards & log viewers */
@@ -1008,3 +1008,23 @@ body[data-page="admin-services-tailscale-setting"] #login_status_div .ts-login-b
 #qs-sys-tools .qs-tools-links a:hover { border-color: var(--ui-accent); color: var(--ui-accent); }
 #qs-sys-tools .qs-tools-out { display: block; margin: 12px 0 0; padding: 12px 14px; max-height: 20em; overflow: auto; border: 1px solid var(--ui-border); border-radius: 10px; background: var(--ui-soft); color: var(--ui-text); font-size: 12px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
 #qs-sys-tools .qs-tools-out:empty { display: none; }
+
+/* OpenClash compatibility */
+body[data-page^="admin-services-openclash"] .cbi-map > h2 { margin: 18px 0 10px; font-size: 16px; font-weight: 600; line-height: 1.3; color: var(--ui-text); }
+body[data-page^="admin-services-openclash"] .cbi-value > .oc { width: 100%; }
+body:is([data-page="admin-services-openclash"], [data-page="admin-services-openclash-client"]).ui-skin fieldset.cbi-section,
+body[data-page="admin-services-openclash-log"].ui-skin .cbi-map > .cbi-section,
+body[data-page^="admin-services-openclash"] .cbi-map .cbi-section:has(table.oc-cbi-table),
+body[data-page^="admin-services-openclash"] .cbi-section fieldset.cbi-section:not(:where(.oc *)) {
+	background: transparent; border: 0; box-shadow: none; padding: 0;
+}
+body:is([data-page="admin-services-openclash"], [data-page="admin-services-openclash-client"]).ui-skin fieldset.cbi-section > table,
+body[data-page^="admin-services-openclash"] .cbi-section table.oc-cbi-table,
+body[data-page^="admin-services-openclash"] .cbi-section fieldset.cbi-section:not(:where(.oc *)) > table { margin: 0; }
+body:is([data-page="admin-services-openclash"], [data-page="admin-services-openclash-client"]).ui-skin fieldset.cbi-section > table > tbody > tr > td,
+body[data-page^="admin-services-openclash"] .cbi-section fieldset.cbi-section:not(:where(.oc *)) > table > tbody > tr > td {
+	padding: 0; border: 0; background: transparent;
+}
+body[data-page^="admin-services-openclash"] .cbi-section table.oc-cbi-table td {
+	padding: 6px 8px; border: 0; background: transparent; text-align: center;
+}
